@@ -9,12 +9,7 @@
 
 		let path = g * (2 * n - 1) / 2;
 
-		let ordinalsV = [
-			'первую', 'вторую', 'третью', 'четвёртую', 'пятую',
-			'шестую', 'седьмую', 'восьмую', 'девятую', 'десятую'
-		];
-
-		let ordinalName = ordinalsV[n - 1];
+		let ordinalName = ordinalNumber(n, 'v', 1);
 
 		genAssert(path.isAlmostInteger(), 'Путь не целое число');
 
