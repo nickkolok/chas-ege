@@ -19,7 +19,7 @@ module.exports = function registerCircleDrawOntoTests(QUnit) {
     });
 
     QUnit.test('drawOnto вызывает ctx.drawCircle(pc.x, pc.y, r)', function(assert) {
-        assert.deepEqual(drawCalls(new Circle(new Point(3, -4), 7)).calls, [[3, -4, 7]],
+        assert.deepEqual(drawCalls(new Circle(new Point(3, -4), 5)).calls, [[3, -4, 5]],
             'drawCircle вызван один раз с центром и радиусом');
     });
 
