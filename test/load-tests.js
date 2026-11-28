@@ -44,8 +44,10 @@ module.exports = function loadTests(QUnit) {
     const loaded = [];
     for (const full of files) {
         const rel = path.relative(TEST_DIR, full);
-        // Уже подключён раннером явным require(): второй раз тесты не регистрируются
-        if (require.cache[full]) continue;
+        // Уже подключён раннером явным require(): второй раз тесты не регистрируются.
+        // Только в корне test/: раннер подключает файлы только оттуда, а файл
+        // в test/<Модуль>/, который подключил через require() другой тест, — всё равно тест.
+        if (path.dirname(full) === TEST_DIR && require.cache[full]) continue;
         let register;
         try {
             register = require(full);
