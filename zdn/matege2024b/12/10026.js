@@ -29,7 +29,7 @@
 			ctx.drawFigure(points, triangle.connectionMatrix);
 
 			ctx.strokeStyle = om.primaryBrandColors.iz();
-			ctx.arcBetweenSegments([points[0], points[1], points[2]], 20);
+			ctx.arcBetweenSegments(points, 20);
 
 			ctx.scale(1, -1);
 			ctx.font = "20px liberation_sans";
