@@ -165,7 +165,7 @@
 
 		let listOfIntervals = intervals.map((interval, i) => {
 			return {
-				expr: `${timeDay[i]} (с ${i * hoursPerPeriod} до ${i * hoursPerPeriod + hoursPerPeriod} часов)`,
+				expr: `${timeDay[i]} (с ${i * hoursPerPeriod} до ${chislitlx(i * hoursPerPeriod + hoursPerPeriod, 'час', 'r')})`,
 				solution: []
 			};
 		});
