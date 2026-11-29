@@ -140,6 +140,11 @@ module.exports = function(grunt) {
 		uglify: {
 			options: {
 				screwIE8: true,
+				// uglify-js 3.19 по умолчанию считает код ES-модулем (неявно строгим):
+				// выбрасывает 'use strict' из начала файла и упрощает код в расчёте
+				// на строгий режим. Наши файлы — обычные скрипты, без этой опции
+				// dist/lib/init.min.js выходил нестрогим
+				compress: {module: false},
 			},
 			pagesJS: {
 				files: [{
