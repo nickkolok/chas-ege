@@ -55,7 +55,7 @@ git fetch upstream '+refs/pull/*/head:refs/remotes/upstream/pr/*'
 ```bash
 N=3720
 h=$(git rev-parse upstream/pr/$N)
-for u in chas-ege-selena chas-ege-ulyana chas-ege-ellariya kira-dry-everywhere sugarhedgehog kalendar2 zer00player; do
+for u in chas-ege-selena chas-ege-ulyana chas-ege-ellariya kira-dry-everywhere chas-ege-vega sugarhedgehog kalendar2 zer00player; do
 	git ls-remote https://github.com/$u/chas-ege | grep "^$h" | grep refs/heads/ | sed "s|^|$u |"
 done
 # chas-ege-ulyana 24ba28dfa…	refs/heads/lib-selectverbgender-irregular
