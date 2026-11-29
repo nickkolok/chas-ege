@@ -230,12 +230,29 @@ function readMeta(dir) {
  * Сборка коммита: каталог <cache>/builds/<дерево> с dev/run-node-template.js и lib/
  * (то, что grunt кладёт в build/), и итог npm test в review-meta.json.
  * Если такое дерево уже собрано — сразу ответ из кеша.
+ * Два вызова с одним деревом (два PR, слияния которых с базой совпали) не собирают
+ * его дважды в одной рабочей копии: второй ждёт первого и получает тот же результат.
  */
-async function buildCommit(root, commit, { cache, log } = {}) {
+const buildsInFlight = new Map();
+
+function buildCommit(root, commit, opts = {}) {
 	const tree = git(['rev-parse', commit + '^{tree}'], root);
+	const key = path.resolve(opts.cache) + ':' + tree;
+	if (!buildsInFlight.has(key)) {
+		buildsInFlight.set(key, buildTree(root, commit, tree, opts).finally(() => buildsInFlight.delete(key)));
+	}
+	return buildsInFlight.get(key);
+}
+
+// Версия review-meta.json: сборки из кеша со старой версией собираются заново
+const META_VERSION = 2;
+
+async function buildTree(root, commit, tree, { cache, log } = {}) {
 	const dir = path.join(cache, 'builds', tree);
 	const meta = readMeta(dir);
-	if (meta) return Object.assign({ dir, cached: true }, meta);
+	if (meta && meta.version === META_VERSION) return Object.assign({ dir, cached: true }, meta);
+	// Каталог без review-meta.json (прерванная сборка) или со старой версией — заново
+	if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 
 	const nm = nodeModules(root);
 	const link = path.join(cache, 'builds', 'node_modules');
@@ -263,9 +280,11 @@ async function buildCommit(root, commit, { cache, log } = {}) {
 	const t = await run('npm', ['test'], { cwd: wt });
 	const total = /Всего тестов:\s*(\d+),\s*Прошло:\s*(\d+),\s*Упало:\s*(\d+)/.exec(t.out);
 	const result = {
-		tree, commit, buildMs: Date.now() - t0,
+		version: META_VERSION, tree, commit, buildMs: Date.now() - t0,
 		tests: total ? { total: +total[1], passed: +total[2], failed: +total[3] } : null,
 		loadFailures: (t.out.match(/Не удалось загрузить[^\n]*/g) || []),
+		// Подключённые лоадером файлы тестов (строки «↳ тест подключён: <путь>», md/tests.md)
+		testFiles: [...t.out.matchAll(/тест подключён:\s*(\S+)/g)].map((m) => m[1]).sort(),
 		testCode: t.code,
 	};
 	fs.renameSync(path.join(wt, 'build'), dir);
