@@ -241,6 +241,53 @@ node build/dev/run-node-template.js --filepath /tmp/392118.js --iterations 300 -
 
 Код возврата 1 — хотя бы одна генерация упала (подробности в stderr).
 
+### Графики `addJqplot`: снимки в браузере
+
+Раннер график jqplot не рисует: в `txt` вместо него пустой
+`<div id="jqplotTarget…">`, `canvasImages` — 0, и `dev/contact-sheet.js` показать нечего.
+`sh/headless-debug.mjs` тоже не поможет: он выгружает LaTeX, и в нём остаётся тот же пустой `div`.
+График строит только jqplot в браузере, поэтому задачи генерируются на странице отладки
+`dist/sh/otladka.html` (её кладёт `grunt`), и каждая снимается скриншотом
+(`puppeteer` уже есть в `devDependencies`). Из корня рабочей копии со сборкой:
+
+```bash
+mkdir -p tmp-review && git show pr-1234:zdn/physoge2026/6/3514.js > tmp-review/3514.js
+node -e '
+const puppeteer = require("puppeteer");
+const path = require("path");
+const [tpl, out, n = 6] = process.argv.slice(1);
+(async () => {
+	const browser = await puppeteer.launch({executablePath: process.env.CHROME,
+		args: ["--no-sandbox", "--allow-file-access-from-files"]});
+	const page = await browser.newPage();
+	await page.setViewport({width: 900, height: 900});
+	const hash = encodeURIComponent(JSON.stringify({filepath: "../../" + tpl, autostartFile: true}));
+	await page.goto("file://" + path.resolve("dist/sh/otladka.html") + "#" + hash, {waitUntil: "networkidle0"});
+	let prev = "";
+	for (let i = 0; i < n; i++) {
+		if (i) await page.evaluate(() => createFromFile());
+		const h = await page.waitForFunction((prev) => {
+			const d = document.querySelector("#question [id^=jqplotTarget]");
+			return d && d.id !== prev && d.querySelector(".jqplot-xaxis") && d.id;
+		}, {timeout: 30000}, prev);
+		prev = await h.jsonValue();
+		await (await page.$("#question")).screenshot({path: out + "-" + i + ".png"});
+	}
+	await browser.close();
+})();' tmp-review/3514.js /tmp/3514 6
+montage /tmp/3514-*.png -tile 3x -geometry 450x+4+4 /tmp/3514-sheet.png   # один лист, ImageMagick
+```
+
+- Шаблон должен лежать **внутри** рабочей копии: страница отладки открывает его по пути
+  от `dist/sh/` (`../../` + путь от корня). `tmp-review/` потом удалить.
+- Каждый снимок ждёт **новый** `jqplotTarget…` с осями: после `createFromFile()` старый график
+  какое-то время ещё на странице, и без сравнения `id` снимок может повторить прежнюю задачу.
+- `CHROME` — путь к Chrome или Chromium; без него `puppeteer` берёт браузер, скачанный при `npm install`.
+  В облачной песочнице Claude Code — `/opt/pw-browsers/chromium-*/chrome-linux64/chrome`.
+- Зерна здесь нет: это выборка, а не прогон «байт в байт». Ответ на снимке не виден — числа графика
+  сверяют с решением (оно в `rsh` прогона раннера) по смыслу: например, что конец прямой стоит в узле сетки.
+- Шесть снимков — около 4 с (шаблон 3514, ноябрь 2026).
+
 ### Функция библиотеки без шаблона: `--eval`
 
 Чтобы посмотреть, что возвращает функция библиотеки, шаблон и свой jsdom-скрипт не нужны:
