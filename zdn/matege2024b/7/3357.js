@@ -110,7 +110,7 @@
         // Отрисовка графика
         let paint1 = function (ctx) {
             let cell = 30; // размер клетки в пикселях
-            ctx.drawGridWithArrows({
+            const origin = ctx.drawGridWithArrows({
                 gridWidth: 751,
                 gridHeight: 240,
                 cellWidth: cell,
@@ -124,7 +124,7 @@
                 arrowLengthY: 5.8,
             });
 
-            ctx.translate(cell, cell * 6);
+            ctx.translate(origin.originX, origin.originY);
             ctx.scale(cell, -cell);
             ctx.lineWidth = 2 / cell;
 
