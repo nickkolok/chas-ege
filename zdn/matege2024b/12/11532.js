@@ -16,7 +16,7 @@
 			},
 		});
 
-		genAssertZ1000(rhombus.area().pow(2) * 1000, 'Площадь не целая');
+		genAssertZ1000(rhombus.area().pow(2), 'Квадрат площади содержит более трёх знаков после запятой');
 
 		rhombus.connectVerticesInConnectionMatrix([
 			[0, 2],
