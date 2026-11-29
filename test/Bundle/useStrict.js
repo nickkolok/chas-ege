@@ -29,4 +29,15 @@ module.exports = function registerBundleUseStrictTests(QUnit) {
         assert.strictEqual(window.eval('(0).texsqrtfrac(4)'), '0',
             '(0).texsqrtfrac(4) возвращает "0": this — примитив 0, а не Number-объект');
     });
+
+    QUnit.test('this в прототипах — примитив: min, max и multiply возвращают не объекты', function (assert) {
+        // Number.prototype.min/max кладут this в массив и возвращают его элемент,
+        // String.prototype.multiply возвращает this при n = 1: в нестриктовом бандле
+        // это объекты Number и String, и (5).min(7) === 5 ложно.
+        // texsqrtfrac этого уже не ловит: с 9879f54c0 он и на объекте нуля даёт '0'.
+        const window = createWindowWithBundle();
+        assert.strictEqual(window.eval('(5).min(7)'), 5, '(5).min(7) === 5');
+        assert.strictEqual(window.eval('typeof (3).max(1)'), 'number', 'typeof (3).max(1) — number');
+        assert.strictEqual(window.eval('typeof "ab".multiply(1)'), 'string', 'typeof "ab".multiply(1) — string');
+    });
 };
