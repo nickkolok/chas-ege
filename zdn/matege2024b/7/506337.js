@@ -50,15 +50,14 @@
             addUniqueAnsw(wasMore, answ, 'в каждом месяце этого периода ' + gender[flag].rm + ' рождалось больше, чем ' + gender[1 - flag].rm);
         }
 
-        function answAboutDeltaMW(intervals, answ, delta) {
-            let deltas = intervals[0].map((interval, i) => interval.every((val, j) => math.smallerEq((val - intervals[1][i][j]).abs(), delta)));
+        function answAboutDeltaMW(differences, answ, delta) {
+            let deltas = differences.map(interval => interval.every(diff => math.smallerEq(diff, delta)));
 
             addUniqueAnsw(deltas, answ, 'в каждый месяц этого периода число рождений девочек и мальчиков различалось не более чем на ' + delta * 5);
         }
 
-        function answAboutDeltaMWOneMonth(intervals, answ, delta) {
-            let deltas = intervals[0].map((interval, i) => {
-                let differences = interval.map((val, j) => (val - intervals[1][i][j]).abs());
+        function answAboutDeltaMWOneMonth(differences, answ, delta) {
+            let deltas = differences.map(differences => {
                 let hasSignificant = differences.some(diff => math.larger(diff, delta));
                 let allSignificant = differences.every(diff => math.larger(diff, delta));
 
@@ -112,6 +111,7 @@
         });
 
         let intervals = [intervalsM, intervalsW];
+        let differencesMW = intervalsM.map((interval, i) => math.abs(math.subtract(interval, intervalsW[i])));
         let flagConst = sl1();
         answAboutConst(intervals[flagConst], listOfIntervals, flagConst);
         let flagMax = sl1();
@@ -125,9 +125,9 @@
         let flagML = sl1();
         answAboutWasMoreOrLess(intervals, listOfIntervals, flagML);
         let delta = sl(1, 2);
-        answAboutDeltaMW(intervals, listOfIntervals, delta);
+        answAboutDeltaMW(differencesMW, listOfIntervals, delta);
         let deltaMore = sl(2, 3);
-        answAboutDeltaMWOneMonth(intervals, listOfIntervals, deltaMore);
+        answAboutDeltaMWOneMonth(differencesMW, listOfIntervals, deltaMore);
 
         listOfIntervals.forEach(item => {
             genAssert(item.solution.length > 0, 'У интервала нет характеристик');
