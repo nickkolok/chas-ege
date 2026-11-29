@@ -229,7 +229,7 @@
 		let paint1 = function (ctx) {
 			let cellWidth = 20, cellHeight = 30;
 			ctx.translate(30, 0);
-			ctx.drawGridWithArrows({
+			const origin = ctx.drawGridWithArrows({
 				gridWidth: 481,
 				gridHeight: 301,
 				cellWidth: cellWidth,
@@ -246,7 +246,7 @@
 				drawArrowY: false,
 			});
 
-			ctx.translate(cellWidth, cellHeight * 8);
+			ctx.translate(origin.originX, origin.originY);
 			ctx.scale(cellWidth, -cellHeight);
 			ctx.lineWidth = 2 / cellHeight;
 
