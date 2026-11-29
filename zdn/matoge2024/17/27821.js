@@ -61,14 +61,7 @@
             ctx.drawFigure(points, trp.connectionMatrix);
 
             if (randLetters == 1) {
-                ctx.scale(1, -1);
-                ctx.font = '20px liberation_sans';
-                points.slice(0, 4).forEach((elem, i) => {
-                    let label = labelPositionAwayFrom(elem, { x: 0, y: 0 }, 18);
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(letters[i], label.x, -label.y);
-                });
+                ctx.signVertices(points.slice(0, 4), letters, { awayFrom: { x: 0, y: 0 }, distance: 18 });
             }
         };
 
