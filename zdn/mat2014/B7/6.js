@@ -25,11 +25,12 @@
 	var numerator = sl(1, 9);
 	var multiplier = sl(1, 9);
 
+	var fracMethod = c < 0 ? 'texfrac' : 'texrndfrac';
 	var parts = [
 		['\\sqrt' + textpower + '{' + [a, b + 'x'].slag0() + '}', c],
-		['\\sqrt' + textpower + '{\\frac{' + numerator.pow(power) * multiplier + '}{' + [a * multiplier, b * multiplier + 'x'].slag0() + '}}', (c < 0 ? numerator.texfrac(c) : numerator.texrndfrac(c))],
+		['\\sqrt' + textpower + '{\\frac{' + numerator.pow(power) * multiplier + '}{' + [a * multiplier, b * multiplier + 'x'].slag0() + '}}', numerator[fracMethod](c)],
 		['\\sqrt' + textpower + '{\\frac{' + [a * multiplier, b * multiplier + 'x'].slag0() +
-			'}{' + numerator.pow(power) * multiplier + '}}', (c < 0 ? c.texfrac(numerator) : c.texrndfrac(numerator))
+			'}{' + numerator.pow(power) * multiplier + '}}', c[fracMethod](numerator)
 		],
 		[(1).texfrac('\\sqrt{x}'), (1).texfrac(c.abs())],
 	][rand2];
