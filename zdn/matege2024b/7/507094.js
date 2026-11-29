@@ -230,8 +230,8 @@
 			let cellWidth = 20, cellHeight = 30;
 			ctx.translate(30, 0);
 			const origin = ctx.drawGridWithArrows({
-				gridWidth: 481,
-				gridHeight: 301,
+				gridWidth: cellWidth * 24 + 1,
+				gridHeight: cellHeight * 10 + 1,
 				cellWidth: cellWidth,
 				cellHeight: cellHeight,
 				stepX: 1,
