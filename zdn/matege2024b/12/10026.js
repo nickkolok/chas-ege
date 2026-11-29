@@ -33,7 +33,7 @@
 
 			ctx.scale(1, -1);
 			ctx.font = "20px liberation_sans";
-			let center = {x: points.reduce((a, p) => a + p.x, 0) / points.length, y: points.reduce((a, p) => a + p.y, 0) / points.length};
+			let center = {x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length};
 			ctx.textAlign = 'center';
 			ctx.textBaseline = 'middle';
 			points.forEach((elem, i) => {
