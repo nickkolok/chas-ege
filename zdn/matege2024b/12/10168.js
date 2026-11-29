@@ -21,8 +21,8 @@
 		let relation = [sl(1, 5), sl(6, 10)].shuffle();
 
 		let pointK = [triangle.pointA[0], triangle.pointC[0]].mt_segmentDivisionPoint(relation[0], relation[1]);
-		genAssert((pointK.y - triangle.pointA[0].y).abs() > 1, 'Точки K и A слились');
-		genAssert((pointK.y - triangle.pointC[0].y).abs() > 1, 'Точки K и C слились');
+		genAssert(Math.hypot(pointK.x - triangle.pointA[0].x, pointK.y - triangle.pointA[0].y) > 1, 'Точки K и A слились');
+		genAssert(Math.hypot(pointK.x - triangle.pointC[0].x, pointK.y - triangle.pointC[0].y) > 1, 'Точки K и C слились');
 
 		let triangleSmall = new Triangle({
 			points: [pointK, triangle.medianCEndPoint, triangle.pointA[0]]
