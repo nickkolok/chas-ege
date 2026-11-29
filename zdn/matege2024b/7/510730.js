@@ -83,6 +83,7 @@
             });
 
             let index = wasCondition.indexOf(true);
+            if (index < 0) return;
             addUniqueAnsw(wasCondition, answ, 'скорость погружения уменьшалась, а затем произошла остановка на ' + secTexts[index]);
         }
 
@@ -90,7 +91,9 @@
             let wasConst = intervals.map(interval => lengthConst(interval) > 1);
             let constTexts = intervals.map(interval => 'батискаф ' + chislitlx((lengthConst(interval) - 1) * secondsPerUnit, 'секунда', 'v') + ' погружался с постоянной ненулевой скоростью');
 
-            addUniqueAnsw(wasConst, answ, constTexts[wasConst.indexOf(true)]);
+            let index = wasConst.indexOf(true);
+            if (index < 0) return;
+            addUniqueAnsw(wasConst, answ, constTexts[index]);
         }
 
         let time = [0].zapMonot(22, 0, 1, 1); // шкала времени
