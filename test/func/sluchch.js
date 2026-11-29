@@ -118,6 +118,33 @@ module.exports = function registerSluchchTests(QUnit) {
         });
     });
 
+    QUnit.test('режим «преимущественно натуральные»: шаблону с дробными данными retryWhile… отдаёт дробные', function (assert) {
+        withForceIntegers('sl натуральные: откат', function () {
+            // Как в 27505: условию нужно дробное число, а sl(0.1, 2, 0.1) в режиме даёт 1 или 2
+            var x = retryWhileUndefined(function () {
+                var a = sl(0.1, 2, 0.1);
+                return Number.isInteger(a) ? undefined : a;
+            }, 100000);
+            assert.ok(!Number.isInteger(x) && x > 0.1 && x < 2, 'retryWhileUndefined: дробное ' + x + ' вместо «Could get nothing but undefined»');
+            assert.strictEqual(sluchch.forceIntegers, true, 'после retryWhileUndefined режим снова включён');
+
+            // Как в 337301: slKrome исключает числа рядом с целыми — в режиме целых не остаётся
+            var y = retryWhileError(function () {
+                return slKrome(function (t) { return (t - Math.round(t)).abs() < 0.1; }, -1.5, 0.5, 0.01);
+            });
+            assert.ok((y - Math.round(y)).abs() >= 0.1, 'retryWhileError + slKrome: ' + y + ' не рядом с целым, а не зависание');
+            assert.strictEqual(sluchch.forceIntegers, true, 'после retryWhileError режим снова включён');
+
+            // Целые подходят — режим не выключается: retryWhile… отдаёт целое
+            var z = retryWhileError(function () {
+                var b = sl(1, 10, 0.5);
+                genAssert(b > 3);
+                return b;
+            });
+            assert.ok(Number.isInteger(z), 'retryWhileError: когда целые подходят, число целое (' + z + ')');
+        });
+    });
+
     QUnit.test('sl в обычном режиме: целый шаг', function (assert) {
         var values = slValues(20, 160, 2);
         assert.ok(values.every(function (x) { return x % 2 === 0 && x >= 20 && x <= 160; }), 'sl(20, 160, 2): только чётные от 20 до 160');
