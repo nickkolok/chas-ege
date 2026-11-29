@@ -25,13 +25,13 @@ retryWhileError(function(){
 		answer = T;
 		analys = 'Период вращения находится по формуле $T = \\frac{t}{N}$, где $t$ — время в секундах. ' +
 		         'Переведём время в секунды: $t = ' + t + ' \\cdot 60 = ' + t_sec + '$ с. ' +
-		         'Тогда $T = \\frac{' + t_sec + '}{' + N + '} = ' + T.ts() + '$ с.';
+		         'Тогда $T = \\frac{' + t_sec + '}{' + N + '} = ' + T + '$ с.';
 	} else {
 		question += 'Чему равна частота вращения лопастей вентилятора? Ответ дайте в 1/с.';
 		answer = nu;
 		analys = 'Частота вращения находится по формуле $\\nu = \\frac{N}{t}$, где $t$ — время в секундах. ' +
 		         'Переведём время в секунды: $t = ' + t + ' \\cdot 60 = ' + t_sec + '$ с. ' +
-		         'Тогда $\\nu = \\frac{' + N + '}{' + t_sec + '} = ' + nu.ts() + '$ 1/с.';
+		         'Тогда $\\nu = \\frac{' + N + '}{' + t_sec + '} = ' + nu + '$ 1/с.';
 	}
 
 	NAtask.setTask({
@@ -40,6 +40,7 @@ retryWhileError(function(){
 		analys: analys,
 		preference: [preference],
 	});
+	NAtask.modifiers.allDecimalsToStandard(true);
 }, 1000);
 })();
 
