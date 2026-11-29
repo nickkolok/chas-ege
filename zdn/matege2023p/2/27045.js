@@ -10,7 +10,7 @@
 
 		let unit = ['см', 'дм', 'м'].iz();
 
-		let change = ['на $' + deltaHeight + '~\\mbox{' + unit + '}$', 'в $' + (deltaHeight + height).texrndfrac(height) + '$ раза']
+		let change = ['на $' + deltaHeight + '~\\mbox{' + unit + '}$', 'в $' + (deltaHeight + height).texrndfrac(height) + '$ ' + chislit((deltaHeight + height) / height, 'раз', 'раза', 'раз')]
 			.iz();
 
 		const liquidColor = om.transparentBrandColors.iz();
