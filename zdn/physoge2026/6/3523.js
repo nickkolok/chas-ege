@@ -23,7 +23,7 @@
 			(distDown ? distFactor.sqr() : 1 / distFactor.sqr());
 
 		genAssert(answer > 1, 'сила тяготения должна увеличиться');
-		genAssert((answer * 100).isAlmostInteger(), 'в ответе не больше двух знаков после запятой');
+		genAssertDecimalPlaces(answer, 2, 'в ответе не больше двух знаков после запятой');
 
 		let massPhrase = bothMasses ? 'массу каждого из шаров' : 'массу одного из шаров';
 		let distPhrase = distDown ? 'уменьшить' : 'увеличить';
