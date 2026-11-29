@@ -159,6 +159,9 @@ async function forkBranches(fork) {
  * База PR: из GitHub (REST), иначе по содержимому — PR только в md/ идёт в ветку документации.
  * Смотреть надо от обеих баз: ветка документации ушла от devel, и PR, начатый от неё,
  * в диффе devel...PR тащит её собственные коммиты (dev/, md/) — «только md/» там не видно.
+ * Но и в devel есть md/ (task_geometry.md и др.): PR в devel, который правит только их,
+ * тоже «только md/». Различает их то, от какой ветки у PR меньше своих коммитов:
+ * у PR в ветку документации от devel — все её коммиты, которых нет в devel, и наоборот.
  */
 function prBase(root, U, n, gh) {
 	if (gh && gh.base) return gh.base;
@@ -170,7 +173,9 @@ function prBase(root, U, n, gh) {
 		const files = git(['diff', '--name-only', U + '/' + base + '...' + head], root).split('\n').filter(Boolean);
 		return files.length > 0 && files.every((f) => f.startsWith('md/'));
 	};
-	return onlyMd('devel') || onlyMd(DOC_BRANCH) ? DOC_BRANCH : 'devel';
+	if (!onlyMd('devel') && !onlyMd(DOC_BRANCH)) return 'devel';
+	const own = (base) => Number(git(['rev-list', '--count', U + '/' + base + '..' + head], root));
+	return own(DOC_BRANCH) < own('devel') ? DOC_BRANCH : 'devel';
 }
 
 /** Коммит «a, слитый с b» без рабочей копии: {commit, tree} или {conflict: [файлы]} */
