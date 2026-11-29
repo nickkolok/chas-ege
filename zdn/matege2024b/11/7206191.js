@@ -22,14 +22,17 @@
 		let preferenceShape = ['c_shaped_section', 'stepped_section', 'top_protrusion', 'rectangular_notch', 'side_protrusion'];
 		let selected = getSelectedPreferenceFromList('7206191', preferenceShape);
 		let profile = profiles[selected];
-		let twiceArea = 0, perimeter = 0;
-		profile.forEach(function (p, i) {
-			let q = profile[(i + 1) % profile.length];
-			twiceArea += p[0] * q[1] - q[0] * p[1];
-			perimeter += Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]);
-		});
-		let area = Math.abs(twiceArea) / 2;
-		let answer = volume ? area * depth : 2 * area + perimeter * depth;
+		let boxes = [
+			[[a, 0, 0, width, depth, height], [0, 0, 0, a, depth, low], [0, 0, low + middle, a, depth, height]],
+			[[0, 0, 0, width, depth, low], [0, 0, low, a, depth, height]],
+			[[0, 0, 0, width, depth, low], [a, 0, low, a + b, depth, low + middle]],
+			[[0, 0, middle, width, depth, height], [0, 0, 0, a, depth, middle], [a + b, 0, 0, width, depth, middle]],
+			[[0, 0, 0, a, depth, height], [a, 0, low, a + b, depth, low + middle]],
+		];
+		let detail = new RectilinearSolid(boxes[selected]);
+		let answer = volume ? detail.volume() : detail.surfaceArea();
+		let area = detail.volume() / depth;
+		let perimeter = (detail.surfaceArea() - 2 * area) / depth;
 		NAtask.setTask({
 			text: 'Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). ' +
 				'Числа на рисунке обозначают длины рёбер в сантиметрах. Найдите ' +
@@ -44,41 +47,21 @@
 		NAtask.modifiers.addCanvasIllustration({
 			width: 540, height: 480,
 			paint: function (ct) {
-				let maxZ = Math.max(...profile.map(p => p[1]));
-				let scale = Math.min(360 / width, 310 / maxZ);
-				let offset = [65, -55];
-				let project = p => [65 + p[0] * scale, 395 - p[1] * scale];
-				let front = profile.map(project);
-				let back = front.map(p => [p[0] + offset[0], p[1] + offset[1]]);
-				let visible = profile.map(function (p, i) {
+				let labels = profile.map(function (p, i) {
 					let q = profile[(i + 1) % profile.length];
-					return q[1] - p[1] - (q[0] - p[0]) > 0;
+					return {
+						from: [p[0], 0, p[1]],
+						to: [q[0], 0, q[1]],
+						text: Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]),
+						direction: [q[1] - p[1], q[0] - p[0]],
+						distance: 22,
+					};
 				});
-				ct.strokeStyle = om.secondaryBrandColors.iz();
-				ct.fillStyle = ct.strokeStyle;
-				ct.lineWidth = 2;
-				ct.font = '18px serif';
-				let line = function (p, q, solid) {
-					ct.setLineDash(solid ? [] : [5,4]);
-					ct.drawLine(p[0],p[1],q[0],q[1]);
-				};
-				front.forEach(function (p, i) {
-					let j = (i + 1) % front.length;
-					line(back[i],back[j],visible[i]);
-					line(p,back[i],visible[i] || visible[(i+front.length-1)%front.length]);
-				});
-				front.forEach(function (p, i) {
-					let j = (i+1)%front.length, q = front[j];
-					line(p,q,true);
-					let length = Math.abs(profile[j][0]-profile[i][0])+Math.abs(profile[j][1]-profile[i][1]);
-					let dx = q[0]-p[0], dy = q[1]-p[1], norm = Math.abs(dx)+Math.abs(dy);
-					ct.fillText(String(length),(p[0]+q[0])/2-dy/norm*14-5,(p[1]+q[1])/2+dx/norm*14+5);
-				});
-				ct.setLineDash([]);
-				// Верхняя правая вершина: подпись глубины вне сечения.
-				let k = profile.findIndex(p => p[0] === Math.max(...profile.map(q=>q[0])) &&
-					p[1] === Math.max(...profile.filter(q=>q[0]===p[0]).map(q=>q[1])));
-				ct.fillText(String(depth),front[k][0]+35,front[k][1]-33);
+				// Подписываем также глубину у верхней правой вершины профиля.
+				let corner = profile.reduce((best, p) =>
+					p[0] > best[0] || p[0] === best[0] && p[1] > best[1] ? p : best);
+				labels.push({from: [corner[0], 0, corner[1]], to: [corner[0], depth, corner[1]], text: depth, direction: [0, -1], distance: 22});
+				ct.drawRectilinearSolid(detail, {labels: labels, font: '18px liberation_sans', padding: 40});
 			},
 		});
 	}, 1000);
