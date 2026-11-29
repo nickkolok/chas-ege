@@ -19,7 +19,7 @@
                     'составила $' + profit + '$ млн рублей. Какая сумма из этой прибыли должна пойти на выплату ' +
                     recipient + '? Ответ дайте в миллионах рублей.',
                 answers: answer,
-                analys: 'Всего ' + chislitlx(state + privateShare, 'часть') + '. На одну часть приходится ' + onePart +
+                analys: 'Всего ' + (state + privateShare) + ' ' + chislit(state + privateShare, 'часть', 'части', 'частей') + '. На одну часть приходится ' + onePart +
                     ' млн рублей, поэтому выплата ' + recipient + ' составит ' + answer + ' млн рублей.',
                 preference: [preference],
             });
