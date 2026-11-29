@@ -23,8 +23,8 @@
  *   --no-tex            не печатать LaTeX-блок
  *   --json              машинный вывод: JSON-массив результатов; у задачи, чей чертёж
  *                       бросил исключение, есть поле drawError (и строка в stderr)
- *   --quiet             не транслировать console.log из недр библиотек, а одинаковые
- *                       console.warn — один раз в конце, с числом повторов
+ *   --quiet             не транслировать console.log из недр библиотек; одинаковые
+ *                       console.warn — один раз, а в конце — сколько раз повторились (и с --json)
  *   --eval <выражение>  вычислить выражение в окружении бандла (как в консоли
  *                       otladka.html) и напечатать результат; можно указать
  *                       несколько; с --filepath не сочетается
@@ -143,10 +143,13 @@ virtualConsole.on('log', (...a) => {
 	console.log(s);
 });
 virtualConsole.on('info', (...a) => { if (!opts.quiet) console.log(a.join(' ')); });
-// С --quiet одинаковые предупреждения библиотеки печатаются один раз, в конце, с числом
-// повторов: setTask проверяет текст до модификаторов (allDecimalsToStandard и т. п.),
+// С --quiet одинаковые предупреждения библиотеки печатаются один раз, а в конце — сколько
+// раз они повторились: setTask проверяет текст до модификаторов (allDecimalsToStandard и т. п.),
 // и «Результат проверки вопроса» приходило на каждой попытке retryWhileError —
-// у 11382 тысячи строк на 1200 задач, а в готовых задачах этих ошибок нет
+// у 11382 тысячи строк на 1200 задач, а в готовых задачах этих ошибок нет.
+// Первое вхождение — сразу, а не в конце: если шаблон потом зависнет и процесс убьют
+// снаружи (consumers-diff.js --timeout), оно уже в stderr; бесконечный цикл не даёт
+// выполниться и обработчику сигнала. Итог по повторам — при любом выходе (process.exit).
 const quietWarnings = new Map();
 virtualConsole.on('warn', (...a) => {
 	const s = a.join(' ');
@@ -154,14 +157,18 @@ virtualConsole.on('warn', (...a) => {
 		console.warn(s);
 		return;
 	}
-	quietWarnings.set(s, (quietWarnings.get(s) || 0) + 1);
+	const n = quietWarnings.get(s) || 0;
+	quietWarnings.set(s, n + 1);
+	if (!n) console.warn('[предупреждение библиотеки] ' + s);
 });
 function flushQuietWarnings() {
 	for (const [s, n] of quietWarnings) {
-		console.warn((n > 1 ? '[предупреждение библиотеки, ×' + n + '] ' : '[предупреждение библиотеки] ') + s);
+		// Одной строкой: у разных предупреждений бывает одинаковая первая строка
+		if (n > 1) console.warn('[предупреждение библиотеки повторилось, всего ×' + n + '] ' + s.replace(/\s+/g, ' ').trim().slice(0, 150));
 	}
 	quietWarnings.clear();
 }
+process.on('exit', flushQuietWarnings);
 virtualConsole.on('error', (...a) => console.error(a.join(' ')));
 virtualConsole.on('jsdomError', (e) => {
 	// jsdom не реализует canvas.getContext и пр. — для генерации это не нужно
