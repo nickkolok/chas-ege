@@ -97,7 +97,7 @@
 			wasCondition.forEach((condition, i) => {
 				if (condition) {
 					let deltaFloor = deltaValues[i];
-					let text = 'в течение всего периода потребление воды выросло более чем ' + times[deltaFloor - 2];
+					let text = 'в течение всего периода потребление воды выросло более чем ' + multiplierPhrase(deltaFloor, true);
 					if (hasNoDuplicateValue(wasCondition, true)) {
 						answ[i].solution.push(text);
 					}
@@ -129,7 +129,7 @@
 			wasCondition.forEach((condition, i) => {
 				if (condition) {
 					let deltaFloor = deltaValues[i];
-					let text = 'в течение всего периода потребление воды упало более чем ' + times[deltaFloor - 2];
+					let text = 'в течение всего периода потребление воды упало более чем ' + multiplierPhrase(deltaFloor, true);
 					if (hasNoDuplicateValue(wasCondition, true)) {
 						answ[i].solution.push(text);
 					}
@@ -140,7 +140,6 @@
 		let time = [0].zapMonot(25, 0, 1, 1); // шкала времени
 		let p = [sl(1, 5.9, 0.1)]; // шкала потребления воды
 		let count = sl1();
-		let times = ['вдвое', 'втрое', 'вчетверо', 'впятеро'];
 
 		for (; p.length < time.length && count < 100;) {
 			let interI = (time.length / sl(1.5, 2.5, 0.5)).floor();
