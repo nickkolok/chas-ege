@@ -42,20 +42,21 @@
 		NAtask.modifiers.addJqplot({
 			dataArray: [data],
 			options: {
+				axesDefaults: {
+					tickOptions: {formatString: '%d'}, // целые подписи, без «1.0»
+				},
 				axes: {
 					xaxis: {
 						label: 'x, см',
 						min: 0,
 						max: x_vals.last(),
 						ticks: x_vals,
-						tickOptions: {formatString: '%d'}, // целые подписи, без «1.0»
 					},
 					yaxis: {
 						label: 'F<sub>упр</sub>, Н',
 						min: 0,
 						max: yMax,
 						ticks: yTicks,
-						tickOptions: {formatString: '%d'},
 					}
 				},
 				seriesDefaults: {
