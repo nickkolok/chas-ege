@@ -25,8 +25,7 @@
 		let answ = [1, kol - k, k, 2][variant] / kol;
 
 		if (getSelectedPreferenceFromList(key, preference2)) {
-			uslov = 'не ' + uslov;
-			uslov = uslov.replace(/или /, 'и не ');
+			uslov = variant === 3 ? pair.map(person => 'не ' + person).joinWithConjunction() : 'не ' + uslov;
 			answ = 1 - answ;
 		}
 
