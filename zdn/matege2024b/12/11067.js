@@ -3,14 +3,15 @@
 		NAinfo.requireApiVersion(0, 2);
 
 		let key = '11067';
-		let preference = ['height', 'hypotenuse'];
-
+		// Вопрос и формулировка — все, что есть в ФИПИ:
+		// height — «Найдите высоту, опущенную на гипотенузу» (50FBF6 и ещё 4);
+		// heightLength — «Найдите длину высоты, опущенной на гипотенузу этого треугольника», без чертежа (A03373);
+		// hypotenuse — «Площадь … равна 540. Один из катетов равен 24. Найдите гипотенузу…» (4FE6FE и ещё 3);
+		// hypotenuseNoVerbs — без «равна» и «равен»: «Площадь прямоугольного треугольника 210. Один из катетов 21» (09CFDB и ещё 3);
+		// hypotenuseNoVerbsLength — то же, но «Найдите длину гипотенузы этого треугольника» (A4C078, EFD55A)
+		let preference = ['height', 'heightLength', 'hypotenuse', 'hypotenuseNoVerbs', 'hypotenuseNoVerbsLength'];
 		let rand = getSelectedPreferenceFromList(key, preference);
-		// Формулировка: обычная или как у части заданий ФИПИ. В задаче на гипотенузу второй вариант —
-		// без «равна» и «равен»: «Площадь прямоугольного треугольника 210. Один из катетов 21» (09CFDB и ещё 5),
-		// в задаче на высоту — «Найдите длину высоты, опущенной на гипотенузу этого треугольника» (A03373)
-		let preferenceWording = ['mainWording', 'altWording'];
-		let randWording = getSelectedPreferenceFromList(key, preferenceWording);
+		let withVerbs = (rand == 2);
 
 		let a = sl(1, 50);
 
@@ -27,13 +28,13 @@
 			}
 		});
 
-		let question = [{
-			text: `В прямоугольном треугольнике катеты равны $${triangle.lengthAB}$ и $${triangle.lengthBC}$. Найдите ${['высоту, опущенную на гипотенузу', 'длину высоты, опущенной на гипотенузу этого треугольника'][randWording]}.`,
+		let question = (rand < 2) ? {
+			text: `В прямоугольном треугольнике катеты равны $${triangle.lengthAB}$ и $${triangle.lengthBC}$. Найдите ${['высоту, опущенную на гипотенузу', 'длину высоты, опущенной на гипотенузу этого треугольника'][rand]}.`,
 			answers: triangle.heightBLength,
-		},{
-			text: `Площадь прямоугольного треугольника${[' равна', ''][randWording]} $${triangle.area()}$. Один из катетов${[' равен', ''][randWording]} $${[triangle.lengthAB, triangle.lengthBC].iz()}$. Найдите гипотенузу этого треугольника.`,
+		} : {
+			text: `Площадь прямоугольного треугольника${withVerbs ? ' равна' : ''} $${triangle.area()}$. Один из катетов${withVerbs ? ' равен' : ''} $${[triangle.lengthAB, triangle.lengthBC].iz()}$. Найдите ${(rand == 4) ? 'длину гипотенузы' : 'гипотенузу'} этого треугольника.`,
 			answers: triangle.lengthCA,
-		}][rand];
+		};
 		genAssertZ1000(question.answers);
 
 		let points = autoScale(triangle.vertices);
@@ -56,14 +57,16 @@
 			text: ``,
 			questions: [question],
 			authors: ['Александра Суматохина'],
-			preference: [preference, preferenceWording],
+			preference: [preference],
 		});
 
-		NAtask.modifiers.addCanvasIllustration({
-			width: 400,
-			height: 400,
-			paint: paint1,
-		});
+		if (rand != 1) { // в задаче как A03373 чертежа нет
+			NAtask.modifiers.addCanvasIllustration({
+				width: 400,
+				height: 400,
+				paint: paint1,
+			});
+		}
 		NAtask.modifiers.allDecimalsToStandard(true);
 	}, 2000);
 
