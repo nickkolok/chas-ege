@@ -39,7 +39,7 @@
 		}
 
 		// Проверяем, что результат - целое число
-		genAssertAlmostInteger(resultN, "Результат не целое число");
+		genAssertAlmostInteger(resultN, 'Результат не целое число');
 
 		// Формируем текст задачи
 		let rVerb = dirR === 1 ? 'увеличили' : 'уменьшили';
