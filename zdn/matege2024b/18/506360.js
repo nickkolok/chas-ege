@@ -78,7 +78,7 @@
 		} else {
 			if (variant === 2) {
 				let base = sl(2, 5), arg = sl(2, 6);
-				m = Math.log(arg) / Math.log(base);
+				m = varlog(base, arg);
 				introduction = 'Число $m$ равно $\\log_{' + base + '}{' + arg + '}$. ';
 			} else if (variant === 4) {
 				let radicand = sl(1, 600) / 100;
