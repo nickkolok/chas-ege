@@ -74,7 +74,7 @@
                 genAssert(sortedRise[0] - sortedRise[1] >= 0.1, 'Недостаточный разрыв для самого быстрого роста');
                 addUniqueAnsw(wasMaxRise, answ, 'при увеличении числа оборотов самый быстрый рост крутящего момента');
             } else {
-                let sortedFall = maxFall.slice().sort((a, b) => a - b);
+                let sortedFall = maxFall.slice().sortNumeric();
                 genAssert(sortedFall[1] - sortedFall[0] >= 0.1, 'Недостаточный разрыв для самого быстрого падения');
                 addUniqueAnsw(wasMinFall, answ, 'при увеличении числа оборотов самое быстрое падение крутящего момента');
             }
