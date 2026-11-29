@@ -197,10 +197,10 @@
         // добавляем ответ про то, что цена акции не менялась
         answAboutConst(intervals, listOfIntervals);
         if (aAboutNonIncrOrDecr) {
-            // добавляем ответ про цена была не более
+            // добавляем ответ про то, что цена была не более
             answAboutNonMoreP(intervals, listOfIntervals, MoreP);
         } else {
-            // добавляем ответ про цена была не менее
+            // добавляем ответ про то, что цена была не менее
             answAboutNonLessP(intervals, listOfIntervals, LessP);
         }
 
