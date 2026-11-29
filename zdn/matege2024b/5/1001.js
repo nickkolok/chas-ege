@@ -19,7 +19,7 @@
 		NAtask.setTask({
 			text: `На ${event} будет ${chislitlx(numberOfQuestions, nameQuestion.ie, '$')}, ` +
 				`${om.maleNames.iz()} ${'не '.printIf(variant > 1)}выучил $${numberOfLearnedOrNotLearnedQuestions}$ из них. ` +
-				`Найдите вероятность того, что ему попадётся ${'не'.printIf(variant % 2)}выученный ${nameQuestion.ve}.`,
+				`Найдите вероятность того, что ему попадётся ${'не'.printIf(variant % 2)}выученный ${nameQuestion.ie}.`,
 			answers: answers,
 			authors: ['Суматохина Александра'],
 			preference,
