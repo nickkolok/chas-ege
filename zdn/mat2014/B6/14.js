@@ -21,7 +21,7 @@
 		preference: [preference],
 		analys: 'Вероятность одного из несовместных событий равна сумме вероятностей этих событий: ' +
 			'$' + probabilityA.ts() + '+' + probabilityB.ts() + '=' + probabilitySum.ts() + '$.',
-		authors: ['dev-null', 'Авдеев Николай', 'Суматохина Александра'],
+		authors: ['dev-nulls', 'Авдеев Николай', 'Суматохина Александра'],
 	});
 })();
 
