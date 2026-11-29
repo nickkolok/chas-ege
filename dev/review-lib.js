@@ -135,22 +135,39 @@ function githubInfo(numbers) {
 	}
 	const missing = numbers.filter((n) => !info[n]);
 	if (!missing.length) return info;
-	try {
-		const out = gh(['api', '-X', 'GET', 'search/issues', '--paginate', '-f', 'per_page=100',
-			'-f', 'q=repo:' + UPSTREAM_REPO + ' is:pr is:open',
-			'--jq', '.items[] | [.number, .user.login, .title] | @tsv']);
-		const open = new Map(out.trim().split('\n').filter(Boolean).map((l) => {
-			const [num, author, title] = l.split('\t');
-			return [Number(num), { author, title }];
-		}));
-		for (const n of missing) {
-			info[n] = open.has(n) ? Object.assign({ state: 'open', source: 'search' }, open.get(n))
-				: { state: 'not-open', source: 'search' };
-		}
-	} catch (e) {
-		// gh нет или поиск недоступен: остаются сведения из git
+	const found = searchOpenPulls();
+	if (!found) return info; // gh нет или поиск недоступен: остаются сведения из git
+	for (const n of missing) {
+		// Выдача неполная — «нет в выдаче» ещё не значит «закрыт»: состояние неизвестно
+		info[n] = found.open.has(n) ? Object.assign({ state: 'open', source: 'search' }, found.open.get(n))
+			: { state: found.complete ? 'not-open' : 'unknown', source: 'search' };
 	}
 	return info;
+}
+
+/**
+ * Открытые PR поиском GitHub (без REST): {open: Map номер → {author, title}, complete}.
+ * Поиск отдаёт не больше 1000 результатов: если открытых больше, complete = false,
+ * и отсутствие PR в выдаче не говорит, что он закрыт. Без gh — null.
+ */
+function searchOpenPulls() {
+	let out;
+	try {
+		out = execFileSync('gh', ['api', '-X', 'GET', 'search/issues', '--paginate', '-f', 'per_page=100',
+			'-f', 'q=repo:' + UPSTREAM_REPO + ' is:pr is:open',
+			'--jq', '"#total\\t\\(.total_count)", (.items[] | [.number, .user.login, .title] | @tsv)'],
+		{ encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+	} catch (e) {
+		return null;
+	}
+	let total = 0;
+	const open = new Map();
+	for (const l of out.split('\n').filter(Boolean)) {
+		const [num, author, title] = l.split('\t');
+		if (num === '#total') total = Math.max(total, Number(author));
+		else open.set(Number(num), { author, title });
+	}
+	return { open, complete: open.size >= total };
 }
 
 /** Ветки форка: Map имя ветки → sha (git ls-remote, без авторизации) */
@@ -322,5 +339,5 @@ function saveState(cache, state) {
 module.exports = {
 	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH,
 	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, forkBranches, prBase,
-	mergeCommit, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState,
+	mergeCommit, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls,
 };
