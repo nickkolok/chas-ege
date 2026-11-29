@@ -80,7 +80,14 @@
 				// подписи осей
 				ct.textAlign = 'left';
 				ct.textBaseline = 'top';
-				ct.fillText('Fтр, Н', 4, 4);
+				// «F» с нижним индексом «тр», как на рисунке ФИПИ
+				ct.fillText('F', 4, 4);
+				let xSub = 4 + ct.measureText('F').width;
+				ct.font = '10px serif';
+				ct.fillText('тр', xSub, 10);
+				xSub += ct.measureText('тр').width;
+				ct.font = '13px serif';
+				ct.fillText(', Н', xSub, 4);
 				ct.textAlign = 'right';
 				ct.fillText('N, Н', 336, oy + 22); // ниже оцифровки, чтобы не налезать на «40»
 				// прямые 1 и 2
