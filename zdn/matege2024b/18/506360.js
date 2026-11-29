@@ -14,6 +14,7 @@
 		return a ? (a > 0 ? '+' : '') + a : '';
 	}
 	function mExpression(type, a, b, c) {
+		let bPlusM = b ? b + '+m' : 'm';
 		switch (type) {
 			case 0:
 				return [a + '-m', m => a - m];
@@ -34,13 +35,13 @@
 			case 8:
 				return [(a < 0 ? '-' : '') + 'm'.texfrac(Math.abs(a)), m => m / a];
 			case 9:
-				return ['\\log_{' + Math.abs(a) + '}{m}', m => Math.log(m) / Math.log(Math.abs(a))];
+				return ['\\log_{' + Math.abs(a) + '}{m}', m => varlog(Math.abs(a), m)];
 			case 10:
 				return [root('m') + signed(b), m => Math.sqrt(m) + b];
 			case 11:
-				return [b ? b + '+m' : 'm', m => b + m];
+				return [bPlusM, m => b + m];
 			case 12:
-				return [root(b ? b + '+m' : 'm'), m => Math.sqrt(b + m)];
+				return [root(bPlusM), m => Math.sqrt(b + m)];
 			case 13:
 				return ['m^{' + c + '}' + signed(b / 2), m => m ** c + b / 2];
 		}
@@ -69,7 +70,7 @@
 			let radicand = sl(1, 3000) / 100;
 			let powerBase = sl(1, 300) / 100, power = sl(1, 3);
 			values = [
-				['\\log_{' + base + '}{' + arg + '}', Math.log(arg) / Math.log(base)],
+				['\\log_{' + base + '}{' + arg + '}', varlog(base, arg)],
 				[numerator.texfrac(denominator), numerator / denominator],
 				[root(radicand), Math.sqrt(radicand)],
 				['(' + powerBase + ')^{-' + power + '}', powerBase ** -power],
