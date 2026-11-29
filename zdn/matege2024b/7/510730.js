@@ -146,16 +146,16 @@
         } else {
             // добавляем ответ про не повышение скорости
             answAboutNonIncreasing(intervals, listOfIntervals, variable);
-            // добавляем ответ про не понижение скорости и не остановку на интервале
+            // добавляем ответ про неповышение скорости и отсутствие остановки на интервале
             answAboutNonIncreasingAndWasConst(intervals, listOfIntervals);
         }
-        // добавляем ответ про скорость была не более
+        // добавляем ответ про то, что скорость была не более
         answAboutNonMore(intervals, listOfIntervals, moreV);
-        // добавляем ответ про скорость была не менее
+        // добавляем ответ про то, что скорость была не менее
         answAboutNonLess(intervals, listOfIntervals, lessV);
         // добавляем ответ про постоянную скорость ровно n секунд
         answAboutConstNSec(intervals, listOfIntervals);
-        // добавляем ответ про понижение скорости и остановку на n
+        // добавляем ответ про понижение скорости и остановку на n секунд
         answAboutDecreasingAfterZero(intervals, listOfIntervals);
 
         // добавляем ответ про максимальную скорость
@@ -213,5 +213,3 @@
     }, 1000);
 })();
 // 510730
-
-
