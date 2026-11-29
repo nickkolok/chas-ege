@@ -241,6 +241,53 @@ node build/dev/run-node-template.js --filepath /tmp/392118.js --iterations 300 -
 
 Код возврата 1 — хотя бы одна генерация упала (подробности в stderr).
 
+### Графики `addJqplot`: снимки в браузере
+
+Раннер график jqplot не рисует: в `txt` вместо него пустой
+`<div id="jqplotTarget…">`, `canvasImages` — 0, и `dev/contact-sheet.js` показать нечего.
+`sh/headless-debug.mjs` тоже не поможет: он выгружает LaTeX, и в нём остаётся тот же пустой `div`.
+График строит только jqplot в браузере, поэтому задачи генерируются на странице отладки
+`dist/sh/otladka.html` (её кладёт `grunt`), и каждая снимается скриншотом
+(`puppeteer` уже есть в `devDependencies`). Из корня рабочей копии со сборкой:
+
+```bash
+mkdir -p tmp-review && git show pr-1234:zdn/physoge2026/6/3514.js > tmp-review/3514.js
+node -e '
+const puppeteer = require("puppeteer");
+const path = require("path");
+const [tpl, out, n = 6] = process.argv.slice(1);
+(async () => {
+	const browser = await puppeteer.launch({executablePath: process.env.CHROME,
+		args: ["--no-sandbox", "--allow-file-access-from-files"]});
+	const page = await browser.newPage();
+	await page.setViewport({width: 900, height: 900});
+	const hash = encodeURIComponent(JSON.stringify({filepath: "../../" + tpl, autostartFile: true}));
+	await page.goto("file://" + path.resolve("dist/sh/otladka.html") + "#" + hash, {waitUntil: "networkidle0"});
+	let prev = "";
+	for (let i = 0; i < n; i++) {
+		if (i) await page.evaluate(() => createFromFile());
+		const h = await page.waitForFunction((prev) => {
+			const d = document.querySelector("#question [id^=jqplotTarget]");
+			return d && d.id !== prev && d.querySelector(".jqplot-xaxis") && d.id;
+		}, {timeout: 30000}, prev);
+		prev = await h.jsonValue();
+		await (await page.$("#question")).screenshot({path: out + "-" + i + ".png"});
+	}
+	await browser.close();
+})();' tmp-review/3514.js /tmp/3514 6
+montage /tmp/3514-*.png -tile 3x -geometry 450x+4+4 /tmp/3514-sheet.png   # один лист, ImageMagick
+```
+
+- Шаблон должен лежать **внутри** рабочей копии: страница отладки открывает его по пути
+  от `dist/sh/` (`../../` + путь от корня). `tmp-review/` потом удалить.
+- Каждый снимок ждёт **новый** `jqplotTarget…` с осями: после `createFromFile()` старый график
+  какое-то время ещё на странице, и без сравнения `id` снимок может повторить прежнюю задачу.
+- `CHROME` — путь к Chrome или Chromium; без него `puppeteer` берёт браузер, скачанный при `npm install`.
+  В облачной песочнице Claude Code — `/opt/pw-browsers/chromium-*/chrome-linux64/chrome`.
+- Зерна здесь нет: это выборка, а не прогон «байт в байт». Ответ на снимке не виден — числа графика
+  сверяют с решением (оно в `rsh` прогона раннера) по смыслу: например, что конец прямой стоит в узле сетки.
+- Шесть снимков — около 4 с (шаблон 3514, ноябрь 2026).
+
 ### Функция библиотеки без шаблона: `--eval`
 
 Чтобы посмотреть, что возвращает функция библиотеки, шаблон и свой jsdom-скрипт не нужны:
@@ -311,6 +358,40 @@ done
   (`t.txt.replace(/<img[^>]*>/g, '')`): в base64 чертежа эти буквы встречаются сами по себе
   (у 27210 — в 24 задачах из 1200 при верном тексте);
 - `preference` — **все** варианты, которые объявил шаблон (выбранный — в `label`).
+
+### «Результат проверки вопроса» в stderr
+
+```
+Результат проверки вопроса:
+	rsh : 00000; 6 и более цифр после десятичной запятой (если так и должно быть, установите vopr.kat.bdr значение 1; ;
+```
+
+Это `dvig.validateVopr()` (`hasErrors` в `lib/func.js`): в поле до двоеточия (`txt`, `rsh`, `ver`…)
+нашлись `NaN`, `undefined`, `Infinity`, `00000` или шесть и больше цифр после запятой.
+Проверка вызывается в `setTask` (`src/chas2/task.js`), то есть **до** модификаторов, и ещё раз
+из `getTask` внутри модификатора. Шаблон, который считает `k * (x_cm / 100) / 10`
+(`0.21000000000000002`), а потом вызывает `NAtask.modifiers.allDecimalsToStandard(true)`,
+получает предупреждение, хотя в итоговой задаче хвоста нет: модификатор пропускает каждую дробь
+через `.ts()` и пишет `0{,}21`.
+
+Поэтому мерило — итоговый JSON прогона, а не stderr:
+
+```bash
+node -e '
+const ts = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+const tail = /\d(?:\{,\}|[.,])\d*(?:0000|9999)\d/;
+const bad = ts.filter((t) => tail.test(t.txt.replace(/<[^>]*>/g, "") + " " + t.rsh + " " + t.ver.join(" ")));
+console.log("задач:", ts.length, "с хвостами:", bad.length);' /tmp/392118.json
+```
+
+- Хвостов в JSON нет — предупреждение безвредно, но и не нужно: обычно оно лечится счётом в целых
+  (`k * x_cm / 1000` даёт `0.21`). Это мелочь, а не блокирующее замечание. Для шаблонов 3504 и 29620
+  (ноябрь 2026) предупреждение печаталось в 172 генерациях из 300 и в 490 из 1200, а хвостов
+  в JSON не было ни в одной задаче.
+- Хвосты есть и в JSON — замечание к шаблону: модификатора нет, или число попало туда,
+  где он его не видит (например, уже с запятой после ручного `.ts()`).
+- Теги убираются целиком (`<[^>]*>`), а не только `<img>`: у `addJqplot` в `txt` есть
+  `data-html-differentiator="0.6400004175773096"`, и он совпадёт с шаблоном хвоста.
 
 ### Сверка с прототипом ФИПИ
 
