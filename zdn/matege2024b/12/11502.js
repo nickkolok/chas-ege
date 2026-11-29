@@ -6,13 +6,16 @@
 
 		let rand = getSelectedPreferenceFromList(key, preference);
 
-		let side = sl(4, 60, 2);
+		let triple = om.pifagtr.iz();
+		let legs = triple.slice(0, 2).iz(2);
+		let scale = sl(1, 6);
+		let side = triple[2] * scale;
 
 		let letters = latbukv.slice(0, 3).concat(['K', 'N', 'M']);
 
 		let triangle = new Triangle({
 			lengths: {
-				lengthAB: sl(side + 2, side + 20, 2),
+				lengthAB: 2 * legs[0] * scale,
 				lengthBC: side,
 				lengthCA: side,
 			},
