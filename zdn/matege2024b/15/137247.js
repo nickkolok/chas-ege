@@ -28,26 +28,26 @@
         let rand = sl1();
         let govOrPriShare = ['государству', 'частным акционерам', 'крупным банкам', 'инвестиционным фондам'].iz(2);
         let nameOfCompany = ['Что за люди', 'Одичалая ягода', 'Гелий', 'Бра и Тришка', 'Винни и Пух', '1 раз отрежь - 8 раз переделывай', 'Стул да стол', 'Папины сапожки', 'Юпитерианцы', 'Вершки да Корешки'].iz();
-        let persent = sl(20, 90, 1);
+        let percent = sl(20, 90, 1);
         let companyProfit = sl(40, 500, 1);
-        let onePresent = companyProfit * 10000;
+        let onePercent = companyProfit * 10000;
 
-        let result = [onePresent * persent, onePresent * (100 - persent)][rand];
+        let result = [onePercent * percent, onePercent * (100 - percent)][rand];
         let whoReceivedShares = [govOrPriShare[0], govOrPriShare[1]];
-        let answer = [persent, 100 - persent];
+        let answer = [percent, 100 - percent];
 
         NAtask.setTask({
             text: govOrPriShare[0].toZagl() + ' принадлежит ',
             questions: [
                 {
-                    text: persent + '% акций предприятия "' + nameOfCompany + '", ' +
+                    text: percent + '% акций предприятия "' + nameOfCompany + '", ' +
                         'остальные акции принадлежат ' + govOrPriShare[1] + '. ' +
                         'Общая прибыль предприятия после уплаты налогов за год составила ' + companyProfit + ' млн руб. ' +
                         'Какая сумма в рублях из этой прибыли должна пойти на выплату ' + whoReceivedShares[rand],
                     answers: result,
                 },
                 {
-                    text: persent + '% акций предприятия "' + nameOfCompany + '", ' +
+                    text: percent + '% акций предприятия "' + nameOfCompany + '", ' +
                         'остальные акции принадлежат ' + govOrPriShare[1] + '. ' +
                         'Прибыль, которая досталась ' + whoReceivedShares[rand] + ', составляет ' +
                         result + ' рублей. Чему была равна общая прибыль предприятия в млн руб.',
