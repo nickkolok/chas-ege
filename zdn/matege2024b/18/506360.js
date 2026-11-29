@@ -100,7 +100,7 @@
 				points.push({value: m, label: 'm', mark: 'dot', labelPos: 'overAxis'});
 			}
 			values = Array.from({length: 4}, () => {
-				let expression = mExpression(sl(0, 13), slKrome(0, -10, 10), sl(-7, 8), sl(2, 3));
+				let expression = mExpression(sl(0, 13), slKrome([0, 1, -1], -10, 10), sl(-7, 8), sl(2, 3));
 				return [expression[0], expression[1](m), expression[1]];
 			});
 		}
