@@ -33,16 +33,16 @@
             addUniqueAnsw(wasConst, answ, 'все три месяца периода объём продаж был одинаковым');
         }
 
-        function answAboutMoreInMonth(intervals, answ, month, MoreP) {
-            let wasMore = intervals.map(interval => interval[month] > MoreP);
+        function answAboutMoreInMonth(intervals, answ, monthIndex, MoreP) {
+            let wasMore = intervals.map(interval => interval[monthIndex] > MoreP);
             let monthNames = ['первый', 'второй', 'последний'];
-            addUniqueAnsw(wasMore, answ, 'за ' + monthNames[month] + ' месяц периода было продано больше ' + convert(MoreP) + ' холодильников');
+            addUniqueAnsw(wasMore, answ, 'за ' + monthNames[monthIndex] + ' месяц периода было продано больше ' + convert(MoreP) + ' холодильников');
         }
 
-        function answAboutLessInMonth(intervals, answ, month, LessP) {
-            let wasLess = intervals.map(interval => interval[month] < LessP);
+        function answAboutLessInMonth(intervals, answ, monthIndex, LessP) {
+            let wasLess = intervals.map(interval => interval[monthIndex] < LessP);
             let monthNames = ['первый', 'второй', 'последний'];
-            addUniqueAnsw(wasLess, answ, 'за ' + monthNames[month] + ' месяц периода было продано меньше ' + convert(LessP) + ' холодильников');
+            addUniqueAnsw(wasLess, answ, 'за ' + monthNames[monthIndex] + ' месяц периода было продано меньше ' + convert(LessP) + ' холодильников');
         }
 
         function answAboutSlowRise(intervals, answ) {
