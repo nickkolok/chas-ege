@@ -53,6 +53,31 @@ module.exports = function registerSluchchTests(QUnit) {
         });
     });
 
+    // Режим печати «Генерировать преимущественно натуральные числа» включает sluchch.forceIntegers
+    function withForceIntegers(seed, fn) {
+        var originalRandom = Math.random;
+        var originalForceIntegers = sluchch.forceIntegers;
+        Math.random = require('seedrandom')(seed);
+        sluchch.forceIntegers = true;
+        try {
+            fn();
+        } finally {
+            Math.random = originalRandom;
+            sluchch.forceIntegers = originalForceIntegers;
+        }
+    }
+
+    QUnit.test('sl в режиме «преимущественно натуральные»: шаг, на который делится 1, — на 1', function (assert) {
+        withForceIntegers('sl натуральные: шаг', function () {
+            assert.deepEqual(slValues(0, 3, 0.5), [0, 1, 2, 3], 'sl(0, 3, 0.5): шаг 1');
+            assert.deepEqual(slValues(0, 3, 0.25), [0, 1, 2, 3], 'sl(0, 3, 0.25): шаг 1');
+            assert.deepEqual(slValues(0, 3, 0.2), [0, 1, 2, 3], 'sl(0, 3, 0.2): шаг 1, хотя 1 % 0.2 в двоичной арифметике не 0');
+            assert.deepEqual(slValues(0, 3, 0.1), [0, 1, 2, 3], 'sl(0, 3, 0.1): шаг 1, хотя 1 % 0.1 в двоичной арифметике не 0');
+            assert.deepEqual(slValues(0, 0.9, 0.3).map(function (x) { return +x.toFixed(10); }), [0, 0.3, 0.6, 0.9],
+                'sl(0, 0.9, 0.3): 1 на 0,3 не делится — шаг прежний');
+        });
+    });
+
     QUnit.test('sl в обычном режиме: целый шаг', function (assert) {
         var values = slValues(20, 160, 2);
         assert.ok(values.every(function (x) { return x % 2 === 0 && x >= 20 && x <= 160; }), 'sl(20, 160, 2): только чётные от 20 до 160');
