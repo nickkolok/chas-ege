@@ -41,10 +41,10 @@
 
 		let mapData = generateMapData(0, 0, settings);
 		let lakes = mapData.lakes;
-		genAssert(lakes.length > 1, 'Только один пруд');
+		genAssert(lakes.length > 1, 'На карте должно быть не менее двух прудов');
 
 		let sortedByCenterY = lakes.sort((a, b) => a.center.y - b.center.y);
-		genAssert(!sortedByCenterY.map(lake => lake.center.y).hasAlmostDuplicateNumbers(0.5), 'Только один пруд');
+		genAssert(!sortedByCenterY.map(lake => lake.center.y).hasAlmostDuplicateNumbers(0.5), 'Пруды слишком близки по вертикали');
 
 		let rand = sl(lakes.length - 1);
 		let chooseLake = lakes[rand];
@@ -79,8 +79,8 @@
 			ctx.fillStyle = 'black';
 
 			lakes.forEach((lake, index) => {
-				ctx.fillText('пруд', (lake.center.x) * scale, -lake.center.y * scale - 12);
-				ctx.fillText(nameCityWithLakes[1][index], (lake.center.x) * scale, -lake.center.y * scale);
+				ctx.fillText('пруд', lake.center.x * scale, -lake.center.y * scale - 12);
+				ctx.fillText(nameCityWithLakes[1][index], lake.center.x * scale, -lake.center.y * scale);
 			});
 
 			ctx.fillStyle = 'black';
@@ -106,4 +106,3 @@
 })();
 
 // https://mathb-ege.sdamgia.ru/problem?id=527391
-
