@@ -20,12 +20,12 @@
 		let selected = sl(0, groups - 1);
 		genAssertZ1000(counts[selected] / total);
 		let countries = om.strany.re.iz(groups);
-		let allKnown = dataMode === 2 || sport === 1;
+		let allKnown = dataMode === 2;
 		let text;
 		let otherPosition = [om.porchisl[2].t[1], om.porchisl[3].t[1], 'предпоследней', sl(4, total) + '-й'].iz();
 		if (sport === 1) {
 			let otherPositionM = [om.porchisl[2].t[0], om.porchisl[3].t[0], 'предпоследним', sl(4, total) + '-м'].iz();
-			let descriptions = counts.map((n, i) => (i === groups - 1 ? n + ' —' : chislitlx(n, 'спортсмен')) + ' из ' + countries[i]);
+			let descriptions = counts.map((n, i) => (i === 0 ? chislitlx(n, 'спортсмен') : n + ' —') + ' из ' + countries[i]);
 			text = 'В соревнованиях по толканию ядра участвуют ' + descriptions.joinWithConjunction() +
 				'. Порядок, в котором выступают спортсмены, определяется жребием. Найдите вероятность того, что спортсмен, выступающий ' +
 				[om.porchisl[1].t[0], 'последним', otherPositionM][mode] + ', окажется из ' + countries[selected] + '.';
