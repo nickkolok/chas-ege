@@ -40,18 +40,20 @@
 						label: 'x, см',
 						min: 0,
 						max: x_vals.last(),
-						ticks: x_vals
+						ticks: x_vals,
+						tickOptions: {formatString: '%d'}, // целые подписи, без «1.0»
 					},
 					yaxis: {
-						label: 'F, Н',
+						label: 'F<sub>упр</sub>, Н',
 						min: 0,
 						max: yMax,
-						ticks: yTicks
+						ticks: yTicks,
+						tickOptions: {formatString: '%d'},
 					}
 				},
 				seriesDefaults: {
 					lineWidth: 2,
-					markerOptions: { size: 5 }
+					showMarker: false, // на графике ФИПИ — сплошная прямая без точек
 				}
 			}
 		});
