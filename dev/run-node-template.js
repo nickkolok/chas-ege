@@ -23,7 +23,8 @@
  *   --no-tex            не печатать LaTeX-блок
  *   --json              машинный вывод: JSON-массив результатов; у задачи, чей чертёж
  *                       бросил исключение, есть поле drawError (и строка в stderr)
- *   --quiet             не транслировать console.log из недр библиотек
+ *   --quiet             не транслировать console.log из недр библиотек, а одинаковые
+ *                       console.warn — один раз в конце, с числом повторов
  *   --eval <выражение>  вычислить выражение в окружении бандла (как в консоли
  *                       otladka.html) и напечатать результат; можно указать
  *                       несколько; с --filepath не сочетается
@@ -142,7 +143,25 @@ virtualConsole.on('log', (...a) => {
 	console.log(s);
 });
 virtualConsole.on('info', (...a) => { if (!opts.quiet) console.log(a.join(' ')); });
-virtualConsole.on('warn', (...a) => console.warn(a.join(' ')));
+// С --quiet одинаковые предупреждения библиотеки печатаются один раз, в конце, с числом
+// повторов: setTask проверяет текст до модификаторов (allDecimalsToStandard и т. п.),
+// и «Результат проверки вопроса» приходило на каждой попытке retryWhileError —
+// у 11382 тысячи строк на 1200 задач, а в готовых задачах этих ошибок нет
+const quietWarnings = new Map();
+virtualConsole.on('warn', (...a) => {
+	const s = a.join(' ');
+	if (!opts.quiet) {
+		console.warn(s);
+		return;
+	}
+	quietWarnings.set(s, (quietWarnings.get(s) || 0) + 1);
+});
+function flushQuietWarnings() {
+	for (const [s, n] of quietWarnings) {
+		console.warn((n > 1 ? '[предупреждение библиотеки, ×' + n + '] ' : '[предупреждение библиотеки] ') + s);
+	}
+	quietWarnings.clear();
+}
 virtualConsole.on('error', (...a) => console.error(a.join(' ')));
 virtualConsole.on('jsdomError', (e) => {
 	// jsdom не реализует canvas.getContext и пр. — для генерации это не нужно
@@ -559,6 +578,7 @@ exitAfterFlush(hadFailures ? 1 : 0);
  * @param {number} code - код возврата
  */
 function exitAfterFlush(code) {
+	flushQuietWarnings();
 	// Пока вывод дописывается, окно jsdom не должно ничего исполнять:
 	// иначе успевают сработать его события и таймеры (например, обработчик
 	// load из бандла) и напечатать в stderr постороннюю ошибку
