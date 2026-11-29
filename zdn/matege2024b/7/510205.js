@@ -14,15 +14,15 @@
             let wasMax = intervals.map((_, i) => i === maxIndex);
             let wasMin = intervals.map((_, i) => i === minIndex);
 
-            if(sl1())
+            if (sl1())
                 addUniqueAnsw(wasMax, answ, 'ежемесячный объём продаж достигает максимума за весь период');
-            if(sl1())
+            if (sl1())
                 addUniqueAnsw(wasMin, answ, 'ежемесячный объём продаж достигает минимума за весь период');
         }
 
-        function answAboutIncreasingLess(intervals, answ, more) {
-            let wasCondition = intervals.map(interval => isIncreasing(interval) && isLess(interval, more));
-            addUniqueAnsw(wasCondition, answ, 'ежемесячный объём продаж рос, но был меньше ' + convert(more) + ' штук');
+        function answAboutIncreasingLess(intervals, answ, less) {
+            let wasCondition = intervals.map(interval => isIncreasing(interval) && isLess(interval, less));
+            addUniqueAnsw(wasCondition, answ, 'ежемесячный объём продаж рос, но был меньше ' + convert(less) + ' штук');
         }
 
         function answAboutIncreasingMore(intervals, answ, more) {
@@ -112,7 +112,7 @@
 
         let listOfIntervals = intervals.map((_, i) => {
             return {
-                expr: `${season[i]}`,
+                expr: season[i],
                 solution: []
             };
         });
@@ -173,13 +173,13 @@
 
             ctx.scale(1 / 40, -1 / 40);
             ctx.lineWidth = 1;
-            ctx.font = "12px serif";
+            ctx.font = '12px serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.setLineDash([20, 5]);
 
             for (let i = 0; i < 4; i++) {
-                const point = time[i] * 40 + 40 * 2 * i + 40;
+                const point = i * 120 + 40;
                 if (i < 3)
                     ctx.drawLine(point + 60, 30, point + 60, -360);
                 ctx.fillText(season[i], point, 40);
@@ -209,5 +209,3 @@
     }, 1000);
 })();
 // 510205
-
-
