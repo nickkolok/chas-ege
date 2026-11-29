@@ -22,12 +22,12 @@
 
         function answAboutIncreasingLess(intervals, answ, less) {
             let wasCondition = intervals.map(interval => isIncreasing(interval) && isLess(interval, less));
-            addUniqueAnsw(wasCondition, answ, 'ежемесячный объём продаж рос, но был меньше ' + convert(less) + ' штук');
+            addUniqueAnsw(wasCondition, answ, 'ежемесячный объём продаж рос, но был меньше ' + chislitlx(convert(less), 'штука', 'r'));
         }
 
         function answAboutIncreasingMore(intervals, answ, more) {
             let wasCondition = intervals.map(interval => isIncreasing(interval) && isMore(interval, more));
-            addUniqueAnsw(wasCondition, answ, 'ежемесячный объём продаж рос и был больше ' + convert(more) + ' штук');
+            addUniqueAnsw(wasCondition, answ, 'ежемесячный объём продаж рос и был больше ' + chislitlx(convert(more), 'штука', 'r'));
         }
 
         function answAboutMaxDeltaI(intervals, answ) {
@@ -41,17 +41,17 @@
 
             let maxEI = incr.maxE();
             let wasMaxDeltaI = intervals.map((_, i) => incr[i] === maxEI);
-            addUniqueAnsw(wasMaxDeltaI, answ, 'рост объёма продаж более чем на ' + convert(maxEI - 1) + ' штук за период');
+            addUniqueAnsw(wasMaxDeltaI, answ, 'рост объёма продаж более чем на ' + chislitlx(convert(maxEI - 1), 'штука', 'v') + ' за период');
         }
 
         function answAboutLess(intervals, answ, less) {
             let wasCondition = intervals.map(interval => isLess(interval, less) && (isDecreasing(interval) || isIncreasing(interval)));
-            addUniqueAnsw(wasCondition, answ, 'ежемесячный объём продаж был меньше ' + convert(less) + ' штук в течение всего периода');
+            addUniqueAnsw(wasCondition, answ, 'ежемесячный объём продаж был меньше ' + chislitlx(convert(less), 'штука', 'r') + ' в течение всего периода');
         }
 
         function answAboutMore(intervals, answ, more) {
             let wasCondition = intervals.map(interval => isMore(interval, more) && (isDecreasing(interval) || isIncreasing(interval)));
-            addUniqueAnsw(wasCondition, answ, 'ежемесячный объём продаж был больше ' + convert(more) + ' штук в течение всего периода');
+            addUniqueAnsw(wasCondition, answ, 'ежемесячный объём продаж был больше ' + chislitlx(convert(more), 'штука', 'r') + ' в течение всего периода');
         }
 
         function answAboutMaxDeltaD(intervals, answ) {
@@ -65,7 +65,7 @@
 
             let maxED = decr.maxE();
             let wasMaxDeltaD = intervals.map((_, i) => decr[i] === maxED);
-            addUniqueAnsw(wasMaxDeltaD, answ, 'падение объёма продаж более чем на ' + convert(maxED - 1) + ' штук за период');
+            addUniqueAnsw(wasMaxDeltaD, answ, 'падение объёма продаж более чем на ' + chislitlx(convert(maxED - 1), 'штука', 'v') + ' за период');
         }
 
         function answAboutConst(intervals, answ) {
