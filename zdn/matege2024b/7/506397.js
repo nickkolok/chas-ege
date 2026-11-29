@@ -98,7 +98,7 @@
         let time = [0].zapMonot(11, 0, 1, 1); // шкала времени
         let value = [0]; // шкала скорости
 
-        for (; value.length <= time.length;) {
+        while (value.length < time.length) {
             let interI = (time.length / sl(2, 4)).floor();
             for (let j = 0; j < interI; j++) {
                 if (value.length + 1 == time.length) {
@@ -109,10 +109,9 @@
             }
 
             let interD = sl(2, 3);
-            if (value.length + interD !== time.length)
-                for (let j = 0; j < interD; j++) {
-                    value.push(0);
-                }
+            for (let j = 0; j < interD && value.length < time.length; j++) {
+                value.push(0);
+            }
         }
         genAssert(value[time.length - 2] != 0, 'Предпоследняя точка 0');
         value = value.slice(0, time.length);
