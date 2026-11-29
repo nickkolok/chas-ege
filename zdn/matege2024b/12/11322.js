@@ -40,10 +40,10 @@
 
 			ctx.strokeStyle = om.primaryBrandColors.iz();
 			if (rand === 0) {
-				ctx.arcBetweenSegments([points[0].x, points[0].y, points[3].x, points[3].y, points[2].x, points[2].y], 15);
+				ctx.arcBetweenSegments([points[0], points[3], points[2]], 15);
 			} else {
-				ctx.arcBetweenSegments([points[0].x, points[0].y, points[2].x, points[2].y, points[3].x, points[3].y], 15);
-				ctx.arcBetweenSegments([points[1].x, points[1].y, points[2].x, points[2].y, points[3].x, points[3].y], 15);
+				ctx.arcBetweenSegments([points[0], points[2], points[3]], 15);
+				ctx.arcBetweenSegments([points[1], points[2], points[3]], 15);
 			}
 			if (rand === 1) {
 				ctx.strokeInMiddleOfSegment(points[0].x, points[0].y, points[3].x, points[3].y, 7);
