@@ -138,11 +138,11 @@
         function answAboutMaxMinDelta(intervals, answ) {
             let deltaP = intervals.map(int => int[int.length - 1] - int[0]);
 
-            let maxEI = deltaP.maxE();
-            let minED = deltaP.minE();
+            let maxRise = deltaP.maxE();
+            let maxFall = deltaP.minE();
 
-            let wasMaxRise = intervals.map((_, i) => Math.abs(deltaP[i] - maxEI) < 1e-7);
-            let wasMinFall = intervals.map((_, i) => Math.abs(deltaP[i] - minED) < 1e-7);
+            let wasMaxRise = intervals.map((_, i) => Math.abs(deltaP[i] - maxRise) < 1e-7);
+            let wasMinFall = intervals.map((_, i) => Math.abs(deltaP[i] - maxFall) < 1e-7);
 
             if (sl1()) {
                 addUniqueAnsw(wasMaxRise, answ, 'наибольший рост частоты пульса');
@@ -305,4 +305,3 @@
     }, 1000);
 })();
 // 509719
-
