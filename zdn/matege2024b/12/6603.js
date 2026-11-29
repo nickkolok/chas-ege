@@ -47,7 +47,7 @@
         };
 
         NAtask.setTask({
-            text: `В треугольнике $ABC$ сторона $AB = ${triangle.lengthAB.ts()}$, $CM$ – медиана, $CH$ – высота, $${[`BC`, `CA`][rand]}=CM$. Найдите длину отрезка $${[`A`, `B`][rand]}H$.`,
+            text: `В треугольнике $ABC$ сторона $AB = ${triangle.lengthAB.ts()}$, $CM$ – медиана, $CH$ – высота, $${[`BC`, `CA`][rand]} = CM$. Найдите длину отрезка $${[`A`, `B`][rand]}H$.`,
             answers: answ.ts(),
             authors: ['Александра Суматохина'],
         });
