@@ -3,7 +3,7 @@
 		NAinfo.requireApiVersion(0, 2);
 		let letters = latbukv.slice(0, 3).concat('H');
 
-		let key = "10877";
+		let key = '10877';
 		let preference = ['BH_by_sin', 'CH_by_cos'];
 		let rand = getSelectedPreferenceFromList(key, preference);
 
