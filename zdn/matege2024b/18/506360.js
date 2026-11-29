@@ -106,12 +106,14 @@
 		}
 		let checksList = values.map(([, value, evaluate]) =>
 			variant === 3 ? [evaluate(m - readingError), value, evaluate(m + readingError)] : [value]);
+		let precision = 1e10;
+		let cleanPrecision = value => Math.round(value * precision) / precision;
 		let bounds = checksList.map(checks => {
 			genAssert(checks.every(Number.isFinite), 'Выражение не определено');
 			let low = Math.min(...checks), high = Math.max(...checks);
 			genAssert(low > -15 && high < 20, 'Слишком большой диапазон координат');
-			let lower = Math.floor(Math.round(low * 1e10) / 1e10) - sl1();
-			let upper = Math.ceil(Math.round(high * 1e10) / 1e10) + sl1();
+			let lower = Math.floor(cleanPrecision(low)) - sl1();
+			let upper = Math.ceil(cleanPrecision(high)) + sl1();
 			if (lower === upper) {
 				upper++;
 			}
