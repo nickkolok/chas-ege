@@ -139,7 +139,7 @@
 
 		let time = [0].zapMonot(25, 0, 1, 1); // шкала времени
 		let p = [sl(1, 5.9, 0.1)]; // шкала потребления воды
-		let count = 0;
+		let count = sl1();
 		let times = ['вдвое', 'втрое', 'вчетверо', 'впятеро'];
 
 		for (; p.length < time.length && count < 100;) {
