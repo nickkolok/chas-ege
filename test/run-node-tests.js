@@ -63,9 +63,11 @@ try {
 }
 
 // 2.2. Пробрасываем появившиеся в window классы в глобальную область Node.js
-if (dom.window.Triangle) {
-    global.Triangle = dom.window.Triangle;
-    console.log('  ↳ Triangle проброшен в global');
+for (const name of ['Triangle', 'Square', 'Trapezoid', 'isValidTriangle']) {
+    if (dom.window[name]) {
+        global[name] = dom.window[name];
+        console.log('  ↳ ' + name + ' проброшен в global');
+    }
 }
 
 // 2.3. Загружаем @flatten-js/core (источник Circle, Point, Vector и др.)
@@ -128,7 +130,8 @@ try {
     registerTaskCorrespondenceTests(QUnit);
     console.log('✅ Тесты setCorrespondenceTask (node-unit-tests-task-correspondence.js) подключены.');
 } catch (err) {
-    console.error('⚠️  Не удалось загрузить node-unit-tests-task-correspondence.js:', err.message);
+    console.error('❌ Не удалось загрузить тест node-unit-tests-task-correspondence.js:', err);
+    process.exit(1);
 }
 
 QUnit.test('Triangle', function(assert) {
@@ -162,7 +165,8 @@ try {
     registerNodeTests(QUnit);
     console.log('✅ Дополнительные тесты (node-unit-tests.js) подключены.');
 } catch (err) {
-    console.error('⚠️  Не удалось загрузить node-unit-tests.js:', err.message);
+    console.error('❌ Не удалось загрузить тест node-unit-tests.js:', err);
+    process.exit(1);
 }
 
 try {
@@ -170,7 +174,8 @@ try {
     registerMathFunctionsTests(QUnit);
     console.log('✅ Тесты lib/math_functions.js (node-unit-tests-math-functions.js) подключены.');
 } catch (err) {
-    console.error('⚠️  Не удалось загрузить node-unit-tests-math-functions.js:', err.message);
+    console.error('❌ Не удалось загрузить тест node-unit-tests-math-functions.js:', err);
+    process.exit(1);
 }
 
 try {
@@ -178,7 +183,8 @@ try {
     registerTaskGraphDerivativeTests(QUnit);
     console.log('✅ Тесты setTaskWithGraphOfFunctionDerivative (node-unit-tests-task-graph-derivative.js) подключены.');
 } catch (err) {
-    console.error('⚠️  Не удалось загрузить node-unit-tests-task-graph-derivative.js:', err.message);
+    console.error('❌ Не удалось загрузить тест node-unit-tests-task-graph-derivative.js:', err);
+    process.exit(1);
 }
 
 try {
@@ -186,8 +192,12 @@ try {
     registerSeedrandomTests(QUnit);
     console.log('✅ Тесты seedrandom в бандле (node-unit-tests-seedrandom.js) подключены.');
 } catch (err) {
-    console.error('⚠️  Не удалось загрузить node-unit-tests-seedrandom.js:', err.message);
+    console.error('❌ Не удалось загрузить тест node-unit-tests-seedrandom.js:', err);
+    process.exit(1);
 }
+
+// Покадровые тесты test/<Модуль>/<метод>.js — сканируются лоадером (fail-fast).
+require('./load-tests.js')(QUnit);
 
 QUnit.testDone(function (details) {
     if (details.failed > 0) {

@@ -1040,24 +1040,6 @@ module.exports = function registerNodeTests(QUnit) {
     });
 
     // ============================================================
-    //  Circle  (lib/circle.js)
-    // ============================================================
-    QUnit.module('Circle');
-
-    QUnit.test('Circle.prototype.drawOnto передаёт в drawCircle центр и числовой радиус', function (assert) {
-        var circle = new Circle(new Point(3, -4), 5);
-        var calls = [];
-        var ctx = {
-            drawCircle: function () {
-                calls.push(Array.prototype.slice.call(arguments));
-            },
-        };
-        circle.drawOnto(ctx);
-        assert.equal(calls.length, 1, 'drawCircle вызван ровно один раз');
-        assert.deepEqual(calls[0], [3, -4, 5], 'drawCircle(x центра, y центра, радиус)');
-    });
-
-    // ============================================================
     //  autoScale: уменьшение больших фигур  (lib/func.js)
     // ============================================================
     QUnit.module('autoScale: shrink');
@@ -1848,6 +1830,34 @@ module.exports = function registerNodeTests(QUnit) {
         assert.equal(k.pm, 'куклах');
         assert.equal(k.rod, 1, 'женский род');
         assert.equal(k.skl, 1, 'первое склонение');
+    });
+
+    // ============================================================
+    //  Словосочетание: машинное масло  (lib/lxsoch.js)
+    // ============================================================
+    QUnit.module('lxsoch: машинное масло');
+
+    QUnit.test('Родительный падеж: машинного масла', function (assert) {
+        var m = sklonlxkand('машинное масло');
+        assert.equal(m.ie, 'машинное масло');
+        assert.equal(m.re, 'машинного масла', 'склоняются и прилагательное, и существительное');
+        assert.equal(m.de, 'машинному маслу');
+        assert.equal(m.te, 'машинным маслом');
+        assert.equal(m.pe, 'машинном масле');
+        assert.equal(m.rod, 2, 'средний род');
+        assert.equal(m.odu, 0, 'неодушевлённое');
+    });
+
+    QUnit.test('Счётные формы и множественное число', function (assert) {
+        assert.equal(chislitlx(1, 'машинное масло'), '1 машинное масло');
+        assert.equal(chislitlx(2, 'машинное масло'), '2 машинных масла');
+        assert.equal(chislitlx(5, 'машинное масло'), '5 машинных масел');
+        assert.equal(chislitlx(11, 'машинное масло'), '11 машинных масел');
+        var m = sklonlxkand('машинное масло');
+        assert.equal(m.im, 'машинные масла');
+        assert.equal(m.rm, 'машинных масел');
+        assert.equal(m.tm, 'машинными маслами');
+        assert.equal(m.pm, 'машинных маслах');
     });
 
     // ============================================================
