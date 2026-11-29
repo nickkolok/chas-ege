@@ -2,7 +2,13 @@
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
 
-		let count = 9;
+		let key = String(window.nomer) === '10954' ? '10954' : '10952';
+		let preference = ['nonagon', 'decagon'];
+		let selected = getSelectedPreferenceFromList(key, preference);
+		// Старый прямой вход 10954 без настроек сохраняет десятиугольник.
+		if (key === '10954' && !nabor.preferences?.[key]?.length)
+			selected = 1;
+		let count = 9 + selected;
 		let letters = latbukv.slice(0, count);
 		let rotate = sl(0, count - 1, 2);
 
@@ -51,9 +57,10 @@
 		};
 
 		NAtask.setTask({
-			text: `$${letters.join('')}$ – правильный девятиугольник. Найдите угол $${lettersRotate.join('')}$. Ответ дайте в градусах.`,
+			text: `$${letters.join('')}$ – правильный ${count === 9 ? 'девятиугольник' : 'десятиугольник'}. Найдите угол $${lettersRotate.join('')}$. Ответ дайте в градусах.`,
 			answers: 180 / count * delta,
 			authors: ['Александра Суматохина'],
+			preference: [preference],
 		});
 		NAtask.modifiers.variativeABC(letters);
 		NAtask.modifiers.allDecimalsToStandard(true);
