@@ -1,14 +1,14 @@
 (function () {
     'use strict';
     retryWhileError(function () {
-        /* На графике изображена зависимость крутящего момента двигателя от числа оборотов в минуту. На горизонтальной оси отмечено число оборотов в минуту, на вертикальной оси – крутящий момент в Н⋅м. */
+        /* На графике изображена зависимость крутящего момента двигателя от числа оборотов в минуту. На горизонтальной оси отмечено число оборотов в минуту, на вертикальной оси – крутящий момент в Н·м. */
 
-        let nmPerUnit = 20; // Н·м на единицу сетки — цена деления по вертикали
+        let torquePerUnit = 20; // Н·м на единицу сетки — цена деления по вертикали
         const sampleStep = 0.1;
         let rpmPerUnit = 500; // об./мин на единицу сетки — цена деления по горизонтали
 
         function convert(value) {
-            return value * nmPerUnit + ' Н$\\cdot$м';
+            return value * torquePerUnit + ' Н$\\cdot$м';
         }
 
         function answAboutNonLess(intervals, answ, value) {
@@ -43,13 +43,13 @@
                 convert(more));
         }
 
-        function answAboutIncreasingNonLess(intervals, answ, less) {
+        function answAboutIncreasingMore(intervals, answ, less) {
             let wasCondition = intervals.map(interval => isIncreasing(interval) && isMore(interval, less));
             addUniqueAnsw(wasCondition, answ, 'при увеличении числа оборотов крутящий момент растёт, но остаётся больше ' +
                 convert(less));
         }
 
-        function answAboutDecreasingNonLess(intervals, answ, less) {
+        function answAboutDecreasingMore(intervals, answ, less) {
             let wasCondition = intervals.map(interval => isDecreasing(interval) && isMore(interval, less));
             addUniqueAnsw(wasCondition, answ, 'при увеличении числа оборотов крутящий момент падает, но остаётся больше ' +
                 convert(less));
@@ -180,8 +180,8 @@
         answAboutIncreasingNonMore(intervals, listOfIntervals, more2);
         answAboutDecreasingNonMore(intervals, listOfIntervals, more3);
         answAboutConst(intervals, listOfIntervals);
-        answAboutIncreasingNonLess(intervals, listOfIntervals, less2);
-        answAboutDecreasingNonLess(intervals, listOfIntervals, less3);
+        answAboutIncreasingMore(intervals, listOfIntervals, less2);
+        answAboutDecreasingMore(intervals, listOfIntervals, less3);
 
         listOfIntervals.forEach(item => item.solution = item.solution.iz());
 
@@ -199,10 +199,10 @@
                 cellWidth: cellWidth,
                 cellHeight: cellHeight,
                 stepX: rpmPerUnit,
-                stepY: nmPerUnit,
+                stepY: torquePerUnit,
                 maxX: time.at(-1) * rpmPerUnit,
                 minY: 0,
-                maxY: 7 * nmPerUnit,
+                maxY: 7 * torquePerUnit,
                 stepByCeilX: 2,
                 arrowLengthX: 11.5,
                 arrowLengthY: 7.9,
@@ -233,4 +233,3 @@
     }, 1000);
 })();
 // 507051
-
