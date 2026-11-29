@@ -16,7 +16,7 @@
         genAssert(angleAOB * 180 / Math.PI >= 12, 'Параллелограмм слишком узкий');
         // Вторая сторона — по сумме квадратов диагоналей, угол A — по теореме косинусов для BD
         let sideAD = ((diagonalAC ** 2 + diagonalBD ** 2) / 2 - sideAB ** 2).sqrt();
-        let cosA = (sideAB ** 2 + sideAD ** 2 - diagonalBD ** 2) / (2 * sideAB * sideAD);
+        let angleA = findTriangleAngles(diagonalBD, sideAB, sideAD).angleA;
 
         let par = new Parallelogram({
             lengths: {
@@ -25,7 +25,7 @@
             },
             angles: {
                 angle: {
-                    angleA: cosA.acos(),
+                    angleA: angleA,
                 },
             },
             supplementary: {
