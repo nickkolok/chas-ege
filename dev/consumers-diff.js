@@ -64,6 +64,8 @@
  *                    например, правка затрагивает шаблоны лишь при некоторых данных
  *   --no-repeat     не прогонять эталон второй раз (по умолчанию прогоняется:
  *                    шаблон, у которого эталон не повторяется, сравнивать нельзя)
+ *   --timeout S      сколько секунд ждать один прогон шаблона (по умолчанию 120): зависший
+ *                    шаблон (бесконечный цикл) убивается и считается упавшим («завис»)
  *   --cache DIR      кеш сборок (как у review-batch.js)
  *   --runner build   раннер каждой сборки (по умолчанию обе стороны идут через раннер
  *                    этой рабочей копии: правка самого раннера не выдаётся за изменение заданий)
@@ -88,10 +90,10 @@ const path = require('path');
 const L = require('./review-lib.js');
 
 const USAGE = 'Использование: node dev/consumers-diff.js --before СБОРКА --after СБОРКА [пути…] [--grep RE] [--list FILE] [--from-prs [--prs N,M]] ' +
-	'[--src REF] [--after-src REF] [--before-dir DIR] [--after-dir DIR] [--iterations N] [--seed S] [--jobs N] [--out DIR] [--expect-change RE] [--allow-change RE] [--no-repeat] [--cache DIR]';
+	'[--src REF] [--after-src REF] [--before-dir DIR] [--after-dir DIR] [--iterations N] [--seed S] [--jobs N] [--out DIR] [--expect-change RE] [--allow-change RE] [--no-repeat] [--timeout S] [--cache DIR]';
 
 function parseArgs(argv) {
-	const o = { files: [], grep: [], iterations: 10, seed: 1, jobs: os.cpus().length, repeat: true, fromPrs: false, prs: null, runner: 'current' };
+	const o = { files: [], grep: [], iterations: 10, seed: 1, jobs: os.cpus().length, repeat: true, fromPrs: false, prs: null, runner: 'current', timeout: 120 };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		const value = () => {
@@ -108,6 +110,7 @@ function parseArgs(argv) {
 		else if (a === '--from-prs') o.fromPrs = true;
 		else if (a === '--prs') o.prs = value().split(',').map(Number);
 		else if (a === '--no-repeat') o.repeat = false;
+		else if (a === '--timeout') o.timeout = Number(value());
 		else if (a === '--runner') o.runner = value();
 		else if (a === '-h' || a === '--help') {
 			console.log(USAGE);
@@ -118,6 +121,7 @@ function parseArgs(argv) {
 	if (!o.before || !o.after) throw new Error('Нужны --before и --after.\n' + USAGE);
 	if (o.fromPrs && !o.grep.length) throw new Error('--from-prs работает вместе с --grep.');
 	if (!(o.iterations > 0)) throw new Error('--iterations — целое число больше 0.');
+	if (!(o.timeout > 0)) throw new Error('--timeout — число секунд больше 0.');
 	if (o.runner !== 'current' && o.runner !== 'build') throw new Error('--runner — current или build.');
 	return o;
 }
@@ -187,14 +191,14 @@ function grepFiles(root, ref, res) {
 
 /** Открытые PR по поиску GitHub (без авторизации); null, если gh недоступен */
 function openPulls() {
-	try {
-		const out = require('child_process').execFileSync('gh', ['api', '-X', 'GET', 'search/issues', '--paginate', '-f', 'per_page=100',
-			'-f', 'q=repo:' + L.UPSTREAM_REPO + ' is:pr is:open', '--jq', '.items[].number'],
-		{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-		return new Set(out.trim().split('\n').filter(Boolean).map(Number));
-	} catch (e) {
+	const found = L.searchOpenPulls();
+	if (!found) return null;
+	// Поиск отдаёт не больше 1000 результатов: по неполной выдаче открытый PR можно потерять
+	if (!found.complete) {
+		say('открытых PR больше, чем отдаёт поиск: беру все несмёрженные головы PR');
 		return null;
 	}
+	return new Set(found.open.keys());
 }
 
 /**
@@ -218,7 +222,13 @@ function prepareRunner(root, build, side, o, out) {
 
 async function runTemplate(build, cwd, file, o, outFile) {
 	const r = await L.run('node', [build.runner, '--filepath', file,
-		'--iterations', String(o.iterations), '--seed', String(o.seed), '--json', '--quiet'], { cwd });
+		'--iterations', String(o.iterations), '--seed', String(o.seed), '--json', '--quiet'], { cwd, timeout: o.timeout * 1000 });
+	// Зависший шаблон убит: вывода нет, это падение с причиной «завис»
+	if (r.timedOut) {
+		fs.mkdirSync(path.dirname(outFile), { recursive: true });
+		fs.writeFileSync(outFile, '');
+		return { code: null, tasks: null, text: null, error: 'завис: нет ответа за ' + o.timeout + ' с' };
+	}
 	let tasks = null;
 	try {
 		tasks = JSON.parse(r.stdout);
@@ -291,7 +301,7 @@ async function main() {
 
 	if (o.fromPrs) {
 		const open = openPulls();
-		if (!open) say('gh недоступен: беру все несмёрженные головы PR, в том числе закрытые');
+		if (!open) say('списка открытых PR нет: беру все несмёрженные головы PR, в том числе закрытые');
 		const devel = U + '/devel';
 		const refs = L.git(['for-each-ref', '--format=%(refname:short)', 'refs/remotes/' + U + '/pr/'], root).split('\n').filter(Boolean)
 			.filter((r) => {
