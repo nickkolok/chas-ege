@@ -100,7 +100,7 @@
                     if (currentValue < 1) {
                         currentValue += 0.1;
                     }
-                    if (currentValue > 5) {
+                    if (currentValue > 7) {
                         currentValue -= 0.1;
                     }
                 }
