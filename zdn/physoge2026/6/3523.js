@@ -44,10 +44,11 @@
 				'а расстояние между их центрами ' + distPhrase + ' в ' + chislitlx(distFactor, 'раз') + ', ' +
 				'новая сила будет равна ' +
 				'$$F\' = G \\frac{' + numerator + '}{(' + denominator + ')^2} = ' +
-				answer.ts() + ' \\cdot G \\frac{m_1 m_2}{r^2} = ' + answer.ts() + ' F.$$ ' +
+				answer + ' \\cdot G \\frac{m_1 m_2}{r^2} = ' + answer + ' F.$$ ' +
 				'Таким образом, модуль силы тяготения увеличится в ' + chislitlx(answer, 'раз') + '.',
 			preference: [preference],
 		});
+		NAtask.modifiers.allDecimalsToStandard(true);
 	}, 1000);
 })();
 // https://phys-oge.sdamgia.ru/problem?id=29673
