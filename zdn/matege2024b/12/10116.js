@@ -26,7 +26,7 @@
 
         triangle.addVertexToConnectionMatrix(triangle.heightCEndPoint, 'C');
 
-        let points = autoScale(triangle.vertices);
+        let points = autoScale(triangle.vertices, undefined, [], {center: true});
 
         let paint1 = function (ctx) {
 
