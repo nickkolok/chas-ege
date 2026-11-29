@@ -175,16 +175,16 @@
         let paint1 = function (ctx) {
             let cellWidth = 30, cellHeight = 30;
             let origin = ctx.drawGridWithArrows({
-                gridWidth: 645,
+                gridWidth: (time.length + 1) * cellWidth,
                 gridHeight: 240,
                 cellWidth: cellWidth,
                 cellHeight: cellHeight,
                 stepX: secondsPerUnit,
                 stepY: speedPerUnit,
-                maxX: 300,
+                maxX: time.at(-1) * secondsPerUnit,
                 maxY: 0.5,
                 stepByCeilX: 4,
-                arrowLengthX: 20.5,
+                arrowLengthX: time.at(-1) + 0.5,
                 arrowLengthY: 5.8,
             });
 
