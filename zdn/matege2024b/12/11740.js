@@ -48,6 +48,7 @@
 			preference: [preference],
 		});
 
+		NAtask.modifiers.variativeABC(letters);
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
 			height: 400,
