@@ -1264,6 +1264,20 @@ module.exports = function registerNodeTests(QUnit) {
         assert.deepEqual(calls[3], ['scale', 30, -30], 'масштаб в клетки, ось Y вверх');
     });
 
+    QUnit.test('ctx.gridPaper: толщина сетки — третий аргумент, по умолчанию 1', function (assert) {
+        var ctx = {
+            canvas: { width: 400, height: 400 },
+            fillRect: function () {},
+            translateToCenter: function () {},
+            regularGrid: function () {},
+            scale: function () {},
+        };
+        CanvasRenderingContext2D.prototype.gridPaper.call(ctx, 40, 5);
+        assert.equal(ctx.lineWidth, 1, 'без третьего аргумента толщина сетки 1 px');
+        CanvasRenderingContext2D.prototype.gridPaper.call(ctx, 40, 5, 0.5);
+        assert.equal(ctx.lineWidth, 0.5, 'третий аргумент задаёт толщину сетки');
+    });
+
     // ============================================================
     //  Canvas: перенос начала координат  (lib/canvas.js)
     // ============================================================
