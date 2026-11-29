@@ -7,8 +7,8 @@
 		let a = slKrome(0, -10, 10);
 		let b = slKrome(0, -10, 10);
 		let c = sl(-10, 10);
-		let d = sl(-10, 10);
-		let rightSlope = sl(-10, 10);
+		let d = slKrome(0, -10, 10);
+		let rightSlope = slKrome(0, -10, 10);
 		let rightConstant = sl(-10, 10);
 		let left, slope, constant;
 		if (variant === 0) {
@@ -17,7 +17,7 @@
 			constant = d;
 		} else {
 			let bracket = a + '(' + [b + 'x', c].slag0() + ')';
-			left = [bracket, variant === 1 && d ? d + 'x' : variant === 1 ? 0 : d].slag0();
+			left = [bracket, variant === 1 ? d + 'x' : d].slag0();
 			slope = a * b + (variant === 1 ? d : 0);
 			constant = a * c + (variant === 2 ? d : 0);
 		}
