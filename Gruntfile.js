@@ -403,11 +403,6 @@ module.exports = function(grunt) {
 
 	//С make начинаются задания, результат которых - готовый *.min.{js,css}
 
-	grunt.registerTask('unify-use-strict-chas-uijs', 'Убираем лишние use strict из chas-uijs.js', function() {
-		exec('sed "1 a \'use strict\';//" build/lib/chas-uijs.js > build/lib/chas-uijs.js.tmp');
-		exec('sed "/^.use strict.;$/d" build/lib/chas-uijs.js.tmp > dist/lib/chas-uijs.js');
-		// exec('rm dist/lib/chas-uijs.js.tmp');
-	});
 	grunt.registerTask('packTasks', 'Упаковываем задания в соответствующие upak.js', function() {
 		packCppTasks('dist/');
 		// exec('cd dist && ../dev/upak.sh');
@@ -416,7 +411,7 @@ module.exports = function(grunt) {
 	grunt.registerTask('make-init', ['concat:init', 'uglify:init']);
 	grunt.registerTask('make-head', ['uglify:head']);
 	grunt.registerTask('make-chas-lib', ['concat:chasLib', 'uglify:chasLib']);
-	grunt.registerTask('make-chas-uijs', ['concat:chasUijs', /*'unify-use-strict-chas-uijs', 'uglify:chasUijs',*/ 'copy:nodeRunner']);
+	grunt.registerTask('make-chas-uijs', ['concat:chasUijs', /*'uglify:chasUijs',*/ 'copy:nodeRunner']);
 
 	grunt.registerTask('process-html', ['make-head', 'swigtemplates', 'htmlmin', 'newer:copy:otherHtml']);
 	grunt.registerTask('process-pages-js', ['newer:copy:pagesJs']);
