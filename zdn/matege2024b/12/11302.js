@@ -16,11 +16,11 @@
 		// поэтому такой рисуется как при tg A = 0,25: пропорции здесь не так важны, как читаемость
 		let halfBase = height / Math.max(tgA, 0.25);
 		let triangle = new Triangle({
-			lengths: {
-				lengthAB: 2 * halfBase,
-				lengthBC: Math.hypot(height, halfBase),
-				lengthCA: Math.hypot(height, halfBase),
-			},
+			points: [
+				new Point(-halfBase, 0),
+				new Point(halfBase, 0),
+				new Point(0, height),
+			],
 			supplementary: {
 				calculateHeights: true,
 			}
