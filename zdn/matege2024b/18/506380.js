@@ -16,21 +16,27 @@
 
 		let a = sl(1, 5);
 		let b = a + sl(1, 5);
+		let outsideAB = [`$x < ${a}$ или $x > ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${b},\\, +\\infty)$`];
+		let betweenAB = [`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`];
+		let rightOfB = [`$x > ${b}$`, `$(${b},\\, +\\infty)$`];
+		let leftOfBExceptA = [`$x < ${a}$ или $${a} < x < ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${a},\\, ${b})$`];
+		let rightOfAExceptB = [`$${a} < x < ${b}$ или $x > ${b}$`, `$(${a},\\, ${b}) \\cup (${b},\\, +\\infty)$`];
+		let leftOfA = [`$x < ${a}$`, `$(-\\infty,\\, ${a})$`];
 		//квадратичные нер-ва
 		let isQuadraticLess = sl1();
 		let holeQuad = sl(0, 2);
 		let quadraticSolutions = [
 			[
-				[`$x < ${a}$ или $x > ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${b},\\, +\\infty)$`],
-				[`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`]
+				outsideAB,
+				betweenAB
 			],
 			[
-				[`$x > ${b}$`, `$(${b},\\, +\\infty)$`],
-				[`$x < ${a}$ или $${a} < x < ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${a},\\, ${b})$`]
+				rightOfB,
+				leftOfBExceptA
 			],
 			[
-				[`$${a} < x < ${b}$ или $x > ${b}$`, `$(${a},\\, ${b}) \\cup (${b},\\, +\\infty)$`],
-				[`$x < ${a}$`, `$(-\\infty,\\, ${a})$`]
+				rightOfAExceptB,
+				leftOfA
 			]
 		];
 		let quadraticExprBase = [
@@ -47,16 +53,16 @@
 		let holeFrac = sl(0, 2);
 		let fractionalSolutions = [
 			[
-				[`$x < ${a}$ или $x > ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${b},\\, +\\infty)$`],
-				[`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`]
+				outsideAB,
+				betweenAB
 			],
 			[
-				[`$x > ${b}$`, `$(${b},\\, +\\infty)$`],
-				[`$x < ${a}$ или $${a} < x < ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${a},\\, ${b})$`]
+				rightOfB,
+				leftOfBExceptA
 			],
 			[
-				[`$${a} < x < ${b}$ или $x > ${b}$`, `$(${a},\\, ${b}) \\cup (${b},\\, +\\infty)$`],
-				[`$x < ${a}$`, `$(-\\infty,\\, ${a})$`]
+				rightOfAExceptB,
+				leftOfA
 			]
 		];
 		let fractionalExprBase = [
@@ -74,16 +80,6 @@
 		let numPart = [`(x - ${b})^2`, `(x - ${b})`, `x - ${a}`, `(x - ${a})^2`][swapNumDen];
 		let denPart = [`x - ${a}`, `(x - ${a})^2`, `(x - ${b})^2`, `(x - ${b})`][swapNumDen];
 		let sqRatExpr = `\\frac{${numPart}}{${denPart}} ${isSqRatGreater ? '>' : '<'} 0`;
-		let leftOfA = [`$x < ${a}$`, `$(-\\infty,\\, ${a})$`];
-		let rightOfB = [`$x > ${b}$`, `$(${b},\\, +\\infty)$`];
-		let leftOfBExceptA = [
-			`$x < ${a}$ или $${a} < x < ${b}$`,
-			`$(-\\infty,\\, ${a}) \\cup (${a},\\, ${b})$`
-		];
-		let rightOfAExceptB = [
-			`$${a} < x < ${b}$ или $x > ${b}$`,
-			`$(${a},\\, ${b}) \\cup (${b},\\, +\\infty)$`
-		];
 		// Чётная степень не меняет знак, но её корень исключается.
 		let sqRatSolution = (swapNumDen % 2 ?
 			(isSqRatGreater ? rightOfB : leftOfBExceptA) :
@@ -94,8 +90,8 @@
 		let rational = {
 			expr: `\\frac{1}{(x - ${a})(x - ${b})} ${isRationalGreater ? '>' : '<'} 0`,
 			solution: isRationalGreater
-				? [`$x < ${a}$ или $x > ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${b},\\, +\\infty)$`][randAnswer]
-				: [`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`][randAnswer]
+				? outsideAB[randAnswer]
+				: betweenAB[randAnswer]
 		};
 
 		//показательные нер-ва
@@ -120,7 +116,7 @@
 			genAssert(value < 10000, 'value слишком большое число');
 			exponential = {
 				expr: `${base}^{-x + ${b}} > ${value}`,
-				solution: [`$x < ${a}$`, `$(-\\infty,\\, ${a})$`][randAnswer],
+				solution: leftOfA[randAnswer],
 			};
 		}
 		//показательные с дробью в правой части нер-ва
@@ -136,7 +132,7 @@
 			genAssert(valueFraction < 1000, 'valueFraction слишком большое число');
 			powerFraction = {
 				expr: `${base}^{-${k}x} > ${fracStr}`,
-				solution: [`$x < ${a}$`, `$(-\\infty,\\, ${a})$`][randAnswer]
+				solution: leftOfA[randAnswer]
 			};
 		} else {
 			// -x + c
@@ -146,7 +142,7 @@
 			genAssert(valueFraction < 1000, 'valueFraction слишком большое число');
 			powerFraction = {
 				expr: `${base}^{-x + ${a}} < ${fracStr}`,
-				solution: [`$x > ${b}$`, `$(${b},\\, +\\infty)$`][randAnswer]
+				solution: rightOfB[randAnswer]
 			};
 		}
 
@@ -172,7 +168,7 @@
 		let logBaseMinus = b - a;
 		genAssert(logBaseMinus != 1, 'основание логарифма не должно быть единицей');
 		let logExprMinus = `\\log_{${logBaseMinus}} (x - ${a}) < 1`;
-		let logSolutionMinus = [`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`][randAnswer];
+		let logSolutionMinus = betweenAB[randAnswer];
 		let logarithmicMinus = { expr: logExprMinus, solution: logSolutionMinus };
 
 		let logTask = [logarithmic, logarithmicMinus][randLogType];
