@@ -20,7 +20,7 @@
 			knownParts.push('$A = ' + A + '$')
 		}
 		if (rand !== 2) {
-			knownParts.push('$p = ' + p + '\\%$')
+			knownParts.push('$p = ' + p + '$')
 		}
 		if (rand !== 3) {
 			knownParts.push('$n = ' + n + '$')
@@ -49,4 +49,4 @@
 //Открытый банк заданий B11BFC
 //zer00player
 //ФИПИ: сопоставленные позиции категории 4 и все исходные коды.
-// B11BFC, 15AA0B, D246D8, 0C2353, 687CE5
+//B11BFC, 15AA0B, D246D8, 0C2353, 687CE5
