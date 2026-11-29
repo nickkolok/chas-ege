@@ -10,7 +10,7 @@
 			x_vals.push(x);
 		}
 		let F_vals = x_vals.map(function(x) { return k * x / 100; });
-		
+
 		let data = [];
 		for(let i = 0; i < x_vals.length; i++){
 			data.push([x_vals[i], F_vals[i]]);
