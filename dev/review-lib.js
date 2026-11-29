@@ -37,8 +37,12 @@ function gitOk(args, cwd) {
 	}
 }
 
-/** Запуск процесса без блокировки: {code, out, stdout}; out — stdout и stderr вместе (и в файл log, если задан) */
-function run(cmd, args, { cwd, log, env } = {}) {
+/**
+ * Запуск процесса без блокировки: {code, out, stdout, timedOut}; out — stdout и stderr вместе
+ * (и в файл log, если задан). timeout — миллисекунды: процесс, не закончившийся за это время
+ * (например, шаблон с бесконечным циклом), убивается, а timedOut = true.
+ */
+function run(cmd, args, { cwd, log, env, timeout } = {}) {
 	return new Promise((resolve) => {
 		const child = spawn(cmd, args, { cwd, env: env || process.env, stdio: ['ignore', 'pipe', 'pipe'] });
 		const chunks = [];
@@ -53,9 +57,15 @@ function run(cmd, args, { cwd, log, env } = {}) {
 			take(d);
 		});
 		child.stderr.on('data', take);
+		let timedOut = false;
+		const timer = timeout ? setTimeout(() => {
+			timedOut = true;
+			child.kill('SIGKILL');
+		}, timeout) : null;
 		child.on('close', (code) => {
+			if (timer) clearTimeout(timer);
 			if (sink) sink.end();
-			resolve({ code, out: Buffer.concat(chunks).toString('utf8'), stdout: Buffer.concat(stdout).toString('utf8') });
+			resolve({ code, timedOut, out: Buffer.concat(chunks).toString('utf8'), stdout: Buffer.concat(stdout).toString('utf8') });
 		});
 	});
 }
