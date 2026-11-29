@@ -77,5 +77,5 @@
 })();
 //https://oge.sdamgia.ru/test?likes=137247
 //zer00player
+// Открытый банк заданий ФИПИ
 // 81EEAE, 9AA389, E5C714, 90439E, 8C7D6E, 0FCD78, 4019C3, 18CF65, 1A5B32, D41782, C1BA47, 6289C7, D96276, 50AFBA, 00BBD1, 390352, C224A4, 120FE0, BF5A37, 31693C
-
