@@ -104,8 +104,9 @@
 				return [expression[0], expression[1](m), expression[1]];
 			});
 		}
-		let bounds = values.map(([, value, evaluate]) => {
-			let checks = variant === 3 ? [evaluate(m - readingError), value, evaluate(m + readingError)] : [value];
+		let checksList = values.map(([, value, evaluate]) =>
+			variant === 3 ? [evaluate(m - readingError), value, evaluate(m + readingError)] : [value]);
+		let bounds = checksList.map(checks => {
 			genAssert(checks.every(Number.isFinite), 'Выражение не определено');
 			let low = Math.min(...checks), high = Math.max(...checks);
 			genAssert(low > -15 && high < 20, 'Слишком большой диапазон координат');
@@ -116,8 +117,7 @@
 			}
 			return [lower, upper];
 		});
-		values.forEach(([, value, evaluate], i) => {
-			let checks = variant === 3 ? [evaluate(m - readingError), value, evaluate(m + readingError)] : [value];
+		checksList.forEach((checks, i) => {
 			genAssert(bounds.every(([low, high], j) => checks.every(v =>
 				j === i ? v >= low - 1e-9 && v <= high + 1e-9 : v < low - 1e-9 || v > high + 1e-9)),
 				'Соответствие должно оставаться единственным при неточном чтении координаты');
