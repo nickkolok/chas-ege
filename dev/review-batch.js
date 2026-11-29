@@ -11,7 +11,7 @@
  *   2. Отчёт по пачке (Markdown; первый запуск собирает каждый PR — это минуты):
  *        node dev/review-batch.js 3711 3717 3803 3804 > /tmp/batch.md
  *   3. Код и шаблоны PR — в ../wt-3711 и т. д.: там PR, слитый с базой, а build —
- *      ссылка на его сборку:  cd ../wt-3711 && node build/dev/run-node-template.js --filepath zdn/… --json
+ *      копия его сборки:  cd ../wt-3711 && node build/dev/run-node-template.js --filepath zdn/… --json
  *   4. После мержа чего-нибудь в devel — та же команда ещё раз: раздел «С прошлого
  *      запуска» скажет, что влито и задет ли бандл; неизменённое берётся из кеша (секунды).
  *   gh нужен только для состояния PR (открыт или закрыт); без него — по git.
@@ -24,7 +24,7 @@
  *  - что меняет каждый PR (по папкам), общие файлы, конфликты с базой и попарно (PR, слитых с базой);
  *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
  *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов;
- *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — ссылка на сборку.
+ *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки (grunt в копии не трогает кеш).
  *
  * Сборки кешируются по дереву git (по умолчанию в $TMPDIR/chas-review): повторный
  * запуск без изменений ничего не пересобирает. Повторный запуск печатает, что
@@ -207,7 +207,7 @@ async function main() {
 		});
 	}
 
-	// Рабочие копии на слиянии PR с базой; build — ссылка на сборку из кеша
+	// Рабочие копии на слиянии PR с базой; build — копия сборки из кеша
 	const worktrees = {};
 	if (o.worktrees !== null && o.build) {
 		const wtRoot = path.resolve(o.worktrees || path.join(root, '..'));
@@ -224,18 +224,32 @@ async function main() {
 			} else {
 				L.git(['worktree', 'add', '--quiet', '--detach', wt, b.commit], root);
 			}
-			for (const [name, target] of [['node_modules', L.nodeModules(root)], ['build', b.dir]]) {
-				const link = path.join(wt, name);
-				let st = null;
-				try {
-					st = fs.lstatSync(link);
-				} catch (e) { /* нет */ }
-				if (st && !st.isSymbolicLink()) {
-					say('  ' + link + ' — настоящий каталог, ссылку не ставлю');
-					continue;
-				}
-				if (st) fs.unlinkSync(link);
-				fs.symlinkSync(target, link);
+			const nmLink = path.join(wt, 'node_modules');
+			let nm = null;
+			try {
+				nm = fs.lstatSync(nmLink);
+			} catch (e) { /* нет */ }
+			if (nm && !nm.isSymbolicLink()) {
+				say('  ' + nmLink + ' — настоящий каталог, ссылку не ставлю');
+			} else {
+				if (nm) fs.unlinkSync(nmLink);
+				fs.symlinkSync(L.nodeModules(root), nmLink);
+			}
+			// build — копия сборки из кеша, а не ссылка: grunt в рабочей копии (например, после
+			// правки под silentpr) пишет в build/, и через ссылку переписал бы кешированную сборку
+			// исходного дерева — consumers-diff.js потом молча брал бы чужую сборку. Копия — 23 МБ, секунда.
+			// Своя сборка того же дерева не трогается; копия прошлого запуска для другого дерева заменяется
+			const buildDir = path.join(wt, 'build');
+			let st = null;
+			try {
+				st = fs.lstatSync(buildDir);
+			} catch (e) { /* нет */ }
+			const builtTree = st && !st.isSymbolicLink() ? (L.readMeta(buildDir) || {}).tree : null;
+			if (!st || st.isSymbolicLink() || (builtTree && builtTree !== b.tree)) {
+				fs.rmSync(buildDir, { recursive: true, force: true });
+				fs.cpSync(b.dir, buildDir, { recursive: true });
+			} else if (!builtTree) {
+				say('  ' + buildDir + ' — своя сборка без review-meta.json, не трогаю');
 			}
 			worktrees[n] = wt;
 		}
