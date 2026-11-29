@@ -41,7 +41,7 @@
 				'Значит, $\\mu_1 = \\frac{' + F1 + '}{' + nMax + '} = ' + mu1 + '$, ' +
 				'$\\mu_2 = \\frac{' + F2 + '}{' + nMax + '} = ' + mu2 + '$. ' +
 				'Отношение $\\frac{\\mu_1}{\\mu_2} = \\frac{' + F1 + '}{' + F2 + '} = ' + ratio + '$, ' +
-				'то есть коэффициент трения второго бруска меньше в ' + ratio + ' раз.',
+				'то есть коэффициент трения второго бруска меньше ' + multiplierPhrase(ratio, false) + '.'
 		});
 		NAtask.modifiers.allDecimalsToStandard(true);
 
