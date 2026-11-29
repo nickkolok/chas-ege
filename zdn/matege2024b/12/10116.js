@@ -38,10 +38,11 @@
             ctx.lineWidth = 2;
             ctx.drawFigure(points, triangle.connectionMatrix);
 
-            let rayEnd = ctx.drawLineAtAngle(points[1].x, points[1].y, 0, 35);
-
-            ctx.strokeStyle = om.primaryBrandColors.iz();
-            ctx.arcBetweenSegments([points[2], points[1], rayEnd], 15);
+            // Внешний угол при B: продолжение основания AB за B и дуга между ним и BC.
+            // drawExternalAngle возвращает strokeStyle, поэтому цвет дуги сохранён: им же рисуются штрихи
+            let markColor = om.primaryBrandColors.iz();
+            ctx.drawExternalAngle(points[0], points[1], points[2], {radius: 15, rayLength: 35, arcStrokeStyle: markColor});
+            ctx.strokeStyle = markColor;
 
             // Как на чертеже ФИПИ: M — середина основания, боковые стороны равны;
             // прямой угол при M не отмечен — в условии дана медиана, а не высота
