@@ -9,23 +9,30 @@
         const baseRange = [1, 20];
         let a = sl(...baseRange);
         let b = slKrome(a, ...baseRange);
+        // Трапеция trp нужна только для чертежа. Если меньшее основание меньше четверти большего,
+        // трапеция похожа на треугольник, а диагональ почти сливается с боковой стороной, поэтому
+        // такая рисуется так, будто меньшее основание равно четверти большего. Так же у ФИПИ:
+        // у 146E47 (основания 1 и 19) чертёж не в масштабе. Условие и ответ берут настоящие a и b.
+        let biggerBase = Math.max(a, b);
+        let drawnA = Math.max(a, biggerBase / 4);
+        let drawnB = Math.max(b, biggerBase / 4);
         // Боковые стороны в условие не входят: подбираем их по высоте, чтобы трапеция не была
         // ни «стаканом», ни полоской — высота от 0,3 до 1 большего основания
-        let height = Math.max(a, b) * sl(0.3, 1, 0.05);
-        let side = Math.hypot(height, (a - b) / 2);
+        let height = biggerBase * sl(0.3, 1, 0.05);
+        let side = Math.hypot(height, (drawnA - drawnB) / 2);
 
         const trp = new Trapezoid({
             lengths: {
-                lengthAB: a,
+                lengthAB: drawnA,
                 lengthBC: side,
-                lengthCD: b,
+                lengthCD: drawnB,
                 lengthDA: side,
             },
             supplementary: {
                 calculateHeights: true,
             }
         });
-        let bases = [trp.lengthAB, trp.lengthCD];
+        let bases = [a, b];
         let answ = (rand ? bases.minE() : bases.maxE()) / 2;
 
         trp.addVertexToConnectionMatrix([trp.segmentBC.middle(), trp.segmentDA.middle()], 'E');
@@ -66,7 +73,7 @@
         };
 
         NAtask.setTask({
-            text: `Основания трапеции равны $${trp.lengthAB}$ и $${trp.lengthCD}$. Найдите ${[`больший`, `меньший`][rand]} из отрезков, на которые делит среднюю линию этой трапеции одна из её диагоналей.`,
+            text: `Основания трапеции равны $${a}$ и $${b}$. Найдите ${[`больший`, `меньший`][rand]} из отрезков, на которые делит среднюю линию этой трапеции одна из её диагоналей.`,
             answers: answ,
             authors: ['Александра Суматохина'],
             preference: [preferenceSegment, preferenceLetters]
