@@ -240,10 +240,8 @@
 				maxX: 24,
 				maxY: 70,
 				stepByCeilX: 3,
-				arrowLengthX: 11.5,
+				arrowLengthX: 24.5,
 				arrowLengthY: 7.8,
-				drawArrowX: false,
-				drawArrowY: false,
 			});
 
 			ctx.translate(origin.originX, origin.originY);
