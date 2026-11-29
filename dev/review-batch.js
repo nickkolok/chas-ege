@@ -21,9 +21,9 @@
  *  - состояние PR: открыт, смёржен, закрыт (GitHub через gh, иначе по git);
  *  - ветку PR и silentpr к нему во всех известных форках: принят или сколько
  *    коммитов не принято;
- *  - что меняет каждый PR (по папкам), общие файлы, конфликты с базой и попарно;
+ *  - что меняет каждый PR (по папкам), общие файлы, конфликты с базой и попарно (PR, слитых с базой);
  *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
- *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить»;
+ *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов;
  *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — ссылка на сборку.
  *
  * Сборки кешируются по дереву git (по умолчанию в $TMPDIR/chas-review): повторный
@@ -181,7 +181,11 @@ async function main() {
 		for (const b of live) {
 			// PR в разные ветки (devel и ветка документации) вместе не сливаются: их не сравниваем
 			if (a >= b || pr[a].base !== pr[b].base) continue;
-			const m = L.mergeCommit(root, pr[a].head, pr[b].head);
+			// Сравниваются PR, слитые с базой, — то, что получится после мержа: у PR со старой базой
+			// голова может конфликтовать с другим PR в том, что база уже свела
+			// (так было у #3717 и #3806 в lib/rectilinearSolid.js после мержа #3798)
+			const side = (n) => (pr[n].merge.conflict ? pr[n].head : pr[n].merge.commit);
+			const m = L.mergeCommit(root, side(a), side(b));
 			if (m.conflict) pairConflicts.push([a, b, m.conflict]);
 		}
 	}
@@ -296,6 +300,12 @@ async function main() {
 				(b.tests.failed ? ', ❌ упало ' + b.tests.failed : '') +
 				(b.loadFailures.length ? ', ❌ ' + b.loadFailures.length + '× «Не удалось загрузить»' : '') +
 				(b.unmerged ? ' (голова как есть)' : '');
+			// Новые файлы тестов: подключённые в сборке PR, но не в сборке базы
+			const baseFiles = builds.devel && builds.devel.testFiles;
+			if (b.testFiles && baseFiles) {
+				const added = b.testFiles.filter((f) => !baseFiles.includes(f));
+				if (added.length) tests += '; подключены: ' + added.map((f) => '`' + f + '`').join(', ');
+			}
 		} else if (b) tests = '❌ итог тестов не найден';
 		const sp = (p.silentpr || []).map((s) => s.fork + ': ' + (s.pending ? 'не принято ' + s.pending +
 			(s.clean ? '' : ', ❌ конфликт с головой PR') : 'принят')).join('; ');
