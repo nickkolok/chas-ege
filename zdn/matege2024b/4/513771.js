@@ -8,7 +8,8 @@
 		let formula = getSelectedPreferenceFromList(key, preference1);
 		let wording = getSelectedPreferenceFromList(key, preference2);
 		let coefficient = sl(1, 10);
-		let C = coefficient / 10000;
+		let capacitancePower = 4;
+		let C = coefficient / Math.pow(10, capacitancePower);
 		let q = sl(0.0001, 0.09, 0.0001);
 		let U = sl(2, 20);
 		let energy = formula === 0 ? q * q / (2 * C) : C * U * U / 2;
@@ -18,7 +19,7 @@
 			text: 'Энергия заряженного конденсатора $W$ (в ' + ['Дж', 'джоулях'][wording] + ') вычисляется по формуле $' +
 				['W=\\frac{q^2}{2C}', 'W=\\frac{CU^2}{2}'][formula] + '$, где $C$ — ёмкость (в ' + ['Ф', 'фарадах'][wording] + '), ' +
 				(formula === 0 ? '$q$ — заряд на одной обкладке (в ' + ['Кл', 'кулонах'][wording] + ').' : '$U$ — разность потенциалов (в ' + ['В', 'вольтах'][wording] + ').') +
-				' Найдите энергию, если $C=' + coefficient + '\\cdot10^{-4}$ Ф и $' +
+				' Найдите энергию, если $C=' + coefficient + '\\cdot10^{-' + capacitancePower + '}$ Ф и $' +
 				['q=' + q.ts(true) + '$ Кл.', 'U=' + U + '$ В.'][formula] + ' Ответ дайте в ' + ['Дж', 'джоулях'][wording] + '.',
 			answers: answer,
 			preference: [preference1, preference2],
