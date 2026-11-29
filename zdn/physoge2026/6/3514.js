@@ -5,10 +5,8 @@
 
 		let k = sl(50, 500, 50); // Жёсткость пружины в Н/м
 		let xMax = sl(4, 6); // Край оси растяжений, см (у ФИПИ — 6 см)
-		let x_vals = []; // Растяжение в см, засечки через 1 см
-		for (let x = 0; x <= xMax; x++) {
-			x_vals.push(x);
-		}
+		// Растяжение в см, засечки через 1 см
+		let x_vals = math.range(0, xMax, 1, true).toArray();
 		let F_vals = x_vals.map(function(x) { return k * x / 100; });
 
 		let data = [];
@@ -22,10 +20,7 @@
 		let step = [1, 2, 4, 5, 10].find(function(s) { return maxF % s === 0 && maxF / s <= 10; });
 		genAssert(step, 'Нет удобного шага оцифровки оси F');
 		let yMax = maxF + step;
-		let yTicks = [];
-		for(let i = 0; i <= yMax; i += step){
-			yTicks.push(i);
-		}
+		let yTicks = math.range(0, yMax, step, true).toArray();
 
 		let xText = x_vals.last();
 		let FText = maxF;
