@@ -78,6 +78,28 @@ module.exports = function registerSluchchTests(QUnit) {
         });
     });
 
+    QUnit.test('sl в режиме «преимущественно натуральные»: границы — до целых внутри диапазона', function (assert) {
+        withForceIntegers('sl натуральные: границы', function () {
+            // Как в mat2014/B14/15.js: без округления границ получались 0.1, 1.1 и 2.1,
+            // и шаблон с циклом do…while без лимита попыток зависал
+            var ones = 0;
+            for (var i = 0; i < 2000; i++) {
+                var x = sl(0.1, 2, 0.001);
+                if (x === 1) ones++;
+                else if (x !== 2) {
+                    assert.ok(false, 'sl(0.1, 2, 0.001) дал ' + x + ', а не 1 или 2');
+                    return;
+                }
+            }
+            assert.ok(ones > 900 && ones < 1100, 'sl(0.1, 2, 0.001): только 1 и 2, примерно поровну (единиц ' + ones + ' из 2000)');
+            assert.deepEqual(slValues(1.5, 10, 0.5), [2, 3, 4, 5, 6, 7, 8, 9, 10], 'sl(1.5, 10, 0.5): от 2 до 10, а не 1.5, 2.5, …, 10.5');
+            assert.deepEqual(slValues(-2.5, 1.5, 0.5), [-2, -1, 0, 1], 'sl(-2.5, 1.5, 0.5): целые внутри диапазона');
+            assert.deepEqual(slValues(0.1, 0.9, 0.1).map(function (x) { return +x.toFixed(10); }),
+                [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9], 'sl(0.1, 0.9, 0.1): целых в диапазоне нет — шаг прежний');
+            assert.ok(slValues(1.1, 2.5, 0.1).length > 2, 'sl(1.1, 2.5, 0.1): в диапазоне одно целое — шаг прежний, а не всегда 2');
+        });
+    });
+
     QUnit.test('sl: границы в обратном порядке — те же числа, шаг от первой границы', function (assert) {
         assert.deepEqual(slValues(-1, -5), [-5, -4, -3, -2, -1], 'sl(-1, -5): как в 509707 и 512907');
         assert.deepEqual(slValues(10, 2, 4), [2, 6, 10], 'sl(10, 2, 4)');
