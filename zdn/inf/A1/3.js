@@ -18,17 +18,18 @@ window.vopr.txt='Дано: a='+a+'<sub>'+m+'</sub>, b='+b+'<sub>'+n+'</sub>. К�
 window.vopr.ver=[
 	C,
 ];
-var wrongAnswers = [];
-for (var i = 0; i < 2; i++) {
-	var x = sluchch(10,a);
-	var y = intoAnotherSystem(x,10,2);
-	wrongAnswers[i]=y;
-}
-for (var i = 2; i < 4; i++) {
-	x = sluchch(b,1000);
-	y = intoAnotherSystem(x,10,2);
-	wrongAnswers[i]=y;
-}
+// Неверные ответы: два числа меньше a и два больше b. Границы — десятичные a10 и b10:
+// a и b — записи в системах m и n (строки, у шестнадцатеричной — с буквами)
+var below = sluchch(1, a10 - 1);
+var above = sluchch(b10 + 1, 1100);
+var wrongAnswers = [
+	below,
+	slKrome(below, 1, a10 - 1),
+	above,
+	slKrome(above, b10 + 1, 1100),
+].map(function(x) {
+	return intoAnotherSystem(x, 10, 2);
+});
 window.vopr.nev=wrongAnswers;
 window.vopr.rsh='';
 
