@@ -202,12 +202,6 @@
 			});
 
 			ctx.translate(origin.originX, origin.originY);
-			ctx.scale(cellWidth, -cellHeight);
-			ctx.lineWidth = 2 / cellHeight;
-
-			
-
-			ctx.scale(1 / cellWidth, -1 / cellHeight);
 			ctx.lineWidth = 2;
 			ctx.drawPolyline(time.map(x => x * cellWidth), value.map(y => -y * cellHeight), 3);
 			ctx.font = '12px serif';
