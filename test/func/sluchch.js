@@ -78,6 +78,24 @@ module.exports = function registerSluchchTests(QUnit) {
         });
     });
 
+    QUnit.test('sl: границы в обратном порядке — те же числа, шаг от первой границы', function (assert) {
+        assert.deepEqual(slValues(-1, -5), [-5, -4, -3, -2, -1], 'sl(-1, -5): как в 509707 и 512907');
+        assert.deepEqual(slValues(10, 2, 4), [2, 6, 10], 'sl(10, 2, 4)');
+        assert.deepEqual(slValues(390, 200, 195), [195, 390], 'sl(390, 200, 195): кратные 195, как ждёт 26892');
+        assert.deepEqual(slValues(-3), [-3, -2, -1, 0], 'sl(-3): от -3 до 0');
+        var negativeZero = 0;
+        for (var i = 0; i < 2000; i++) {
+            if (Object.is(sl(0, -4), -0)) negativeZero++;
+        }
+        assert.equal(negativeZero, 0, 'sl(0, -4): ноль, а не -0');
+        withOnlyIntegers('sl только целые: обратный порядок', function () {
+            assert.deepEqual(slValues(-1, -5), [-5, -4, -3, -2, -1], 'sl(-1, -5) в режиме «только целые» — не одно -1');
+            assert.deepEqual(slValues(10, 2), [2, 3, 4, 5, 6, 7, 8, 9, 10], 'sl(10, 2) в режиме «только целые» — не одно 10');
+            assert.deepEqual(slValues(3.7, 1.5), [2, 3], 'sl(3.7, 1.5): первая граница вниз до 3, вторая вверх до 2');
+            assert.deepEqual(slValues(12, 3, 5), [7, 12], 'sl(12, 3, 5): шаг от 12, не дальше 3');
+        });
+    });
+
     QUnit.test('sl в обычном режиме: целый шаг', function (assert) {
         var values = slValues(20, 160, 2);
         assert.ok(values.every(function (x) { return x % 2 === 0 && x >= 20 && x <= 160; }), 'sl(20, 160, 2): только чётные от 20 до 160');
