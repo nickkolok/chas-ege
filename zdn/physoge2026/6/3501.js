@@ -25,7 +25,8 @@
 			(dirV === 1 ? vCoeff*vCoeff : 1/(vCoeff*vCoeff));
 		
 		let aFactor = v2Factor / rFactor;
-		// aFactor = 1 допускаем: ФИПИ F7869E (R увеличили в 4 раза, v в 2 раза) — ускорение не меняется, ответ 1.
+		// Ответа 1 у ФИПИ нет: у F7869E скорость увеличили в √2 раза (корень — в MathML), ответ 2.
+		genAssert(!aFactor.isAlmostEqual(1, 1e-9), 'Ускорение не изменилось');
 		
 		// Определяем глагол результата
 		let resultVerb, resultN;
