@@ -99,17 +99,16 @@
         let time = [0].zapMonot(22, 0, 1, 1); // шкала времени
         let value = [0]; // шкала скорости
 
-        for (; value.length <= time.length;) {
+        while (value.length < time.length) {
             let interI = (time.length / sl(2, 3)).ceil();
-            for (let j = 0; j < interI; j++) {
+            for (let j = 0; j < interI && value.length < time.length; j++) {
                 value.push([sl(1, 5), value[value.length - 1]][Number([0, 0, 0, 1].iz() && value[value.length - 1] != 0)]);
             }
 
             let interD = sl(2, 3);
-            if (value.length + interD !== time.length)
-                for (let j = 0; j < interD; j++) {
-                    value.push(0);
-                }
+            for (let j = 0; j < interD && value.length < time.length; j++) {
+                value.push(0);
+            }
         }
 
         value = value.slice(0, time.length);
