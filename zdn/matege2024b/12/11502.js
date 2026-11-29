@@ -23,7 +23,7 @@
 		});
 
 		let height = triangle.heightCLength;
-		genAssertAlmostInteger(height * 100, 'Высота слишком дробная');
+		genAssertDecimalPlaces(height, 2, 'Высота слишком дробная');
 
 		triangle.addVertexToConnectionMatrix([triangle.heightC.pe], 'C');
 		triangle.addVertexToConnectionMatrix(triangle.midlinePointsAB, 'E');
@@ -44,14 +44,12 @@
 
 			ctx.strokeStyle = om.primaryBrandColors.iz();
 
-			ctx.arcBetweenSegments([points[2].x, points[2].y, points[3].x, points[3].y, points[0].x, points[0].y], 15);
+			ctx.arcBetweenSegments([points[2], points[3], points[0]], 15);
 
 			ctx.strokeInMiddleOfSegment(points[0].x, points[0].y, points[3].x, points[3].y, 7);
 			ctx.strokeInMiddleOfSegment(points[1].x, points[1].y, points[3].x, points[3].y, 7);
 
-			ctx.scale(1, -1);
-			ctx.font = "20px liberation_sans";
-			points.forEach((elem, i) => ctx.fillText(letters[i], elem.x, -elem.y + ((i < 2 || i == 3) ? 25 : -5)));
+			ctx.signVertices(points, letters, {above: [2, 4, 5]});
 		};
 
 		NAtask.setTask({
@@ -67,7 +65,7 @@
 			],
 
 			authors: ['Александра Суматохина'],
-			preference: preference,
+			preference: [preference],
 		});
 		NAtask.modifiers.variativeABC(letters);
 
