@@ -67,34 +67,11 @@
             return true;
         }
 
-        function findMaximums(func, minX, maxX) {
-            let maxVal = -Infinity;
-            let step = 0.1;
-            for (let x = minX; x <= maxX; x += step) {
-                let y = func(x);
-                if (y > maxVal) maxVal = y;
-            }
-            return maxVal;
-        }
-
-        function findMaxInIntervals(intervals) {
-            let maxVal = -Infinity;
-            let maxIndex = -1;
-            for (let i = 0; i < intervals.length; i++) {
-                let localMax = intervals[i].maxE();
-                if (localMax > maxVal) {
-                    maxVal = localMax;
-                    maxIndex = i;
-                }
-            }
-            return maxIndex;
-        }
-
         function answAboutMax(intervals, answ) {
-            let max1 = findMaximums(func, 0, 4);
-            let max2 = findMaximums(func, 4, 8);
+            let max1 = value.slice(0, 5).maxE();
+            let max2 = value.slice(4).maxE();
             if (Math.abs(max1 - max2) > 0.5) {
-                let maxIndex = findMaxInIntervals(intervals);
+                let maxIndex = findMaxInIntervals(intervals, value);
                 let wasMax = intervals.map((_, i) => i === maxIndex);
                 addUniqueAnsw(wasMax, answ, 'частота пульса достигла максимума за всё время выступления и после него');
             }
