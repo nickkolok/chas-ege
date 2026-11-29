@@ -5,7 +5,7 @@
 
 		let V = sl(1, 20);
 		let Vm3 = V / 1000;
-		let rho = slKrome(r => (r * V) % 1000 !== 0, 500, 15000, 500);
+		let rho = slKrome(r => (r * V) % 1000 !== 0, 500, 13500, 500); // не плотнее ртути (13 600 кг/м³)
 		let m = rho * V / 1000; // именно так, а не rho * Vm3: погрешность double
 
 		NAtask.setTask({
