@@ -26,21 +26,20 @@
 		// Координаты ступеньки: они же — концы подписываемых рёбер
 		let yStep = d - e;
 		let zStep = H - c;
-		// Глубина рисуется под углом depthAngle с сокращением depthScale,
-		// поэтому заднее ребро сдвинуто вправо на depthScale·cos(depthAngle)·e
+		// Проекция та же, что у drawRectilinearSolid: глубина рисуется под углом depthAngle
+		// с сокращением depthScale, поэтому заднее ребро сдвинуто вправо на kx·e и вверх на kz·e
 		// относительно переднего ребра верхнего параллелепипеда
-		let depthScale = 0.6;
-		let depthAngle = Math.PI / 4;
+		let projection = rectilinearSolidProjection();
 		// Полная высота H подписана у заднего пунктирного ребра, как в прототипе.
 		// Это ребро должно лежать внутри передней грани верхнего параллелепипеда
 		// с запасом на подпись: иначе H читается как длина его правого ребра (а это c)
-		genAssert(w - depthScale * Math.cos(depthAngle) * e >= 1.1, 'подпись высоты у правого ребра верхнего параллелепипеда');
+		genAssert(w - projection.kx * e >= 1.1, 'подпись высоты у правого ребра верхнего параллелепипеда');
 		// Середина заднего ребра (там подпись H) должна быть внутри передней грани
 		// верхнего параллелепипеда, а не на шве с нижним: иначе H читается как длина
 		// передней кромки нижнего параллелепипеда
-		genAssert(H / 2 + depthScale * Math.sin(depthAngle) * e - zStep >= 0.5, 'подпись высоты на шве параллелепипедов');
+		genAssert(H / 2 + projection.kz * e - zStep >= 0.5, 'подпись высоты на шве параллелепипедов');
 		// и ниже верхнего ребра этой грани: иначе H читается как длина этого ребра (а это w)
-		genAssert(H / 2 - depthScale * Math.sin(depthAngle) * e >= 0.5, 'подпись высоты на верхнем ребре верхнего параллелепипеда');
+		genAssert(H / 2 - projection.kz * e >= 0.5, 'подпись высоты на верхнем ребре верхнего параллелепипеда');
 
 		let polyhedron = new RectilinearSolid([
 			[0, 0, 0, a, d, zStep],
@@ -49,8 +48,8 @@
 
 		let paint1 = function (ct) {
 			ct.drawRectilinearSolid(polyhedron, {
-				depthScale: depthScale,
-				depthAngle: depthAngle,
+				depthScale: projection.depthScale,
+				depthAngle: projection.depthAngle,
 				labels: [
 					{ from: [0, yStep, H], to: [0, d, H], text: e },
 					{ from: [0, d, H], to: [w, d, H], text: w },
