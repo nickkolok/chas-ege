@@ -34,7 +34,7 @@
 		    dates[left + selected.indexOf(minimum)], dates[left + selected.indexOf(maximum)],
 		    dates[left + selected.lastIndexOf(minimum)], dates[left + selected.lastIndexOf(maximum)],
 		    dates[left + selected.indexOf(targetValue)], targetValue];
-		let periodText = 'в период с ' + dates[left] + '-го по ' + dates[right] + '-е число включительно';
+		let periodText = 'в период с ' + dates[left] + '-го по ' + dates[right] + '-е включительно';
 		let questions = [
 		    'Найдите наименьшее значение ' + periodText + '.', 'Найдите наибольшее значение ' + periodText + '.',
 		    'Найдите разность наибольшего и наименьшего значений ' + periodText + '.',
