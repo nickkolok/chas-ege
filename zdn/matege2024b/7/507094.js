@@ -55,12 +55,12 @@
 
 		function answAboutLessP(intervals, answ, P) {
 			let wasLess = intervals.map(interval => isLess(interval, P));
-			addUniqueAnsw(wasLess, answ, 'в течение всего периода потребление воды было меньше ' + convert(P) + ' кубометров в час');
+			addUniqueAnsw(wasLess, answ, 'в течение всего периода потребление воды было меньше ' + chislitlx(convert(P), 'кубометр') + ' в час');
 		}
 
 		function answAboutMoreP(intervals, answ, P) {
 			let wasMore = intervals.map(interval => isMore(interval, P));
-			addUniqueAnsw(wasMore, answ, 'в течение всего периода потребление воды было больше ' + convert(P) + ' кубометров в час');
+			addUniqueAnsw(wasMore, answ, 'в течение всего периода потребление воды было больше ' + chislitlx(convert(P), 'кубометр') + ' в час');
 		}
 
 		function answAboutDecreasingAfterIncreasing(intervals, answ) {
