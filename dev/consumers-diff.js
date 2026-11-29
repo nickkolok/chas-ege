@@ -49,7 +49,9 @@
  *   --prs N,M        для --from-prs: только эти PR
  * Откуда берутся сами файлы шаблонов:
  *   --src REF        для обеих сторон (по умолчанию — коммит --before, для каталога — devel)
- *   --after-src REF  для «после» — из другого коммита или PR (N — голова PR)
+ *   --after-src REF  для «после» — из другого коммита или PR
+ *                    (N — PR, слитый со своей базой, как в сборках: у PR со старой базой
+ *                    в голове нет шаблонов, добавленных в devel позже; при конфликте — голова PR)
  *   --before-dir DIR, --after-dir DIR
  *                    правленые копии: если в DIR есть файл по тому же пути, берётся он
  *
@@ -57,7 +59,10 @@
  *   --iterations N (10), --seed S (1), --jobs N (ядра), --out DIR (каталог JSON),
  *   --expect-change RE   пути, у которых изменения ожидаются (остальные — неожиданные);
  *                    без ключа изменений не ждём нигде: любое «изменился» — неожиданное
- *   --no-repeat      не прогонять эталон второй раз (по умолчанию прогоняется:
+ *   --allow-change RE    пути, у которых изменения допустимы, но не обязательны
+ *                    («изменился (допустимо)»; без изменений — просто «байт в байт»);
+ *                    например, правка затрагивает шаблоны лишь при некоторых данных
+ *   --no-repeat     не прогонять эталон второй раз (по умолчанию прогоняется:
  *                    шаблон, у которого эталон не повторяется, сравнивать нельзя)
  *   --cache DIR      кеш сборок (как у review-batch.js)
  *   --runner build   раннер каждой сборки (по умолчанию обе стороны идут через раннер
@@ -70,7 +75,10 @@
  * всё равно сравниваются, а в подробностях — «часть задач не сгенерирована» (до, после
  * или и там и там; «стал падать», если только после).
  *
- * Код возврата 1 — есть неожиданные изменения (без --expect-change — любые), шаблон стал
+ * Каталог --out можно использовать повторно: исходники шаблонов (src) и раннеры (runner)
+ * в нём каждый раз создаются заново, JSON перезаписываются.
+ *
+ * Код возврата 1 — есть неожиданные изменения (без --expect-change и --allow-change — любые), шаблон стал
  * падать (целиком или частью задач), чертёж стал падать или эталон не повторяется.
  */
 
@@ -80,7 +88,7 @@ const path = require('path');
 const L = require('./review-lib.js');
 
 const USAGE = 'Использование: node dev/consumers-diff.js --before СБОРКА --after СБОРКА [пути…] [--grep RE] [--list FILE] [--from-prs [--prs N,M]] ' +
-	'[--src REF] [--after-src REF] [--before-dir DIR] [--after-dir DIR] [--iterations N] [--seed S] [--jobs N] [--out DIR] [--expect-change RE] [--no-repeat] [--cache DIR]';
+	'[--src REF] [--after-src REF] [--before-dir DIR] [--after-dir DIR] [--iterations N] [--seed S] [--jobs N] [--out DIR] [--expect-change RE] [--allow-change RE] [--no-repeat] [--cache DIR]';
 
 function parseArgs(argv) {
 	const o = { files: [], grep: [], iterations: 10, seed: 1, jobs: os.cpus().length, repeat: true, fromPrs: false, prs: null, runner: 'current' };
@@ -91,7 +99,7 @@ function parseArgs(argv) {
 			return argv[++i];
 		};
 		const opt = { '--before': 'before', '--after': 'after', '--src': 'src', '--after-src': 'afterSrc', '--before-dir': 'beforeDir',
-			'--after-dir': 'afterDir', '--out': 'out', '--cache': 'cache', '--expect-change': 'expect', '--list': 'list' }[a];
+			'--after-dir': 'afterDir', '--out': 'out', '--cache': 'cache', '--expect-change': 'expect', '--allow-change': 'allow', '--list': 'list' }[a];
 		if (opt) o[opt] = value();
 		else if (a === '--grep') o.grep.push(value());
 		else if (a === '--iterations') o.iterations = parseInt(value(), 10);
@@ -199,8 +207,11 @@ function prepareRunner(root, build, side, o, out) {
 	fs.mkdirSync(path.join(dir, 'dev'), { recursive: true });
 	fs.copyFileSync(path.join(root, 'dev', 'run-node-template.js'), path.join(dir, 'dev', 'run-node-template.js'));
 	const links = [[path.join(dir, 'lib'), path.join(build.dir, 'lib')], [path.join(out, 'runner', 'node_modules'), L.nodeModules(root)]];
+	// Ссылки ставятся заново: в повторно используемом --out старая ссылка вела бы
+	// на бандл прошлой сборки
 	for (const [link, target] of links) {
-		if (!fs.existsSync(link)) fs.symlinkSync(target, link);
+		fs.rmSync(link, { force: true });
+		fs.symlinkSync(target, link);
 	}
 	return path.join(dir, 'dev', 'run-node-template.js');
 }
@@ -246,13 +257,18 @@ async function main() {
 	const cache = L.cacheDir(o.cache);
 	const out = path.resolve(o.out || fs.mkdtempSync(path.join(os.tmpdir(), 'consumers-diff-')));
 	fs.mkdirSync(out, { recursive: true });
+	// Повторный --out: исходники шаблонов и раннеры прошлого запуска не берутся
+	// (materialize не перезаписывает уже лежащий файл)
+	for (const d of ['src', 'runner']) fs.rmSync(path.join(out, d), { recursive: true, force: true });
 
 	const before = await resolveBuild(root, U, o.before, cache);
 	const after = await resolveBuild(root, U, o.after, cache);
 	before.runner = prepareRunner(root, before, 'before', o, out);
 	after.runner = prepareRunner(root, after, 'after', o, out);
-	const srcRef = o.src ? specCommit(root, U, o.src).head : before.commit || L.git(['rev-parse', U + '/devel'], root);
-	const afterSrcRef = o.afterSrc ? specCommit(root, U, o.afterSrc).head : srcRef;
+	// Шаблоны PR — из PR, слитого с базой (commit), а не из головы: у PR со старой базой
+	// в голове нет шаблонов, добавленных в devel позже, и они «стали бы падать»
+	const srcRef = o.src ? specCommit(root, U, o.src).commit : before.commit || L.git(['rev-parse', U + '/devel'], root);
+	const afterSrcRef = o.afterSrc ? specCommit(root, U, o.afterSrc).commit : srcRef;
 
 	// Список: {file, label, src: {before: cwd, after: cwd}}
 	let files = o.files.slice();
@@ -305,6 +321,7 @@ async function main() {
 	});
 
 	const expect = o.expect ? new RegExp(o.expect) : null;
+	const allow = o.allow ? new RegExp(o.allow) : null;
 	const rows = [];
 	const count = {};
 	let bad = 0;
@@ -357,9 +374,11 @@ async function main() {
 			note = 'чертёж перестал падать: было ' + drawNote(dB, b1) + (note ? '; ' + note : '');
 		}
 		const expected = expect && expect.test(it.file);
-		if (kind === 'изменился' && expect && !expected) kind = 'изменился неожиданно';
+		const allowed = !expected && allow && allow.test(it.file);
+		if (kind === 'изменился' && allowed) kind = 'изменился (допустимо)';
+		if (kind === 'изменился' && (expect || allow) && !expected) kind = 'изменился неожиданно';
 		if (kind === 'байт в байт' && expected) kind = 'ожидали изменений, их нет';
-		// Без --expect-change изменений не ждём нигде: любое изменение — неожиданное
+		// Без --expect-change и --allow-change изменений не ждём нигде: любое изменение — неожиданное
 		const unexpected = ['стал падать', 'изменился неожиданно', 'чертёж стал падать', 'эталон не повторяется'];
 		if (unexpected.includes(kind) || (kind === 'изменился' && !expect)) bad++;
 		count[kind] = (count[kind] || 0) + 1;
