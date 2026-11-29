@@ -88,9 +88,9 @@
         }
 
         for (; valueW.length !== time.length;) {
-            let lastValue = valueM[valueW.length];
-            let newValue = [0, 0, 1].iz() ? lastValue : lastValue + sl(1, 2, 0.3).pm();
-            if (newValue.mzhd(1, 8, true) && (newValue - valueM[valueW.length]).abs() > 0.5)
+            let baseValue = valueM[valueW.length];
+            let newValue = [0, 0, 1].iz() ? baseValue : baseValue + sl(1, 2, 0.3).pm();
+            if (newValue.mzhd(1, 8, true) && (newValue - baseValue).abs() > 0.5)
                 valueW.push(newValue);
         }
 
@@ -124,9 +124,9 @@
         answAboutDecreasing(intervals[flagDec], listOfIntervals, flagDec);
         let flagML = sl1();
         answAboutWasMoreOrLess(intervals, listOfIntervals, flagML);
-        let delta = sl(1,2);
+        let delta = sl(1, 2);
         answAboutDeltaMW(intervals, listOfIntervals, delta);
-        let deltaMore = sl(2,3);
+        let deltaMore = sl(2, 3);
         answAboutDeltaMWOneMonth(intervals, listOfIntervals, deltaMore);
 
         listOfIntervals.forEach(item => {
@@ -186,5 +186,3 @@
     }, 2000);
 })();
 // 506337
-
-
