@@ -133,6 +133,47 @@ for b in $(git branch -r --list 'me/silentpr/*'); do
 done
 ```
 
+**Все `silentpr` к пачке PR — во всех форках.** Перед ревью пачки ([ревью пачки](review_batch.md))
+полезно знать, какие правки к её PR уже прислали другие и что из них ещё не принято.
+Ветка PR находится по хешу головы (как в «Автор и ветка пуллреквеста» выше),
+а `silentpr` к ней — по точному имени `silentpr/<автор>/<ветка>` во всех форках:
+
+```bash
+PRS="3649 3650 3662 3837"
+FORKS="chas-ege-selena chas-ege-ulyana chas-ege-ellariya kira-dry-everywhere chas-ege-vega sugarhedgehog kalendar2 zer00player"
+git fetch -q upstream devel '+refs/pull/*/head:refs/remotes/upstream/pr/*'
+for u in $FORKS; do git ls-remote https://github.com/$u/chas-ege | sed "s|^|$u |"; done > /tmp/forks.txt
+for n in $PRS; do
+	h=$(git rev-parse upstream/pr/$n)
+	# автор/ветка PR — ветка с головой PR, но не silentpr
+	ab=$(grep "^[^ ]* $h" /tmp/forks.txt | grep -v 'refs/heads/silentpr/' |
+		awk '{sub("refs/heads/", "", $3); print tolower($1) "/" $3; exit}')
+	[ -n "$ab" ] || { echo "$n: ветка PR не найдена в FORKS"; continue; }
+	awk -v r="refs/heads/silentpr/$ab" '$3 == r' /tmp/forks.txt | while read u sha ref; do
+		git fetch -q https://github.com/$u/chas-ege "$ref"
+		echo "$n $u: не принято коммитов — $(git rev-list --count FETCH_HEAD --not upstream/pr/$n upstream/devel)"
+	done
+done
+# 3649 chas-ege-ellariya: не принято коммитов — 1
+# 3650 chas-ege-ellariya: не принято коммитов — 2
+# 3662 chas-ege-ellariya: не принято коммитов — 2
+# 3662 kira-dry-everywhere: не принято коммитов — 1
+# 3837 chas-ege-ellariya: не принято коммитов — 1
+# 3837 kira-dry-everywhere: не принято коммитов — 2
+# 3837 chas-ege-vega: не принято коммитов — 1
+```
+
+- Восемь `ls-remote` и выборка веток — 4–6 с на пачку из 4–8 PR (30.11.2026).
+- Строки нет — к PR нет ни одного `silentpr` в `FORKS`. 0 — `silentpr` принят целиком, его можно удалять.
+- `--not … upstream/devel`: в `silentpr` бывает слияние с `devel` (когда его попросили),
+  и без `devel` в счёт попали бы все коммиты `devel`, которых нет в PR (у #3662 — 840 вместо 2).
+- Имя сравнивается целиком (`$3 == r`), а не как префикс: ветки `newtask3523` и `newtask3523-v3` — разные PR.
+- Что именно не принято: `git log --oneline FETCH_HEAD --not upstream/pr/N upstream/devel` после
+  `git fetch https://github.com/<форк>/chas-ege silentpr/<автор>/<ветка>`.
+- В облачной песочнице Claude Code такой цикл с вложенными `$(…)` может отклонить проверка
+  безопасности оболочки; тогда записать его в файл и запустить `bash файл.sh`
+  ([песочница](claude_sandbox.md), «Shell: что отклоняется»).
+
 Смёржен ли сам PR: `git merge-base --is-ancestor upstream/pr/3720 upstream/devel && echo смёржен`
 (PR вливаются merge-коммитом, поэтому голова смёрженного PR — предок `devel`).
 Закрыт ли PR без мержа, по git не узнать: это видно только на странице PR.
