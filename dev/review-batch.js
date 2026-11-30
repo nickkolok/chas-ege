@@ -10,8 +10,9 @@
  *        git remote add upstream https://github.com/nickkolok/chas-ege
  *   2. Отчёт по пачке (Markdown; первый запуск собирает каждый PR — это минуты):
  *        node dev/review-batch.js 3711 3717 3803 3804 > /tmp/batch.md
- *   3. Код и шаблоны PR — в ../wt-3711 и т. д.: там PR, слитый с базой, а build —
- *      копия его сборки:  cd ../wt-3711 && node build/dev/run-node-template.js --filepath zdn/… --json
+ *   3. Код и шаблоны PR — в ../wt-3711 и т. д.: там PR, слитый с базой, а build и dist —
+ *      копии его сборки:  cd ../wt-3711 && node build/dev/run-node-template.js --filepath zdn/… --json
+ *      (графики jqplot — sh/headless-debug.mjs --screenshots: ему нужен dist/sh/otladka.html)
  *   4. После мержа чего-нибудь в devel — та же команда ещё раз: раздел «С прошлого
  *      запуска» скажет, что влито и задет ли бандл; неизменённое берётся из кеша (секунды).
  *   gh нужен только для состояния PR (открыт или закрыт); без него — по git.
@@ -24,7 +25,8 @@
  *  - что меняет каждый PR (по папкам), общие файлы, конфликты с базой и попарно (PR, слитых с базой);
  *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
  *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов;
- *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки (grunt в копии не трогает кеш).
+ *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build и dist — копии сборки
+ *    (grunt в копии не трогает кеш; dist нужен sh/headless-debug.mjs).
  *
  * Сборки кешируются по дереву git (по умолчанию в $TMPDIR/chas-review): повторный
  * запуск без изменений ничего не пересобирает. Повторный запуск печатает, что
@@ -207,7 +209,7 @@ async function main() {
 		});
 	}
 
-	// Рабочие копии на слиянии PR с базой; build — копия сборки из кеша
+	// Рабочие копии на слиянии PR с базой; build и dist — копии сборки из кеша
 	const worktrees = {};
 	if (o.worktrees !== null && o.build) {
 		const wtRoot = path.resolve(o.worktrees || path.join(root, '..'));
@@ -245,11 +247,20 @@ async function main() {
 				st = fs.lstatSync(buildDir);
 			} catch (e) { /* нет */ }
 			const builtTree = st && !st.isSymbolicLink() ? (L.readMeta(buildDir) || {}).tree : null;
+			let copied = false;
 			if (!st || st.isSymbolicLink() || (builtTree && builtTree !== b.tree)) {
 				fs.rmSync(buildDir, { recursive: true, force: true });
 				fs.cpSync(b.dir, buildDir, { recursive: true });
+				copied = true;
 			} else if (!builtTree) {
 				say('  ' + buildDir + ' — своя сборка без review-meta.json, не трогаю');
+			}
+			// dist — тоже копия (страница отладки для sh/headless-debug.mjs, около 200 МБ, пара секунд):
+			// вместе с build, когда тот скопирован заново, или если dist нет, а build — из кеша того же дерева
+			const distDir = path.join(wt, 'dist');
+			if (b.distDir && fs.existsSync(b.distDir) && (copied || (builtTree === b.tree && !fs.existsSync(distDir)))) {
+				fs.rmSync(distDir, { recursive: true, force: true });
+				fs.cpSync(b.distDir, distDir, { recursive: true });
 			}
 			worktrees[n] = wt;
 		}
