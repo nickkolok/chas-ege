@@ -27,7 +27,8 @@
  *    коммитов не принято;
  *  - что меняет каждый PR (по папкам), общие файлы, конфликты с базой и попарно (PR, слитых с базой);
  *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
- *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов;
+ *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов,
+ *    имена упавших тестов и лог npm test (<кеш>/logs/<дерево>.test.log);
  *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки
  *    (grunt в копии не трогает кеш), с --dist — и dist (нужен sh/headless-debug.mjs).
  *
@@ -117,6 +118,17 @@ function parseArgs(argv) {
 }
 
 const short = (sha) => (sha || '').slice(0, 9);
+
+/**
+ * Имена упавших тестов для колонки «тесты»: до трёх, остальные — числом. У сборки из кеша,
+ * собранной до того, как review-lib.js начал их сохранять, имён нет — пусто
+ */
+function failedNames(b) {
+	const names = b.failedTests || [];
+	if (!names.length) return '';
+	return ': ' + names.slice(0, 3).map((s) => '«' + s.replace(/\|/g, '\\|') + '»').join(', ') +
+		(names.length > 3 ? ' и ещё ' + (names.length - 3) : '');
+}
 const say = (...a) => console.error(...a);
 
 async function main() {
@@ -369,7 +381,7 @@ async function main() {
 		if (b && b.error) tests = '❌ ' + b.error;
 		else if (b && b.tests) {
 			tests = b.tests.total + (base !== null ? ' (' + (b.tests.total - base >= 0 ? '+' : '') + (b.tests.total - base) + ')' : '') +
-				(b.tests.failed ? ', ❌ упало ' + b.tests.failed : '') +
+				(b.tests.failed ? ', ❌ упало ' + b.tests.failed + failedNames(b) : '') +
 				(b.loadFailures.length ? ', ❌ ' + b.loadFailures.length + '× «Не удалось загрузить»' : '') +
 				(b.unmerged ? ' (голова как есть)' : '');
 			// Новые файлы тестов: подключённые в сборке PR, но не в сборке базы
@@ -378,7 +390,8 @@ async function main() {
 				const added = b.testFiles.filter((f) => !baseFiles.includes(f));
 				if (added.length) tests += '; подключены: ' + added.map((f) => '`' + f + '`').join(', ');
 			}
-		} else if (b) tests = '❌ итог тестов не найден';
+			if ((b.tests.failed || b.loadFailures.length) && b.testLog) tests += '; лог: `' + b.testLog + '`';
+		} else if (b) tests = '❌ итог тестов не найден' + (b.testLog ? ', лог: `' + b.testLog + '`' : '');
 		const sp = !o.silentpr ? 'не искали' : p.silentprNote ? p.silentprNote : !p.silentpr.length ? '—'
 			: p.silentpr.map((s) => s.fork + ': ' + (s.pending ? 'не принято ' + s.pending +
 				(s.merges ? ' (и слияний с базой ' + s.merges + ')' : '') +
