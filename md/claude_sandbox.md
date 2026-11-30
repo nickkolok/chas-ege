@@ -48,6 +48,17 @@ REST к основному репозиторию закрыт не сетью, 
 `access: "push"`) в авто-режиме может быть отклонён правилами разрешений
 сессии — так было 26.11.2026; это решает пользователь, обходить не надо.
 
+`gh auth status` здесь может писать `X Failed to log in … The token in GH_TOKEN is invalid`,
+а `gh api` при этом работает: запросы идут через прокси песочницы. Доступ проверяют
+запросом, а не `gh auth status` (30.11.2026):
+
+```bash
+gh api -X GET search/issues -f q='repo:nickkolok/chas-ege is:pr is:open' -f per_page=1 --jq .total_count
+# 476 — поиск работает
+gh api repos/nickkolok/chas-ege/pulls/3845 --jq .state
+# HTTP 403 «GitHub access to this repository is not enabled for this session» — REST закрыт (см. выше)
+```
+
 ### Описание и состояние PR — поиском
 
 Одна выдача на всю пачку, `body` — полное описание PR:
