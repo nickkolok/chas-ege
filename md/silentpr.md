@@ -134,63 +134,18 @@ done
 ```
 
 **Все `silentpr` к пачке PR — во всех форках.** Перед ревью пачки ([ревью пачки](review_batch.md))
-полезно знать, какие правки к её PR уже прислали другие и что из них ещё не принято.
-Одной командой это делает `dev/review-batch.js` (#3812): колонка `silentpr` в его отчёте
-(«принят», «не принято N», «—»), с учётом коммитов, перенесённых через `cherry-pick`.
-Ниже — то же вручную, когда скрипта под рукой нет. Автор PR берётся из поиска GitHub, ветка — в его форке по хешу головы (как в «Автор и ветка
-пуллреквеста» выше), а `silentpr` к ней — по точному имени `silentpr/<автор>/<ветка>` во всех форках:
+полезно знать, какие правки к её PR уже прислали другие и что из них ещё не принято. Это колонка
+`silentpr` в отчёте `dev/review-batch.js` (#3812): «форк: принят», «не принято N» (и сольются ли
+непринятые коммиты с нынешней головой PR), «—» — `silentpr` нет ни в одном форке. Коммит, который
+автор перенёс к себе через `cherry-pick`, считается принятым. Без сборок — секунды:
 
 ```bash
-PRS="3649 3650 3662 3837"
-FORKS="chas-ege-selena chas-ege-ulyana chas-ege-ellariya kira-dry-everywhere chas-ege-vega sugarhedgehog kalendar2 zer00player"
-git fetch -q upstream devel md-qwen-repo-structure '+refs/pull/*/head:refs/remotes/upstream/pr/*'
-# автор каждого открытого PR — из поиска GitHub (одна выдача на все), в нижнем регистре
-gh api -X GET search/issues --paginate -f per_page=100 -f q='repo:nickkolok/chas-ege is:pr is:open' \
-	--jq '.items[] | "\(.number) \(.user.login | ascii_downcase)"' > /tmp/authors.txt
-AUTHORS=$(for n in $PRS; do awk -v n=$n '$1 == n {print $2}' /tmp/authors.txt; done)
-for u in $(echo $FORKS $AUTHORS | tr ' ' '\n' | sort -u); do
-	git ls-remote https://github.com/$u/chas-ege | sed "s|^|$u |"
-done > /tmp/forks.txt
-for n in $PRS; do
-	h=$(git rev-parse upstream/pr/$n)
-	a=$(awk -v n=$n '$1 == n {print $2}' /tmp/authors.txt)
-	# ветка PR — в форке автора, с головой PR, но не silentpr
-	b=$(awk -v a="$a" -v h="$h" '$1 == a && $2 == h && $3 !~ /^refs\/heads\/silentpr\// {
-		sub("refs/heads/", "", $3); print $3; exit }' /tmp/forks.txt)
-	[ -n "$b" ] || { echo "$n: ветка PR не найдена (автор — ${a:-не открыт?})"; continue; }
-	awk -v r="refs/heads/silentpr/$a/$b" '$3 == r' /tmp/forks.txt | while read u sha ref; do
-		git fetch -q https://github.com/$u/chas-ege "$ref"
-		echo "$n $u: не принято коммитов — $(git rev-list --count FETCH_HEAD --not upstream/pr/$n upstream/devel upstream/md-qwen-repo-structure)"
-	done
-done
-# 3662 kira-dry-everywhere: не принято коммитов — 1
-# 3837 chas-ege-ulyana: не принято коммитов — 0
-# 3837 kira-dry-everywhere: не принято коммитов — 2
+node dev/review-batch.js --no-build --no-worktrees $PRS > /tmp/batch.md
 ```
 
-- Поиск (5 страниц на 479 открытых PR), восемь `ls-remote` и выборка веток — около 8 с (30.11.2026).
-- Автор — из поиска, а не «первый форк, где есть ветка с головой PR»: копия ветки PR с тем же хешем
-  бывает и в чужом форке (так готовят `silentpr`), и тогда автор определился бы неверно.
-  Поиск видит только открытые PR: у закрытого и смёржённого — «ветка PR не найдена».
-  Без `gh` автора и ветку дают «Автор и ветка пуллреквеста» выше.
-- Строки нет — к PR нет ни одного `silentpr` в `FORKS`: либо его не присылали, либо он уже принят
-  и ветку удалили (см. «Удаление» ниже). Поэтому два запуска с промежутком в несколько минут
-  могут дать разное: у #3852 и #3845 `silentpr` был принят и удалён за 15 минут между запуском
-  `dev/review-batch.js` («принят») и этого рецепта (строки нет).
-- 0 — `silentpr` принят целиком, его можно удалять.
-- Счёт идёт по хешам: коммит, который автор перенёс в PR через `cherry-pick` (тот же патч под другим
-  хешем), здесь считается непринятым. `dev/review-batch.js` сравнивает патчи (`git rev-list --cherry-pick`)
-  и считает такой коммит принятым.
-- `--not … upstream/devel upstream/md-qwen-repo-structure`: в `silentpr` бывает слияние с базой PR
-  (когда его попросили), и без неё в счёт попали бы все коммиты базы, которых нет в PR
-  (у #3662 — 840 вместо 2). Обе ветки — потому что пачка бывает смешанной: PR в `devel`
-  и PR в ветку документации.
-- Имя сравнивается целиком (`$3 == r`), а не как префикс: ветки `newtask3523` и `newtask3523-v3` — разные PR.
-- Что именно не принято: `git log --oneline FETCH_HEAD --not upstream/pr/N upstream/devel upstream/md-qwen-repo-structure` после
-  `git fetch https://github.com/<форк>/chas-ege silentpr/<автор>/<ветка>`.
-- В облачной песочнице Claude Code такой цикл с вложенными `$(…)` может отклонить проверка
-  безопасности оболочки; тогда записать его в файл и запустить `bash файл.sh`
-  ([песочница](claude_sandbox.md), «Shell: что отклоняется»).
+Что именно не принято: `git log --oneline FETCH_HEAD --not upstream/pr/N upstream/devel upstream/md-qwen-repo-structure`
+после `git fetch https://github.com/<форк>/chas-ege silentpr/<автор>/<ветка>`. Список форков — `KNOWN_FORKS`
+в `dev/review-lib.js`, дописать свой — ключ `--forks`.
 
 Смёржен ли сам PR: `git merge-base --is-ancestor upstream/pr/3720 upstream/devel && echo смёржен`
 (PR вливаются merge-коммитом, поэтому голова смёрженного PR — предок `devel`).
