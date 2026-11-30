@@ -11,7 +11,7 @@
 	const payable = cost * quantity * (quantity > threshold ? 100 - discount : 100) / 100;
 	NAtask.setTask({
 		text: goods.ie.toZagl() + ' стоит ' + chislitlx(cost, 'рубль') + '. Сколько рублей заплатит ' +
-			client + ' за ' + chislitlx(quantity, goods) + ', если при покупке больше ' + chislitlx(threshold, goods) +
+			client + ' за ' + chislitlx(quantity, goods, 'v') + ', если при покупке больше ' + chislitlx(threshold, goods, 'r') +
 			' ' + shop + ' делает скидку ' + discount + '% от стоимости всей покупки?',
 		answers: payable,
 	});
