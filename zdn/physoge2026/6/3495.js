@@ -138,14 +138,17 @@
 				let inclineNormX = inclineDirX / inclineLen;
 				let inclineNormY = inclineDirY / inclineLen;
 
-				// Точка на наклонной плоскости, где стоит брусок
-				let blockBaseT = 0.5;
-				let blockBaseX = baseLeftX + inclineDirX * blockBaseT;
-				let blockBaseY = baseLeftY + inclineDirY * blockBaseT;
-
-				// Размеры бруска
+				// Размеры бруска и длина векторов
 				let blockW = 40;
 				let blockH = 28;
+				let arrowLen = 65;
+
+				// Точка на наклонной плоскости, где стоит брусок: обычно посередине, а у пологого клина выше —
+				// чтобы вектор силы тяжести с номером (на arrowLen + 15 от центра) не доставал до основания
+				let wedgeH = baseLeftY - topY;
+				let blockBaseT = Math.min(0.8, Math.max(0.5, (arrowLen + 28 - blockH / 2 * Math.cos(angleRad)) / wedgeH));
+				let blockBaseX = baseLeftX + inclineDirX * blockBaseT;
+				let blockBaseY = baseLeftY + inclineDirY * blockBaseT;
 
 				// Центр масс бруска (на расстоянии blockH/2 от поверхности)
 				// Перпендикуляр наружу от плоскости: (inclineDirY, -inclineDirX) / inclineLen
@@ -168,7 +171,6 @@
 
 				// Рисуем векторы из центра бруска — все одним цветом, как у ФИПИ:
 				// цвет не должен подсказывать, какая это сила
-				let arrowLen = 65;
 				let vectorColor = 'black';
 
 				function drawVector(fromX, fromY, toX, toY, label, color) {
