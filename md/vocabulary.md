@@ -178,7 +178,7 @@ text += 'Из пункта $A$ ' + selectVerbGender('выехал', rod) + ' п�
 что делает `selectVerbGender`. Живые примеры — `zdn/matege2024p/10/99602.js`, `99591.js`.
 
 
-## Кто читает словари: потребители правки `lx.js`, `lxskl.js`, `lxglagol.js`, `osnmas.js`
+## Кто читает словари: потребители правки `lx.js`, `lxskl.js`, `lxglagol.js`, `osnmas.js`, `decorations.js`
 
 Словарь — не функция: при его правке «прогнать потребителей» значит найти шаблоны,
 до которых изменённые слова доходят через функции `lib/` или напрямую
@@ -190,6 +190,7 @@ text += 'Из пункта $A$ ' + selectVerbGender('выехал', rod) + ' п�
 | `lxskl` — окончания (`lib/lxskl.js`) | `sklonlxkand` и `autosklon` — для слов, которых нет в `lx` | правка окончания меняет **все** несловарные слова с ним: все вызовы функций из строки выше |
 | `lxglagol` — глаголы (`lib/lxglagol.js`) | `selectVerbGender` | `selectVerbGender\(` |
 | `om.*` (`lib/osnmas.js`) | `ordinalNumber` ← `om.porchisl`, `multiplierPhrase` ← `om.multiplierWords`, `getAdequateVehicles` ← `om.adequateSpeed`, `genPifag` ← `om.pifagtr`, `dvig_fn.js` и `dvig_rz.js` ← `om.otvnaydite`, `om.utochn` | `om\.<массив>\b` и вызовы этих функций |
+| `decor.*` (`lib/decorations.js`) | никто: слова из них шаблоны склоняют сами (`sklonlxkand(decor.pedestrianOnRoad.iz())`) | `decor\.<массив>\b` |
 
 Список в таблице — на ноябрь 2026; заново он собирается так:
 
@@ -204,11 +205,11 @@ git grep -n -E 'om\.porchisl\b' -- lib src ':!lib/osnmas.js'      # кто чи�
 
 **Шаблоны с изменёнными словами `lx`.** Изменённые ключи — сравнением словаря до и после,
 шаблоны — по слову в кавычках (`'Иван'`, а не «Иванов» и не автор «Суматохина Александра»)
-и по массивам `om.*`, где оно есть (`lib/osnmas.js` загружается в изолированный контекст,
-как в `test/osnmas/porchisl.js`):
+и по массивам `om.*` и `decor.*`, где оно есть (`lib/osnmas.js` и `lib/decorations.js` загружаются
+в изолированный контекст, как в `test/osnmas/porchisl.js`):
 
 ```bash
-N=3845; OLD=upstream/devel; NEW=upstream/pr/$N   # у смёрженного PR: OLD=<мерж>^1, NEW=<мерж>
+N=3847; NEW=upstream/pr/$N; OLD=$(git merge-base upstream/devel $NEW)   # у смёрженного PR: OLD=<мерж>^1, NEW=<мерж>
 git show $OLD:lib/lx.js > /tmp/lx-old.js; git show $NEW:lib/lx.js > /tmp/lx-new.js
 node -e '
 const vm = require("vm"), fs = require("fs");
@@ -218,19 +219,20 @@ for (const k of new Set([...Object.keys(a), ...Object.keys(b)]))
 	if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) console.log(k);
 ' /tmp/lx-old.js /tmp/lx-new.js > /tmp/lx-keys.txt
 sed "s/.*/'&'/" /tmp/lx-keys.txt > /tmp/lx-quoted.txt
-# массивы om.* с этими словами — по значениям, а не по тексту: так находятся и геттеры,
+# массивы om.* и decor.* с этими словами — по значениям, а не по тексту: так находятся и геттеры,
 # и массивы в несколько строк; геттер выбирает вариант имени при обращении, поэтому — 50 обращений
-git show $OLD:lib/osnmas.js > /tmp/osnmas.js
+git show $OLD:lib/osnmas.js > /tmp/osnmas.js; git show $OLD:lib/decorations.js > /tmp/decorations.js
 node -e '
 const vm = require("vm"), fs = require("fs");
 const words = fs.readFileSync("/tmp/lx-keys.txt", "utf8").split("\n").filter(Boolean).map((w) => JSON.stringify(w));
 const c = { window: {} }; vm.createContext(c);
 vm.runInContext("Array.prototype.iz = function () { return this[Math.floor(Math.random() * this.length)]; };", c);
 vm.runInContext(fs.readFileSync("/tmp/osnmas.js", "utf8"), c);
-for (const k of Object.keys(c.om)) {
+vm.runInContext(fs.readFileSync("/tmp/decorations.js", "utf8") + ";this.decor = decor;", c);
+for (const [name, obj] of [["om", c.om], ["decor", c.decor]]) for (const k of Object.keys(obj)) {
 	let text = "";
-	for (let i = 0; i < 50; i++) text += JSON.stringify(c.om[k]);
-	if (words.some((w) => text.includes(w))) console.log("om." + k);
+	for (let i = 0; i < 50; i++) text += JSON.stringify(obj[k]);
+	if (words.some((w) => text.includes(w))) console.log(name + "." + k);
 }' > /tmp/lx-om.txt
 {
 	git grep -l -F -f /tmp/lx-quoted.txt $OLD -- zdn
@@ -238,8 +240,15 @@ for (const k of Object.keys(c.om)) {
 	sed 's/\./\\./; s/$/\\b/' /tmp/lx-om.txt | git grep -l -E -f - $OLD -- zdn
 } | sed "s|^$OLD:||" | grep '\.js$' | grep -v -e '/main\.js$' -e '/fipi\.js$' | sort -u > /tmp/lx-templates.txt
 wc -l /tmp/lx-keys.txt /tmp/lx-templates.txt; cat /tmp/lx-om.txt
-# у #3845: 45 ключей, 29 шаблонов, массивы om.childMaleNames и om.maleNames
+# у #3847: 1 ключ, 20 шаблонов, массивы om.adequateSpeed и decor.pedestrianOnRoad
+# у #3845 (смёржен, OLD=e83569ae0^1 NEW=e83569ae0): 45 ключей, 29 шаблонов, om.maleNames и om.childMaleNames
 ```
+
+- `OLD` — база PR (`git merge-base`), а не `upstream/devel`: у PR со старой базой иначе «изменёнными»
+  окажутся и слова, которые `devel` получил позже. У #3847 (база до мержа #3845) с `OLD=upstream/devel`
+  выходило 46 ключей и 47 шаблонов — 45 мужских имён из #3845 — вместо 1 ключа и 20 шаблонов.
+- Сравнивается только `lib/lx.js`. Если PR правит `lxnar.js`, `lxsoch.js` или `lxchisl.js`,
+  те же две команды повторяют для этого файла (имя файла — вместо `lib/lx.js`).
 
 - Шаблоны открытых PR сюда не попадают: их ищут тем же `git grep` по головам PR
   (`dev/consumers-diff.js --from-prs` делает это сам, если задать `--grep`).
