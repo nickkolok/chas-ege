@@ -33,7 +33,11 @@ module.exports = function registerSluchchTests(QUnit) {
     QUnit.test('sl в режиме «только целые»: не выходит за конец диапазона', function (assert) {
         withOnlyIntegers('sl только целые: конец', function () {
             assert.deepEqual(slValues(1.5, 3.7), [2, 3], 'sl(1.5, 3.7): начало вверх до 2, конец не дальше 3');
-            assert.deepEqual(slValues(0.1, 0.9, 0.005), [1], 'sl(0.1, 0.9, 0.005): целых в диапазоне нет — как прежде, округлённое начало');
+            var inside = slValues(0.013, 0.089, 0.001);
+            assert.ok(inside.length > 2 && inside.every(function (x) { return x >= 0.013 - 1e-9 && x <= 0.089 + 1e-9; }),
+                'sl(0.013, 0.089, 0.001): целых в диапазоне нет (интервал (0; 1)) — режим его не трогает, а не всегда 1, как в 320195');
+            assert.ok(slValues(2.1, 2.9, 0.1).every(function (x) { return x > 2 && x < 3; }), 'sl(2.1, 2.9, 0.1): внутри (2; 3) — как обычно');
+            assert.deepEqual(slValues(2, 2.9), [2], 'sl(2, 2.9): целое 2 в отрезке есть — только оно');
             assert.deepEqual(slValues(2, 5), [2, 3, 4, 5], 'sl(2, 5): целый диапазон — без изменений');
             assert.deepEqual(slValues(3.2), [0, 1, 2, 3], 'sl(3.2): от 0 до 3, а не до 4');
         });
@@ -143,6 +147,26 @@ module.exports = function registerSluchchTests(QUnit) {
             });
             assert.ok(Number.isInteger(z), 'retryWhileError: когда целые подходят, число целое (' + z + ')');
         });
+    });
+
+    QUnit.test('sl в обычном режиме: режимы печати его не меняют', function (assert) {
+        var originalRandom = Math.random;
+        Math.random = require('seedrandom')('обычный режим');
+        try {
+            var r = [];
+            for (var i = 0; i < 200; i++) r.push(Math.random());
+            var at = 0;
+            Math.random = function () { return r[at++ % r.length]; };
+            var got = [];
+            for (var j = 0; j < 200; j++) got.push(sl(10, 2, 0.5), sl(-1, -5), sl(0.013, 0.089, 0.001));
+            var expected = r.slice(0, 200).map(function (_, j) {
+                var a = r[(3 * j) % 200], b = r[(3 * j + 1) % 200], c = r[(3 * j + 2) % 200];
+                return [Math.round(a * (2 - 10) / 0.5) * 0.5 + 10, Math.round(b * (-5 + 1)) - 1, Math.round(c * (0.089 - 0.013) / 0.001) * 0.001 + 0.013];
+            });
+            assert.deepEqual(got, [].concat.apply([], expected), 'та же формула okrugldo(random * (k - n), s) + n, что до режимов, и в том же порядке');
+        } finally {
+            Math.random = originalRandom;
+        }
     });
 
     QUnit.test('sl в обычном режиме: целый шаг', function (assert) {
