@@ -85,7 +85,10 @@
  * в нём каждый раз создаются заново, JSON перезаписываются.
  *
  * Код возврата 1 — есть неожиданные изменения (без --expect-change и --allow-change — любые), ожидаемых
- * изменений нет, шаблон стал падать (целиком или частью задач), чертёж стал падать или эталон не повторяется.
+ * изменений нет, шаблон стал падать (целиком или частью задач), чертёж стал падать, эталон не повторяется
+ * или шаблона из списка (пути, --list) нет ни в исходниках, ни в --before-dir/--after-dir — «пути нет»:
+ * опечатка в списке не должна пройти молча.
+ * Код возврата 2 — скрипт не отработал: ошибка в ключах, сборка не удалась, не выбрано ни одного шаблона.
  */
 
 const fs = require('fs');
@@ -131,6 +134,15 @@ function parseArgs(argv) {
 }
 
 const say = (...a) => console.error(...a);
+
+/** Форма слова при числе: plural(1, 'путь', 'пути', 'путей') → «путь», 3 → «пути», 11 → «путей» */
+function plural(n, one, few, many) {
+	const d = n % 10;
+	const dd = n % 100;
+	if (d === 1 && dd !== 11) return one;
+	if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return few;
+	return many;
+}
 
 /** Коммит, который обозначает спецификация (или null для каталога сборки) */
 function specCommit(root, U, spec) {
@@ -300,8 +312,9 @@ async function main() {
 		before: pick(o.beforeDir, f, srcDir('base')),
 		after: pick(o.afterDir, f, afterSrcRef !== srcRef ? srcDir('after') : srcDir('base')),
 	}));
-	const lost = files.length - items.length;
-	if (lost) say('нет в ' + srcRef.slice(0, 9) + ': ' + lost + ' путей — пропущены');
+	// Пути, которых нет нигде (опечатка в --list, шаблон удалён), — в отчёт и в код возврата
+	const lost = files.filter((f) => !known(f));
+	if (lost.length) say('нет в ' + srcRef.slice(0, 9) + ' и в правленых копиях — пропускаю ' + lost.length + ' ' + plural(lost.length, 'путь', 'пути', 'путей') + ': ' + lost.join(', '));
 
 	if (o.fromPrs) {
 		const open = openPulls();
@@ -323,7 +336,7 @@ async function main() {
 			prFiles.forEach((f) => items.push({ file: f, label: '#' + n + ' ' + f, before: srcDir('pr-' + n), after: srcDir('pr-' + n) }));
 		}
 	}
-	if (!items.length) throw new Error('Не выбрано ни одного шаблона.');
+	if (!items.length) throw new Error('Не выбрано ни одного шаблона' + (lost.length ? ' (нет: ' + lost.join(', ') + ')' : '') + '.');
 
 	say('шаблонов: ' + items.length + ', по ' + o.iterations + ' задач, зерно ' + o.seed + ', потоков ' + o.jobs + ' …');
 	const results = await L.pool(items, o.jobs, async (it, i) => {
@@ -421,6 +434,13 @@ async function main() {
 		if (unexpected.includes(kind) || (kind === 'изменился' && !expect)) bad++;
 		count[kind] = (count[kind] || 0) + 1;
 		if (kind !== 'байт в байт' || note) rows.push('| ' + it.label + ' | ' + kind + ' | ' + note.replace(/\|/g, '\\|') + ' |');
+	}
+
+	for (const f of lost) {
+		count['пути нет'] = (count['пути нет'] || 0) + 1;
+		bad++;
+		rows.push('| ' + f + ' | пути нет | ни в ' + srcRef.slice(0, 9) + (afterSrcRef !== srcRef ? ', ни в ' + afterSrcRef.slice(0, 9) : '') +
+			', ни в --before-dir/--after-dir |');
 	}
 
 	const lines = [];
