@@ -18,7 +18,7 @@ const path = require('path');
 
 const UPSTREAM_REPO = 'nickkolok/chas-ege';
 // Форки, где ищутся ветки PR и чужие silentpr (дополняются авторами PR и ключом --forks)
-const KNOWN_FORKS = ['chas-ege-selena', 'chas-ege-ulyana', 'chas-ege-ellariya', 'kira-dry-everywhere',
+const KNOWN_FORKS = ['chas-ege-selena', 'chas-ege-ulyana', 'chas-ege-ellariya', 'kira-dry-everywhere', 'chas-ege-vega',
 	'sugarhedgehog', 'kalendar2', 'zer00player'];
 const DOC_BRANCH = 'md-qwen-repo-structure';
 // Бандл без chas-lib весит около 2,3 МБ, полный — больше 6 МБ (md/how_to_review_PR.md)
