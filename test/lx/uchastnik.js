@@ -1,5 +1,6 @@
 'use strict';
 // Тест: слово «участник» в словаре lx (lib/lx.js) — одушевлённое: винительный = родительный.
+// Винительный при 2, 3, 4 («двух участников») — правило chislitlx, его проверяет test/func/chislitlx.js (#3872).
 // Раннер уже загрузил бандл (build/lib/chas-lib.js): chislitlx и sklonlxkand — глобальные.
 
 module.exports = function registerLxUchastnikTests(QUnit) {
@@ -7,7 +8,6 @@ module.exports = function registerLxUchastnikTests(QUnit) {
 
     QUnit.test('Одушевлённое мужское: винительный = родительный', function (assert) {
         assert.equal(chislitlx(1, 'участник', 'v'), '1 участника');
-        assert.equal(chislitlx(2, 'участник', 'v'), '2 участника');
         assert.equal(chislitlx(5, 'участник', 'v'), '5 участников');
         assert.equal(chislitlx(21, 'участник', 'v'), '21 участника');
         assert.equal(chislitlx(101, 'участник', 'v'), '101 участника');
