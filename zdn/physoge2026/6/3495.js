@@ -166,8 +166,10 @@
 				ctx.strokeRect(-blockW / 2, -blockH, blockW, blockH);
 				ctx.restore();
 
-				// Рисуем векторы из центра бруска
+				// Рисуем векторы из центра бруска — все одним цветом, как у ФИПИ:
+				// цвет не должен подсказывать, какая это сила
 				let arrowLen = 65;
+				let vectorColor = 'black';
 
 				function drawVector(fromX, fromY, toX, toY, label, color) {
 					ctx.strokeStyle = color;
@@ -205,22 +207,22 @@
 				// Вектор 0: нормаль (перпендикулярно плоскости наружу)
 				let normalEndX = blockCenterX + arrowLen * outNormX;
 				let normalEndY = blockCenterY + arrowLen * outNormY;
-				drawVector(blockCenterX, blockCenterY, normalEndX, normalEndY, '' + normalLabel, '#0066cc');
+				drawVector(blockCenterX, blockCenterY, normalEndX, normalEndY, '' + normalLabel, vectorColor);
 
 				// Вектор 1: вниз по наклонной (равнодействующая)
 				let downEndX = blockCenterX - arrowLen * inclineNormX;
 				let downEndY = blockCenterY - arrowLen * inclineNormY;
-				drawVector(blockCenterX, blockCenterY, downEndX, downEndY, '' + resultantLabel, '#cc0000');
+				drawVector(blockCenterX, blockCenterY, downEndX, downEndY, '' + resultantLabel, vectorColor);
 
 				// Вектор 2: вертикально вниз (сила тяжести)
 				let gravityEndX = blockCenterX;
 				let gravityEndY = blockCenterY + arrowLen;
-				drawVector(blockCenterX, blockCenterY, gravityEndX, gravityEndY, '' + gravityLabel, '#009900');
+				drawVector(blockCenterX, blockCenterY, gravityEndX, gravityEndY, '' + gravityLabel, vectorColor);
 
 				// Вектор 3: вверх по наклонной (сила трения)
 				let upEndX = blockCenterX + arrowLen * inclineNormX;
 				let upEndY = blockCenterY + arrowLen * inclineNormY;
-				drawVector(blockCenterX, blockCenterY, upEndX, upEndY, '' + frictionLabel, '#ff8800');
+				drawVector(blockCenterX, blockCenterY, upEndX, upEndY, '' + frictionLabel, vectorColor);
 			},
 		});
 	}, 1000);
