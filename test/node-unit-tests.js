@@ -1833,6 +1833,36 @@ module.exports = function registerNodeTests(QUnit) {
     });
 
     // ============================================================
+    //  Словарь: участник  (lib/lx.js)
+    // ============================================================
+    QUnit.module('lx: участник');
+
+    QUnit.test('Одушевлённое мужское: винительный = родительный', function (assert) {
+        assert.equal(chislitlx(1, 'участник', 'v'), '1 участника');
+        assert.equal(chislitlx(2, 'участник', 'v'), '2 участника');
+        assert.equal(chislitlx(5, 'участник', 'v'), '5 участников');
+        assert.equal(chislitlx(21, 'участник', 'v'), '21 участника');
+        assert.equal(chislitlx(101, 'участник', 'v'), '101 участника');
+        assert.equal(chislitlx(1.5, 'участник', 'v'), '1,5 участника');
+    });
+
+    QUnit.test('Именительный падеж', function (assert) {
+        assert.equal(chislitlx(1, 'участник'), '1 участник');
+        assert.equal(chislitlx(2, 'участник'), '2 участника');
+        assert.equal(chislitlx(5, 'участник'), '5 участников');
+        assert.equal(chislitlx(101, 'участник'), '101 участник');
+    });
+
+    QUnit.test('Формы слова и признаки', function (assert) {
+        var u = sklonlxkand('участник');
+        assert.equal(u.ve, 'участника', 'винительный ед. = родительный (одушевлённое)');
+        assert.equal(u.vm, 'участников', 'винительный мн. = родительный');
+        assert.equal(u.rm, 'участников');
+        assert.equal(u.rod, 0, 'мужской род');
+        assert.equal(u.odu, 1, 'одушевлённое');
+    });
+
+    // ============================================================
     //  Словосочетание: машинное масло  (lib/lxsoch.js)
     // ============================================================
     QUnit.module('lxsoch: машинное масло');
