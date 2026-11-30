@@ -28,6 +28,10 @@
  *   --eval <выражение>  вычислить выражение в окружении бандла (как в консоли
  *                       otladka.html) и напечатать результат; можно указать
  *                       несколько; с --filepath не сочетается
+ *   --before-eval <код> выполнить код в окружении бандла до шаблонов (и до --eval),
+ *                       например режим печати: --before-eval 'sluchch.forceIntegers = true'
+ *                       («преимущественно натуральные») или 'sluchch.onlyIntegers = true'
+ *                       («только целые»); можно указать несколько, выполняются по порядку
  *
  * Канвасы: если установлен npm-пакет «canvas» (node-canvas), jsdom получает
  * настоящие 2D-контексты: vopr.dey() рисует, а <canvas> в тексте задания
@@ -51,14 +55,14 @@ const projectRoot = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const opts = {
 	filepaths: [], batchStdin: false, iterations: 1,
-	seed: null, tex: true, json: false, quiet: false, evals: [],
+	seed: null, tex: true, json: false, quiet: false, evals: [], beforeEvals: [],
 };
 // Ошибка в ключах — сразу выход с кодом 1: молча пропущенный ключ
 // (опечатка --iteration, забытое значение у --seed) даёт не те задачи,
 // и заметить это по выводу трудно
 const argError = function (message) {
 	console.error(message);
-	console.error('Ключи: --filepath <путь> --iterations N --seed S --eval <выражение> --batch-stdin --no-tex --json --quiet');
+	console.error('Ключи: --filepath <путь> --iterations N --seed S --eval <выражение> --before-eval <код> --batch-stdin --no-tex --json --quiet');
 	process.exit(1);
 };
 // Значение ключа — следующий аргумент. Значение, начинающееся с «--», —
@@ -93,6 +97,8 @@ for (let i = 0; i < args.length; i++) {
 		opts.quiet = true;
 	} else if (args[i] === '--eval') {
 		opts.evals.push(takeValue(i++));
+	} else if (args[i] === '--before-eval') {
+		opts.beforeEvals.push(takeValue(i++));
 	} else if (args[i].startsWith('--')) {
 		argError('Неизвестный ключ ' + args[i] + '.');
 	} else {
@@ -107,8 +113,8 @@ if (opts.batchStdin) {
 }
 
 if (!opts.filepaths.length && !opts.evals.length) {
-	console.error('Использование: node dev/run-node-template.js --filepath <путь> [--iterations N] [--seed S] [--no-tex] [--json] [--quiet] [--batch-stdin]');
-	console.error('         или: node dev/run-node-template.js --eval <выражение> [--eval …] [--seed S] [--json]');
+	console.error('Использование: node dev/run-node-template.js --filepath <путь> [--iterations N] [--seed S] [--before-eval <код>] [--no-tex] [--json] [--quiet] [--batch-stdin]');
+	console.error('         или: node dev/run-node-template.js --eval <выражение> [--eval …] [--seed S] [--before-eval <код>] [--json]');
 	process.exit(1);
 }
 if (opts.filepaths.length && opts.evals.length) {
@@ -288,6 +294,18 @@ if (opts.seed !== null) {
 		process.exit(1);
 	}
 	window.Math.seedrandom(String(opts.seed));
+}
+
+// --before-eval: настройка окружения до шаблонов и до --eval — например, режим печати
+// (sluchch.forceIntegers, sluchch.onlyIntegers), как флажки на странице sh/pechmat.html.
+// Без временной копии шаблона со строкой режима в начале
+for (const code of opts.beforeEvals) {
+	try {
+		evalInWindow(code, '<before-eval>');
+	} catch (e) {
+		console.error('Ошибка в --before-eval ' + JSON.stringify(code) + ': ' + (e && e.message || e));
+		process.exit(1);
+	}
 }
 
 // ---------------------------------------------------------------------------
