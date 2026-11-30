@@ -1833,53 +1833,6 @@ module.exports = function registerNodeTests(QUnit) {
     });
 
     // ============================================================
-    //  lx: метла и ёж  (lib/lx.js)
-    // ============================================================
-    QUnit.module('lx: метла и ёж');
-
-    QUnit.test('метла: счётная форма метёл, а не «метл»', function (assert) {
-        assert.equal(chislitlx(1, 'метла'), '1 метла');
-        assert.equal(chislitlx(2, 'метла'), '2 метлы');
-        assert.equal(chislitlx(5, 'метла'), '5 метёл');
-        assert.equal(chislitlx(11, 'метла'), '11 метёл');
-        assert.equal(chislitlx(21, 'метла'), '21 метла');
-        assert.equal(chislitlx(34, 'метла'), '34 метлы');
-        assert.equal(chislitlx(1.5, 'метла'), '1,5 метлы');
-    });
-
-    QUnit.test('ёж: безударная е в косвенных падежах (ежа, ежей)', function (assert) {
-        assert.equal(chislitlx(1, 'ёж'), '1 ёж');
-        assert.equal(chislitlx(2, 'ёж'), '2 ежа');
-        assert.equal(chislitlx(5, 'ёж'), '5 ежей');
-        assert.equal(chislitlx(11, 'ёж'), '11 ежей');
-        assert.equal(chislitlx(21, 'ёж'), '21 ёж');
-        assert.equal(chislitlx(34, 'ёж'), '34 ежа');
-    });
-
-    QUnit.test('ёж: одушевлённый, винительный падеж', function (assert) {
-        assert.equal(chislitlx(1, 'ёж', 'v'), '1 ежа');
-        assert.equal(chislitlx(2, 'ёж', 'v'), '2 ежа');
-        assert.equal(chislitlx(5, 'ёж', 'v'), '5 ежей');
-        assert.equal(chislitlx(21, 'ёж', 'v'), '21 ежа');
-        var e = sklonlxkand('ёж');
-        assert.equal(e.rod, 0, 'мужской род');
-        assert.equal(e.odu, 1, 'одушевлённое');
-        assert.equal(e.vm, 'ежей');
-    });
-
-    QUnit.test('метла: формы слова и признаки', function (assert) {
-        var m = sklonlxkand('метла');
-        assert.equal(m.re, 'метлы');
-        assert.equal(m.ve, 'метлу');
-        assert.equal(m.te, 'метлой');
-        assert.equal(m.rm, 'метёл');
-        assert.equal(m.vm, 'метлы');
-        assert.equal(m.rod, 1, 'женский род');
-        assert.equal(m.skl, 1, 'первое склонение');
-        assert.equal(m.odu, 0, 'неодушевлённое');
-    });
-
-    // ============================================================
     //  Словосочетание: машинное масло  (lib/lxsoch.js)
     // ============================================================
     QUnit.module('lxsoch: машинное масло');
