@@ -15,12 +15,12 @@
 
         function answAboutNonMoreP(intervals, answ, threshold) {
             let wasNonMore = intervals.map(interval => isNotMore(interval, threshold));
-            addUniqueAnsw(wasNonMore, answ, `цена акции не поднималась выше ${convert(threshold)} рублей за штуку`);
+            addUniqueAnsw(wasNonMore, answ, `цена акции не поднималась выше ${chislitlx(convert(threshold), 'рубль', 'r')} за штуку`);
         }
 
         function answAboutNonLessP(intervals, answ, threshold) {
             let wasNonLess = intervals.map(interval => isNotLess(interval, threshold));
-            addUniqueAnsw(wasNonLess, answ, `цена акции не опускалась ниже ${convert(threshold)} рублей за штуку`);
+            addUniqueAnsw(wasNonLess, answ, `цена акции не опускалась ниже ${chislitlx(convert(threshold), 'рубль', 'r')} за штуку`);
         }
 
         function answAboutIncreasing(intervals, answ) {
