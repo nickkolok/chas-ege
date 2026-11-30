@@ -77,6 +77,9 @@
  * всё равно сравниваются, а в подробностях — «часть задач не сгенерирована» (до, после
  * или и там и там; «стал падать», если только после).
  *
+ * Шаблон, которого нет с одной стороны (новый в PR при --after-src или --after-dir, удалённый),
+ * не сравнивается: «новый шаблон» (или «новый шаблон падает» — неожиданное) и «шаблона нет после».
+ *
  * Каталог --out можно использовать повторно: исходники шаблонов (src) и раннеры (runner)
  * в нём каждый раз создаются заново, JSON перезаписываются.
  *
@@ -324,10 +327,15 @@ async function main() {
 	say('шаблонов: ' + items.length + ', по ' + o.iterations + ' задач, зерно ' + o.seed + ', потоков ' + o.jobs + ' …');
 	const results = await L.pool(items, o.jobs, async (it, i) => {
 		const name = String(i).padStart(4, '0') + '_' + it.file.replace(/\//g, '_');
-		const b1 = await runTemplate(before, it.before, it.file, o, path.join(out, 'before', name + '.json'));
-		const b2 = o.repeat ? await runTemplate(before, it.before, it.file, o, path.join(out, 'before2', name + '.json')) : b1;
-		const a = await runTemplate(after, it.after, it.file, o, path.join(out, 'after', name + '.json'));
-		return { it, b1, b2, a };
+		// Шаблона может не быть с одной стороны: новый в PR (--after-src, --after-dir) или удалённый.
+		// Такую сторону не запускаем: каталога для неё нет, а «падает» было бы неправдой
+		const absent = { code: null, tasks: null, text: null, error: '' };
+		const hasB = fs.existsSync(path.join(it.before, it.file));
+		const hasA = fs.existsSync(path.join(it.after, it.file));
+		const b1 = hasB ? await runTemplate(before, it.before, it.file, o, path.join(out, 'before', name + '.json')) : absent;
+		const b2 = hasB && o.repeat ? await runTemplate(before, it.before, it.file, o, path.join(out, 'before2', name + '.json')) : b1;
+		const a = hasA ? await runTemplate(after, it.after, it.file, o, path.join(out, 'after', name + '.json')) : absent;
+		return { it, b1, b2, a, hasB, hasA };
 	});
 
 	const expect = o.expect ? new RegExp(o.expect) : null;
@@ -335,9 +343,27 @@ async function main() {
 	const rows = [];
 	const count = {};
 	let bad = 0;
-	for (const { it, b1, b2, a } of results) {
+	for (const { it, b1, b2, a, hasB, hasA } of results) {
 		let kind;
 		let note = '';
+		if (!hasB || !hasA) {
+			// Сравнивать не с чем: только итог единственной стороны. Новый шаблон, который падает
+			// (целиком, частью задач или чертежом), — неожиданное
+			const r = hasA ? a : b1;
+			const ok = r.tasks && r.tasks.length;
+			const drawn = ok ? r.tasks.filter((t) => t.drawError !== undefined) : [];
+			kind = hasA ? 'новый шаблон' : 'шаблона нет после';
+			if (!ok) note = 'падает: ' + r.error;
+			else if (r.code !== 0) note = 'часть задач не сгенерирована: ' + r.error;
+			if (drawn.length) note = (note ? note + '; ' : '') + 'чертёж падает: ' + drawn[0].drawError + ' (' + drawn.length + ' из ' + r.tasks.length + ')';
+			if (hasA && note) {
+				kind = 'новый шаблон падает';
+				bad++;
+			}
+			count[kind] = (count[kind] || 0) + 1;
+			rows.push('| ' + it.label + ' | ' + kind + ' | ' + note.replace(/\|/g, '\\|') + ' |');
+			continue;
+		}
 		// Раннер возвращает 1, если упала хотя бы одна генерация, но остальные задачи
 		// он выдаёт: их сравниваем, а «часть не сгенерирована» — отдельной пометкой
 		const failB = !(b1.tasks && b1.tasks.length);
