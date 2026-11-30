@@ -4,9 +4,9 @@
 		NAinfo.requireApiVersion(0, 2);
 
 		let type = [
-			{name: 'пешеход', place: 'по шоссе', verb: 'прошёл'},
-			{name: 'велосипедист', place: 'по дороге', verb: 'проехал'},
-			{name: 'велосипедистка', place: 'по дороге', verb: 'проехал'},
+			{name: 'пешеход', place: 'по шоссе', verb: 'прошёл', speed: om.adequateSpeed.walkingRoute['пешеход']},
+			{name: 'велосипедист', place: 'по дороге', verb: 'проехал', speed: om.adequateSpeed.vehicle['велосипедист']},
+			{name: 'велосипедистка', place: 'по дороге', verb: 'проехал', speed: om.adequateSpeed.vehicle['велосипедист']},
 			{name: 'Металлический шарик', ball: true},
 		].iz();
 
@@ -31,7 +31,10 @@
 		}
 
 		let subject = sklonlxkand(type.name);
-		let V = sl(1, 6);
+		// Средняя скорость, м/с, с шагом 0,5 — в пределах словаря om.adequateSpeed (там км/ч):
+		// пешеход 2–6 км/ч — это 1 и 1,5 м/с, велосипедист — от 1,5 до 6 м/с
+		let V = sl(1, 6, 0.5);
+		genAssert(V * 3.6 >= type.speed[0] && V * 3.6 <= type.speed[1], 'Неправдоподобная скорость: ' + type.name + ', ' + V + ' м/с');
 		let T = sl(5, 20);
 		let S = V * T * 60;
 
@@ -39,7 +42,7 @@
 			text: subject.ie.toZagl() + ', двигаясь ' + type.place + ', ' + selectVerbGender(type.verb, subject) + ' ' + S + ' м за ' + T + ' мин. Чему равна средняя скорость ' + subject.re + '? Ответ дайте в м/с.',
 			answers: V,
 			analys: 'Средняя скорость $v = \\frac{S}{t}$. Переведём время в секунды: $t = ' + T + '$ мин $= ' + (T * 60) + '$ с. ' +
-				'Тогда $v = \\frac{' + S + '}{' + (T * 60) + '} = ' + V + '$ м/с.',
+				'Тогда $v = \\frac{' + S + '}{' + (T * 60) + '} = ' + V.ts(true) + '$ м/с.',
 		});
 	}, 1000);
 })();
