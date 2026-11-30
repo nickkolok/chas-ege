@@ -92,7 +92,7 @@
 				'$$' + e5.toTex() + '=0' + '$$' +
 				'$$' + e4.toTex() + '=0' + '$$' +
 				'$$' + e2.toTex() + '=0' + '$$' +
-				'$$\\quad \\' + sc[l1] + ' x +' + chislo[l] + '=0 \\quad \\' + sc[l1] + ' x +' + abroad + '=0 $$' +
+				'$$\\quad \\' + sc[l1] + ' x +' + chislo[l].ts(1) + '=0 \\quad \\' + sc[l1] + ' x +' + abroad + '=0 $$' +
 				'$$x= \\pm' + otvet[l] + '+2 \\pi k,\\quad k \\in \\mathbb {Z}' + '$$',
 			answers: sc[l1] + ' + ' + chislo[l] + '=0 ' + sc[l1] + ' + ' + abroad + '=0',
 		});
