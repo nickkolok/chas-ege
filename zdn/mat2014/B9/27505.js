@@ -1,3 +1,7 @@
+// Дробные данные здесь нужны по смыслу задачи (md/random.md, «Режимы печати»)
+if (sluchch.onlyIntegers)
+	throw new Error('Шаблон не работает в режиме печати «только целые»: точка касания должна быть не в узле сетки, а при целых данных она всегда в узле');
+
 retryWhileUndefined(function() {
 	NAinfo.requireApiVersion(0, 2);
 
