@@ -66,6 +66,19 @@ const os = require('os');
 const path = require('path');
 const L = require('./review-lib.js');
 
+/**
+ * git merge-tree, но сбой (нет коммита, несвязанные истории у silentpr) не роняет весь отчёт:
+ * в ячейку — текст ошибки, а дальше PR идёт как с конфликтом (голова PR, без сборки)
+ */
+function tryMerge(root, a, b) {
+	try {
+		return L.mergeCommit(root, a, b);
+	} catch (e) {
+		const failed = String(e.message || e).split('\n')[0].slice(0, 200);
+		return { conflict: [failed], failed };
+	}
+}
+
 const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--forks a,b] [--worktrees DIR | --no-worktrees] [--dist] [--prune]';
 
 function parseArgs(argv) {
@@ -176,8 +189,8 @@ async function main() {
 				// в PR через cherry-pick (тот же патч), принят
 				const pending = Number(L.git(['rev-list', '--count', '--cherry-pick', '--right-only', p.head + '...' + local], root));
 				// Непринятые коммиты могли устареть: сольётся ли silentpr с нынешней головой PR
-				const clean = pending ? !L.mergeCommit(root, p.head, local).conflict : true;
-				p.silentpr.push({ fork: f, branch: name, pending, clean });
+				const m = pending ? tryMerge(root, p.head, local) : null;
+				p.silentpr.push({ fork: f, branch: name, pending, clean: !m || !m.conflict, failed: m && m.failed });
 			}
 		}
 	}
@@ -186,7 +199,7 @@ async function main() {
 	// общий коммит, уже влитый в базу другим PR, сюда не попадает. При конфликте — база...PR.
 	for (const n of o.prs) {
 		const p = pr[n];
-		if (live.includes(n)) p.merge = L.mergeCommit(root, p.head, U + '/' + p.base);
+		if (live.includes(n)) p.merge = tryMerge(root, p.head, U + '/' + p.base);
 		const range = p.merge && !p.merge.conflict ? [U + '/' + p.base, p.merge.commit] : [U + '/' + p.base + '...' + p.head];
 		const files = L.git(['diff', '--name-only'].concat(range), root).split('\n').filter(Boolean);
 		p.files = files;
@@ -210,7 +223,7 @@ async function main() {
 			// голова может конфликтовать с другим PR в том, что база уже свела
 			// (так было у #3717 и #3806 в lib/rectilinearSolid.js после мержа #3798)
 			const side = (n) => (pr[n].merge.conflict ? pr[n].head : pr[n].merge.commit);
-			const m = L.mergeCommit(root, side(a), side(b));
+			const m = tryMerge(root, side(a), side(b));
 			if (m.conflict) pairConflicts.push([a, b, m.conflict]);
 		}
 	}
@@ -361,7 +374,7 @@ async function main() {
 		} else if (b) tests = '❌ итог тестов не найден';
 		const sp = !o.silentpr ? 'не искали' : p.silentprNote ? p.silentprNote : !p.silentpr.length ? '—'
 			: p.silentpr.map((s) => s.fork + ': ' + (s.pending ? 'не принято ' + s.pending +
-				(s.clean ? '' : ', ❌ конфликт с головой PR') : 'принят')).join('; ');
+				(s.failed ? ', ❌ ' + s.failed : s.clean ? '' : ', ❌ конфликт с головой PR') : 'принят')).join('; ');
 		w('| #' + n + ' | ' + stateName[p.state] + ' | ' + (p.author || '?') + ':' + (p.branch || '?') + ' | ' + p.base +
 			' | ' + p.dirs + ' | ' + p.behind + ' | ' + (p.merge.conflict ? '❌ ' + p.merge.conflict.join(', ') : 'без конфликтов') +
 			' | ' + tests + ' | ' + sp + ' |');
