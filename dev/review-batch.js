@@ -10,11 +10,14 @@
  *        git remote add upstream https://github.com/nickkolok/chas-ege
  *   2. Отчёт по пачке (Markdown; первый запуск собирает каждый PR — это минуты):
  *        node dev/review-batch.js 3711 3717 3803 3804 > /tmp/batch.md
- *   3. Код и шаблоны PR — в ../wt-3711 и т. д.: там PR, слитый с базой, а build и dist —
- *      копии его сборки:  cd ../wt-3711 && node build/dev/run-node-template.js --filepath zdn/… --json
- *      (графики jqplot — sh/headless-debug.mjs --screenshots: ему нужен dist/sh/otladka.html)
+ *   3. Код и шаблоны PR — в ../wt-3711 и т. д.: там PR, слитый с базой, а build — копия
+ *      его сборки:  cd ../wt-3711 && node build/dev/run-node-template.js --filepath zdn/… --json
+ *      (графики jqplot — sh/headless-debug.mjs --screenshots: ему нужен dist/sh/otladka.html,
+ *      его в ../wt-N кладёт ключ --dist; около 200 МБ на PR)
  *   4. После мержа чего-нибудь в devel — та же команда ещё раз: раздел «С прошлого
  *      запуска» скажет, что влито и задет ли бандл; неизменённое берётся из кеша (секунды).
+ *   5. Кеш сам не чистится (каждый мерж в devel — новые сборки, по 25 МБ, с --dist — по 225 МБ):
+ *      в конце отчёта — его размер; --prune удаляет сборки, не нужные этому запуску.
  *   gh нужен только для состояния PR (открыт или закрыт); без него — по git.
  *
  * Что делает:
@@ -25,8 +28,8 @@
  *  - что меняет каждый PR (по папкам), общие файлы, конфликты с базой и попарно (PR, слитых с базой);
  *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
  *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов;
- *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build и dist — копии сборки
- *    (grunt в копии не трогает кеш; dist нужен sh/headless-debug.mjs).
+ *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки
+ *    (grunt в копии не трогает кеш), с --dist — и dist (нужен sh/headless-debug.mjs).
  *
  * Сборки кешируются по дереву git (по умолчанию в $TMPDIR/chas-review): повторный
  * запуск без изменений ничего не пересобирает. Повторный запуск печатает, что
@@ -45,6 +48,17 @@
  *   --forks a,b       дополнительные форки для поиска silentpr
  *   --worktrees DIR   где заводить рабочие копии wt-<N> (по умолчанию — рядом с репозиторием)
  *   --no-worktrees    не заводить рабочие копии
+ *   --dist            хранить dist/ сборок в кеше и копировать его в ../wt-<N>
+ *                     (по умолчанию нет: около 200 МБ на сборку, а нужен он только графикам)
+ *   --prune           после отчёта удалить из кеша сборки, не нужные этому запуску и не нужные
+ *                     никому --prune-hours часов (сборки прошлых devel и старых пачек; сборки
+ *                     параллельной пачки или идущего consumers-diff.js — нет: им пользовались сейчас)
+ *   --prune-hours H   сколько часов сборка без обращений ещё не считается ненужной (по умолчанию 24;
+ *                     0 — удалить всё, что не нужно этому запуску)
+ *
+ * Колонка silentpr: «форк: принят» или «не принято N»; «—» — silentpr ни в одном форке нет;
+ * «ветка PR не найдена» — искать было не по чему (автор или ветка PR неизвестны);
+ * «не искали» — с --no-silentpr.
  */
 
 const fs = require('fs');
@@ -52,11 +66,24 @@ const os = require('os');
 const path = require('path');
 const L = require('./review-lib.js');
 
-const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--forks a,b] [--worktrees DIR | --no-worktrees]';
+/**
+ * git merge-tree, но сбой (нет коммита, несвязанные истории у silentpr) не роняет весь отчёт:
+ * в ячейку — текст ошибки, а дальше PR идёт как с конфликтом (голова PR, без сборки)
+ */
+function tryMerge(root, a, b) {
+	try {
+		return L.mergeCommit(root, a, b);
+	} catch (e) {
+		const failed = String(e.message || e).split('\n')[0].slice(0, 200);
+		return { conflict: [failed], failed };
+	}
+}
+
+const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--forks a,b] [--worktrees DIR | --no-worktrees] [--dist] [--prune]';
 
 function parseArgs(argv) {
 	const o = { prs: [], jobs: Math.max(1, Math.floor(os.cpus().length / 2)), cache: null, build: true,
-		silentpr: true, forks: [], worktrees: undefined };
+		silentpr: true, forks: [], worktrees: undefined, dist: false, prune: false, pruneHours: 24 };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		const value = () => {
@@ -71,6 +98,12 @@ function parseArgs(argv) {
 		else if (a === '--forks') o.forks = value().split(',').filter(Boolean);
 		else if (a === '--worktrees') o.worktrees = value();
 		else if (a === '--no-worktrees') o.worktrees = null;
+		else if (a === '--dist') o.dist = true;
+		else if (a === '--prune') o.prune = true;
+		else if (a === '--prune-hours') {
+			o.pruneHours = Number(value());
+			if (!(o.pruneHours >= 0)) throw new Error('--prune-hours — число часов, не меньше 0.');
+		}
 		else if (a === '-h' || a === '--help') {
 			console.log(USAGE);
 			process.exit(0);
@@ -143,7 +176,10 @@ async function main() {
 				}
 			}
 			p.silentpr = [];
-			if (!p.author || !p.branch) continue;
+			if (!p.author || !p.branch) {
+				p.silentprNote = 'ветка PR не найдена';
+				continue;
+			}
 			const name = 'silentpr/' + p.author.toLowerCase() + '/' + p.branch;
 			for (const [f, map] of branches) {
 				if (!map.has(name)) continue;
@@ -153,8 +189,8 @@ async function main() {
 				// в PR через cherry-pick (тот же патч), принят
 				const pending = Number(L.git(['rev-list', '--count', '--cherry-pick', '--right-only', p.head + '...' + local], root));
 				// Непринятые коммиты могли устареть: сольётся ли silentpr с нынешней головой PR
-				const clean = pending ? !L.mergeCommit(root, p.head, local).conflict : true;
-				p.silentpr.push({ fork: f, branch: name, pending, clean });
+				const m = pending ? tryMerge(root, p.head, local) : null;
+				p.silentpr.push({ fork: f, branch: name, pending, clean: !m || !m.conflict, failed: m && m.failed });
 			}
 		}
 	}
@@ -163,7 +199,7 @@ async function main() {
 	// общий коммит, уже влитый в базу другим PR, сюда не попадает. При конфликте — база...PR.
 	for (const n of o.prs) {
 		const p = pr[n];
-		if (live.includes(n)) p.merge = L.mergeCommit(root, p.head, U + '/' + p.base);
+		if (live.includes(n)) p.merge = tryMerge(root, p.head, U + '/' + p.base);
 		const range = p.merge && !p.merge.conflict ? [U + '/' + p.base, p.merge.commit] : [U + '/' + p.base + '...' + p.head];
 		const files = L.git(['diff', '--name-only'].concat(range), root).split('\n').filter(Boolean);
 		p.files = files;
@@ -187,7 +223,7 @@ async function main() {
 			// голова может конфликтовать с другим PR в том, что база уже свела
 			// (так было у #3717 и #3806 в lib/rectilinearSolid.js после мержа #3798)
 			const side = (n) => (pr[n].merge.conflict ? pr[n].head : pr[n].merge.commit);
-			const m = L.mergeCommit(root, side(a), side(b));
+			const m = tryMerge(root, side(a), side(b));
 			if (m.conflict) pairConflicts.push([a, b, m.conflict]);
 		}
 	}
@@ -203,7 +239,7 @@ async function main() {
 		say('сборки: ' + jobs.length + ' (параллельно ' + o.jobs + ') …');
 		await L.pool(jobs, o.jobs, async (j) => {
 			const t0 = Date.now();
-			builds[j.key] = Object.assign({ unmerged: !!j.unmerged }, await L.buildCommit(root, j.commit, { cache }));
+			builds[j.key] = Object.assign({ unmerged: !!j.unmerged }, await L.buildCommit(root, j.commit, { cache, dist: o.dist }));
 			const b = builds[j.key];
 			say('  ' + (j.key === 'devel' ? 'devel' : '#' + j.key) + ': ' + (b.error ? b.error : b.cached ? 'из кеша' : 'собрано за ' + Math.round((Date.now() - t0) / 1000) + ' с'));
 		});
@@ -255,12 +291,16 @@ async function main() {
 			} else if (!builtTree) {
 				say('  ' + buildDir + ' — своя сборка без review-meta.json, не трогаю');
 			}
-			// dist — тоже копия (страница отладки для sh/headless-debug.mjs, около 200 МБ, пара секунд):
-			// вместе с build, когда тот скопирован заново, или если dist нет, а build — из кеша того же дерева
+			// dist — тоже копия (страница отладки для sh/headless-debug.mjs, около 200 МБ, пара секунд), но
+			// только с --dist: вместе с build, когда тот скопирован заново, или если dist нет, а build —
+			// из кеша того же дерева. Без --dist копия dist прошлого запуска для другого дерева удаляется:
+			// она не соответствовала бы новой сборке
 			const distDir = path.join(wt, 'dist');
-			if (b.distDir && fs.existsSync(b.distDir) && (copied || (builtTree === b.tree && !fs.existsSync(distDir)))) {
+			if (o.dist && b.distDir && (copied || (builtTree === b.tree && !fs.existsSync(distDir)))) {
 				fs.rmSync(distDir, { recursive: true, force: true });
 				fs.cpSync(b.distDir, distDir, { recursive: true });
+			} else if (!o.dist && copied) {
+				fs.rmSync(distDir, { recursive: true, force: true });
 			}
 			worktrees[n] = wt;
 		}
@@ -332,8 +372,9 @@ async function main() {
 				if (added.length) tests += '; подключены: ' + added.map((f) => '`' + f + '`').join(', ');
 			}
 		} else if (b) tests = '❌ итог тестов не найден';
-		const sp = (p.silentpr || []).map((s) => s.fork + ': ' + (s.pending ? 'не принято ' + s.pending +
-			(s.clean ? '' : ', ❌ конфликт с головой PR') : 'принят')).join('; ');
+		const sp = !o.silentpr ? 'не искали' : p.silentprNote ? p.silentprNote : !p.silentpr.length ? '—'
+			: p.silentpr.map((s) => s.fork + ': ' + (s.pending ? 'не принято ' + s.pending +
+				(s.failed ? ', ❌ ' + s.failed : s.clean ? '' : ', ❌ конфликт с головой PR') : 'принят')).join('; ');
 		w('| #' + n + ' | ' + stateName[p.state] + ' | ' + (p.author || '?') + ':' + (p.branch || '?') + ' | ' + p.base +
 			' | ' + p.dirs + ' | ' + p.behind + ' | ' + (p.merge.conflict ? '❌ ' + p.merge.conflict.join(', ') : 'без конфликтов') +
 			' | ' + tests + ' | ' + sp + ' |');
@@ -356,6 +397,19 @@ async function main() {
 			const b = builds[key];
 			w('- ' + (key === 'devel' ? 'devel' : '#' + key) + ': `' + (b.dir || b.error) + '`' +
 				(worktrees[key] ? ', рабочая копия `' + worktrees[key] + '`' : ''));
+		}
+		// Кеш сам не чистится: размер и то, что можно удалить, — в отчёт; --prune удаляет
+		const keep = new Set(Object.values(builds).filter((b) => b.dir).map((b) => b.tree));
+		const u = L.cacheUsage(cache, keep, o.pruneHours);
+		const mb = (kb) => Math.round(kb / 1024) + ' МБ';
+		const unused = u.trees.filter((t) => !t.used);
+		w();
+		w('Кеш `' + cache + '`: сборок ' + u.trees.length + ', ' + mb(u.kb) + '; не нужны этому запуску — ' +
+			unused.length + ', из них без обращений ' + o.pruneHours + ' ч — ' + u.stale.length + ', ' + mb(u.staleKb) +
+			(o.prune ? '' : u.staleKb ? ' (удалит `--prune`)' : ''));
+		if (o.prune) {
+			const r = L.pruneCache(cache, keep, o.pruneHours);
+			w('`--prune`: удалено сборок ' + r.count + ', ' + mb(r.kb) + '.');
 		}
 	}
 	console.log(out.join('\n'));
