@@ -59,11 +59,7 @@
             let [x, y] = coordinatesMiddleOfSegment(points[0].x, points[0].y, points[2].x, points[2].y);
             let center = {x, y};
             let label = labelPositionAwayFromSegments(center, segmentsFromConnectionMatrix(points, par.connectionMatrix), 18);
-            ctx.scale(1, -1);
-            ctx.font = '20px liberation_sans';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(letters[4], label.x, -label.y);
+            ctx.signVertices([label], [letters[4]], {offsetBelow: 0, textAlign: 'center', textBaseline: 'middle'});
         };
 
         NAtask.setTask({
