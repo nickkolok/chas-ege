@@ -73,21 +73,20 @@
 			let v4 = calculateEndpointLineAtAngle(Ax, Ay, angle, len);
 			ctx.drawArrow(Ax, Ay, v4.x, v4.y);
 
-			ctx.scale(1, -1);
 			ctx.font = "bold 18px liberation_sans";
 			ctx.fillStyle = "black";
 			ctx.textAlign = 'center';
 			ctx.textBaseline = 'middle';
 
 			// Номер — за остриём, на продолжении стрелки: не ложится ни на другие стрелки, ни на траекторию
-			let labelBeyond = function (text, x2, y2) {
-				let d = [x2 - Ax, y2 - Ay].veclength();
-				ctx.fillText(text, x2 + 12 * (x2 - Ax) / d, -(y2 + 12 * (y2 - Ay) / d));
-			};
-			labelBeyond(nDown, Ax, Ay - len);
-			labelBeyond(nUp, Ax, Ay + len);
-			labelBeyond(nHorizontal, Ax + len, Ay);
-			labelBeyond(nTangent, v4.x, v4.y);
+			// signVertices — до ctx.scale(1, -1): метод сам временно отражает ось Y и восстанавливает контекст
+			ctx.signVertices(
+				[{x: Ax, y: Ay - len}, {x: Ax, y: Ay + len}, {x: Ax + len, y: Ay}, v4],
+				[nDown, nUp, nHorizontal, nTangent],
+				{awayFrom: {x: Ax, y: Ay}, distance: 12, font: ctx.font}
+			);
+
+			ctx.scale(1, -1);
 
 			// «A» — позади точки (со стороны, откуда летит мяч), где нет стрелок, и по другую сторону
 			// от траектории: на подъёме она позади уходит вниз, на спуске — вверх
