@@ -149,7 +149,8 @@ node dev/review-batch.js --no-build --no-worktrees $PRS > /tmp/batch.md
 
 Смёржен ли сам PR: `git merge-base --is-ancestor upstream/pr/3720 upstream/devel && echo смёржен`
 (PR вливаются merge-коммитом, поэтому голова смёрженного PR — предок `devel`).
-Закрыт ли PR без мержа, по git не узнать: это видно только на странице PR.
+Закрыт ли PR без мержа, по git не узнать: состояние даёт поиск GitHub
+([ревью пачки](review_batch.md), «Отсев»).
 
 **Удаление.** `silentpr` удаляют, когда он принят целиком или PR смёржен:
 
