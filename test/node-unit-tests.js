@@ -1860,6 +1860,60 @@ module.exports = function registerNodeTests(QUnit) {
         assert.equal(m.pm, 'машинных маслах');
     });
 
+    QUnit.module('lxsoch: правильный тетраэдр');
+
+    QUnit.test('Родительный падеж: правильного тетраэдра', function (assert) {
+        var t = sklonlxkand('правильный тетраэдр');
+        assert.equal(t.ie, 'правильный тетраэдр');
+        assert.equal(t.re, 'правильного тетраэдра', 'склоняются и прилагательное, и существительное');
+        assert.equal(t.de, 'правильному тетраэдру');
+        assert.equal(t.ve, 'правильный тетраэдр', 'неодушевлённое: винительный = именительный');
+        assert.equal(t.te, 'правильным тетраэдром');
+        assert.equal(t.pe, 'правильном тетраэдре');
+        assert.equal(t.rod, 0, 'мужской род');
+        assert.equal(t.odu, 0, 'неодушевлённое');
+    });
+
+    QUnit.test('Счётные формы и множественное число', function (assert) {
+        assert.equal(chislitlx(1, 'правильный тетраэдр'), '1 правильный тетраэдр');
+        assert.equal(chislitlx(2, 'правильный тетраэдр'), '2 правильных тетраэдра');
+        assert.equal(chislitlx(5, 'правильный тетраэдр'), '5 правильных тетраэдров');
+        assert.equal(chislitlx(11, 'правильный тетраэдр'), '11 правильных тетраэдров');
+        assert.equal(chislitlx(21, 'правильный тетраэдр'), '21 правильный тетраэдр');
+        var t = sklonlxkand('правильный тетраэдр');
+        assert.equal(t.im, 'правильные тетраэдры');
+        assert.equal(t.rm, 'правильных тетраэдров');
+        assert.equal(t.tm, 'правильными тетраэдрами');
+        assert.equal(t.pm, 'правильных тетраэдрах');
+    });
+
+    QUnit.module('lxsoch: полная площадь');
+
+    QUnit.test('Винительный падеж: полную площадь', function (assert) {
+        var p = sklonlxkand('полная площадь');
+        assert.equal(p.ie, 'полная площадь');
+        assert.equal(p.re, 'полной площади');
+        assert.equal(p.ve, 'полную площадь', 'склоняются и прилагательное, и существительное');
+        assert.equal(p.te, 'полной площадью');
+        assert.equal(p.pe, 'полной площади');
+        assert.equal(p.rod, 1, 'женский род');
+        assert.equal(p.odu, 0, 'неодушевлённое');
+    });
+
+    QUnit.test('Счётные формы', function (assert) {
+        assert.equal(chislitlx(1, 'полная площадь'), '1 полная площадь');
+        assert.equal(chislitlx(2, 'полная площадь'), '2 полные площади');
+        assert.equal(chislitlx(5, 'полная площадь'), '5 полных площадей');
+        assert.equal(chislitlx(11, 'полная площадь'), '11 полных площадей');
+    });
+
+    QUnit.test('Уточнённая фраза: полную площадь поверхности', function (assert) {
+        lx_declareClarifiedPhrase('полная площадь', 'поверхности');
+        var p = sklonlxkand('полная площадь поверхности');
+        assert.equal(p.ve, 'полную площадь поверхности');
+        assert.equal(p.re, 'полной площади поверхности');
+    });
+
     // ============================================================
     //  Проекция параллелепипеда  (lib/canvas.js)
     // ============================================================
