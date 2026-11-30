@@ -92,7 +92,7 @@
 				let baseLeftX = 40;
 				let baseLeftY = h - 40;
 				let baseRightX = baseLeftX + Math.min(w - 80, (baseLeftY - 60) / Math.tan(angleRad));
-				let baseRightY = h - 40;
+				let baseRightY = baseLeftY;
 				let topX = baseRightX;
 				let topY = baseLeftY - (baseRightX - baseLeftX) * Math.tan(angleRad);
 
