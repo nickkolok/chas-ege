@@ -1,8 +1,8 @@
 (function() {
 	'use strict';
 
-	// Скорости, м/с — в пределах словаря om.adequateSpeed (там км/ч): автобус 20–100 км/ч — от 6 до 27 м/с;
-	// пассажир идёт по салону шагом, как пешеход (2–6 км/ч) — 1 или 1,5 м/с
+	// Скорости берём из словаря om.adequateSpeed (он в км/ч) и переводим в м/с;
+	// пассажир идёт по салону шагом, поэтому диапазон у него как у пешехода
 	let busRange = om.adequateSpeed.vehicle['автобус'];
 	let walkRange = om.adequateSpeed.walkingRoute['пешеход'];
 	let v_bus = sl(Math.ceil(busRange[0] / 3.6), Math.floor(busRange[1] / 3.6));
