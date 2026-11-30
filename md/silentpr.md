@@ -83,6 +83,20 @@ git push me sp-3720:refs/heads/silentpr/chas-ege-ulyana/lib-selectverbgender-irr
   без push. `git merge-tree --write-tree sp-3720 upstream/devel` печатает только хеш дерева
   и выходит с кодом 0, если конфликта нет; тесты и прогоны шаблонов — на локальном слиянии
   (см. [ревью пуллреквеста](how_to_review_PR.md), «Несколько PR сразу»).
+- Готовое локальное слияние — копия `../wt-N` из `dev/review-batch.js` ([ревью пачки](review_batch.md)):
+  там PR уже слит с базой, а `build` — своя копия сборки. Коммиты `silentpr` вливаются в неё
+  обычным `git merge`, сборка и тесты — там же, потребители — `consumers-diff.js` с этой сборкой
+  и шаблонами из этой копии:
+
+  ```bash
+  (cd ../wt-3847 && git merge --no-edit sp-3847 && ./node_modules/.bin/grunt && npm test 2>&1 | grep -E 'Не удалось|Всего тестов')
+  node dev/consumers-diff.js --before devel --after ../wt-3847/build --after-dir ../wt-3847 zdn/matege2024b/8/514110.js
+  # … текст: «людей → человек» ×55, «сдали → сдал» ×4
+  ```
+
+  Около 45 с на сборку и тесты (30.11.2026). Новые файлы приходят с коммитом, а `git diff | git apply`
+  в копию их теряет, если не сделать `git add -N`. Повторный `review-batch.js` вернёт копию
+  к слиянию PR с базой.
 - Одна и та же правка, нужная нескольким PR (общий коммит, скопированный в серию PR),
   переносится в каждый `silentpr` одним и тем же коммитом через `git cherry-pick`;
   меняется только `Pull-Request-URL`. Дифф одинаковый, поэтому после мержа одного PR
