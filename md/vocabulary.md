@@ -176,3 +176,71 @@ text += 'Из пункта $A$ ' + selectVerbGender('выехал', rod) + ' п�
 
 Глагол не нужно выбирать через `['выехал', 'выехала', 'выехало'][rod]`: это и есть то,
 что делает `selectVerbGender`. Живые примеры — `zdn/matege2024p/10/99602.js`, `99591.js`.
+
+
+## Кто читает словари: потребители правки `lx.js`, `lxskl.js`, `lxglagol.js`, `osnmas.js`
+
+Словарь — не функция: при его правке «прогнать потребителей» значит найти шаблоны,
+до которых изменённые слова доходят через функции `lib/` или напрямую
+(как прогонять — [ревью PR](how_to_review_PR.md), «Прогнать потребителей»).
+
+| Словарь | Кто его читает в `lib/`, `src/` | Что искать в шаблонах |
+|---|---|---|
+| `lx` — один объект из `lib/lx.js`, `lxnar.js`, `lxsoch.js`, `lxchisl.js` (ключи не повторяются) | `sklonlxkand` (`lib/sklon.js`), а через неё: `new Word('строка')`, `chislitlx` и `Number.prototype.chislitlx`, `.toChMin`, `.randToChMin`, `.rub`, `multiplierPhrase`, `declensionOfAdjectives`, `selectVerbGender` и `selectParticipleGender` (род — `sklonlxkand(…).rod`), `lx_declareClarifiedPhrase`; напрямую `lx[…]` — `mt_imen4ug` (`array_mt.js`), `fn_na`, `fn_formul` (`dvig_fn.js`), `voprVel` (`dvig_rz.js`), `perevodVelichin` (`func.js`); в `src/chas2/task.js` — `sklonlxkand`, `chislitlx` | изменённое слово в кавычках; массивы `om.*`, где оно есть (ниже) |
+| `lxskl` — окончания (`lib/lxskl.js`) | `sklonlxkand` и `autosklon` — для слов, которых нет в `lx` | правка окончания меняет **все** несловарные слова с ним: все вызовы функций из строки выше |
+| `lxglagol` — глаголы (`lib/lxglagol.js`) | `selectVerbGender` | `selectVerbGender\(` |
+| `om.*` (`lib/osnmas.js`) | `ordinalNumber` ← `om.porchisl`, `multiplierPhrase` ← `om.multiplierWords`, `getAdequateVehicles` ← `om.adequateSpeed`, `genPifag` ← `om.pifagtr`, `dvig_fn.js` и `dvig_rz.js` ← `om.otvnaydite`, `om.utochn` | `om\.<массив>\b` и вызовы этих функций |
+
+Список в таблице — на ноябрь 2026; заново он собирается так:
+
+```bash
+git grep -n -E 'sklonlxkand\(|lx\[' -- lib src ':!lib/lx*.js'     # кто читает lx
+git grep -n -E 'om\.porchisl\b' -- lib src ':!lib/osnmas.js'      # кто читает массив om
+```
+
+Поля слова шаблоны читают и сами: не только падежи (`.ve`, `.rm`), но и `.rod`, `.odu`, `.sbs`.
+Например, `zdn/matege2024b/15/12696305.js` пишет `'заказал' + ['', 'а'][name.rod]`, и когда
+у «Никиты» появилась словарная статья с мужским родом (#3845), «Никита заказала» стало «заказал».
+
+**Шаблоны с изменёнными словами `lx`.** Изменённые ключи — сравнением словаря до и после,
+шаблоны — по слову в кавычках (`'Иван'`, а не «Иванов» и не автор «Суматохина Александра»)
+и по массивам `om.*`, где оно есть (`lib/osnmas.js` загружается в изолированный контекст,
+как в `test/osnmas/porchisl.js`):
+
+```bash
+N=3845; OLD=upstream/devel; NEW=upstream/pr/$N   # у смёрженного PR: OLD=<мерж>^1, NEW=<мерж>
+git show $OLD:lib/lx.js > /tmp/lx-old.js; git show $NEW:lib/lx.js > /tmp/lx-new.js
+node -e '
+const vm = require("vm"), fs = require("fs");
+const load = (f) => { const c = {}; vm.runInNewContext(fs.readFileSync(f, "utf8") + ";this.lx = lx;", c); return c.lx; };
+const a = load(process.argv[1]), b = load(process.argv[2]);
+for (const k of new Set([...Object.keys(a), ...Object.keys(b)]))
+	if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) console.log(k);
+' /tmp/lx-old.js /tmp/lx-new.js > /tmp/lx-keys.txt
+sed "s/.*/'&'/" /tmp/lx-keys.txt > /tmp/lx-quoted.txt
+# массивы om.* с этими словами — по значениям, а не по тексту: так находятся и геттеры,
+# и массивы в несколько строк; геттер выбирает вариант имени при обращении, поэтому — 50 обращений
+git show $OLD:lib/osnmas.js > /tmp/osnmas.js
+node -e '
+const vm = require("vm"), fs = require("fs");
+const words = fs.readFileSync("/tmp/lx-keys.txt", "utf8").split("\n").filter(Boolean).map((w) => JSON.stringify(w));
+const c = { window: {} }; vm.createContext(c);
+vm.runInContext("Array.prototype.iz = function () { return this[Math.floor(Math.random() * this.length)]; };", c);
+vm.runInContext(fs.readFileSync("/tmp/osnmas.js", "utf8"), c);
+for (const k of Object.keys(c.om)) {
+	let text = "";
+	for (let i = 0; i < 50; i++) text += JSON.stringify(c.om[k]);
+	if (words.some((w) => text.includes(w))) console.log("om." + k);
+}' > /tmp/lx-om.txt
+{
+	git grep -l -F -f /tmp/lx-quoted.txt $OLD -- zdn
+	sed "s/'/\"/g" /tmp/lx-quoted.txt | git grep -l -F -f - $OLD -- zdn
+	sed 's/\./\\./; s/$/\\b/' /tmp/lx-om.txt | git grep -l -E -f - $OLD -- zdn
+} | sed "s|^$OLD:||" | grep '\.js$' | grep -v -e '/main\.js$' -e '/fipi\.js$' | sort -u > /tmp/lx-templates.txt
+wc -l /tmp/lx-keys.txt /tmp/lx-templates.txt; cat /tmp/lx-om.txt
+# у #3845: 45 ключей, 29 шаблонов, массивы om.childMaleNames и om.maleNames
+```
+
+- Шаблоны открытых PR сюда не попадают: их ищут тем же `git grep` по головам PR
+  (`dev/consumers-diff.js --from-prs` делает это сам, если задать `--grep`).
+- Правка `lxskl.js` (окончания) — не по словам: потребители все, кто склоняет несловарные слова.
