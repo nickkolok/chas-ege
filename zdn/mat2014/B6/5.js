@@ -31,7 +31,7 @@
 				[om.porchisl[1].t[0], 'последним', otherPositionM][mode] + ', окажется из ' + countries[selected] + '.';
 		} else {
 			let descriptions = counts.slice(0, allKnown ? groups : groups - 1).map((n, i) => n + ' из ' + countries[i]);
-			text = 'В чемпионате по ' + (sport === 0 ? 'гимнастике' : om.sport.pe.iz()) + ' участвуют ' +
+			text = 'В чемпионате по ' + (sport === 0 ? 'гимнастике' : om.sport.de.iz()) + ' участвуют ' +
 				(allKnown ? 'спортсменки: ' : chislitlx(total, 'спортсменка') + ': ') + descriptions.join(', ') +
 				(allKnown ? '' : ', остальные — из ' + countries[groups - 1]) + '. Порядок, в котором выступают ' +
 				(sport === 0 ? 'гимнастки' : 'спортсменки') + ', определяется жребием. Найдите вероятность того, что спортсменка, выступающая ' +
