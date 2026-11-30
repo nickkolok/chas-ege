@@ -177,26 +177,9 @@
 					ctx.strokeStyle = color;
 					ctx.fillStyle = color;
 					ctx.lineWidth = 2.5;
-					ctx.beginPath();
-					ctx.moveTo(fromX, fromY);
-					ctx.lineTo(toX, toY);
-					ctx.stroke();
+					ctx.drawArrow(fromX, fromY, toX, toY);
 
 					let angle = Math.atan2(toY - fromY, toX - fromX);
-					let headLen = 10;
-					ctx.beginPath();
-					ctx.moveTo(toX, toY);
-					ctx.lineTo(
-						toX - headLen * Math.cos(angle - Math.PI / 6),
-						toY - headLen * Math.sin(angle - Math.PI / 6)
-					);
-					ctx.lineTo(
-						toX - headLen * Math.cos(angle + Math.PI / 6),
-						toY - headLen * Math.sin(angle + Math.PI / 6)
-					);
-					ctx.closePath();
-					ctx.fill();
-
 					let labelDist = arrowLen + 15;
 					let labelX = fromX + labelDist * Math.cos(angle);
 					let labelY = fromY + labelDist * Math.sin(angle);
