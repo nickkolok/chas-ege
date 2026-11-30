@@ -52,6 +52,27 @@ module.exports = function registerSelectParticipleGenderTests(QUnit) {
         assert.equal(selectParticipleGender('параллелен', 'прямая'), 'параллельна', 'род по слову из словаря');
     });
 
+    QUnit.test('Полная форма слов с беглой гласной (lxkratkPoln): мужской род — не «равн»', function (assert) {
+        assert.deepEqual([0, 1, 2, 3].map(function (rod) { return selectParticipleGender('равный', rod); }),
+            ['равен', 'равна', 'равно', 'равны'], 'равный');
+        assert.equal(selectParticipleGender('должный', 0), 'должен');
+        assert.equal(selectParticipleGender('параллельный', 0), 'параллелен', 'ь перед н: параллельный — параллелен');
+        assert.equal(selectParticipleGender('пропорциональный', 3), 'пропорциональны');
+        assert.equal(selectParticipleGender('видный', 1), 'видна');
+        // Полная форма каждого слова таблицы даёт краткую мужского рода
+        var full = {
+            'равный': 'равен', 'должный': 'должен', 'параллельный': 'параллелен',
+            'перпендикулярный': 'перпендикулярен', 'подобный': 'подобен', 'кратный': 'кратен',
+            'симметричный': 'симметричен', 'пропорциональный': 'пропорционален', 'известный': 'известен',
+            'верный': 'верен', 'нужный': 'нужен', 'возможный': 'возможен', 'согласный': 'согласен',
+            'способный': 'способен', 'видный': 'виден',
+        };
+        Object.keys(full).forEach(function (f) {
+            assert.equal(selectParticipleGender(f, 0), full[f], f);
+        });
+    });
+
+
     QUnit.test('Род из объекта и числа строкой', function (assert) {
         assert.equal(selectParticipleGender('равен', { rod: 1 }), 'равна');
         assert.equal(selectParticipleGender('равен', '1'), 'равна', 'род строкой');
