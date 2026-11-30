@@ -71,6 +71,10 @@
  *   --runner build   раннер каждой сборки (по умолчанию обе стороны идут через раннер
  *                    этой рабочей копии: правка самого раннера не выдаётся за изменение заданий)
  *
+ * У «изменился» в подробностях — что именно изменилось: до трёх самых частых замен слов в тексте
+ * задач («Пётра → Петра» ×7) и первый изменившийся ответ. Если слова отличаются одним символом,
+ * рядом — его код: «деcятый → десятый» (U+0063 → U+0441) с виду одинаковы.
+ *
  * Ошибка в чертеже (поле drawError раннера) считается отдельно: «чертёж стал падать» —
  * неожиданное изменение, даже если картинки совпали.
  *
@@ -259,6 +263,42 @@ async function runTemplate(build, cwd, file, o, outFile) {
 	return { code: r.code, tasks, text: tasks ? JSON.stringify(tasks) : null, error };
 }
 
+/** Код символа: U+0441 */
+const codePoint = (ch) => 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+
+/**
+ * Что изменилось в тексте задач: до трёх самых частых замен слов «было → стало» (×сколько раз).
+ * Текст — без тегов (формулы и картинки не в счёт); слова сравниваются по местам, если их число
+ * не изменилось, иначе — первое место, где тексты расходятся (по три слова контекста).
+ */
+function wordChanges(a, b) {
+	const words = (t) => t.txt.replace(/<img[^>]*>/g, ' ').replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean);
+	const seen = new Map();
+	const add = (k) => seen.set(k, (seen.get(k) || 0) + 1);
+	for (let i = 0; i < Math.min(a.length, b.length); i++) {
+		const wa = words(a[i]);
+		const wb = words(b[i]);
+		if (wa.length === wb.length) {
+			for (let j = 0; j < wa.length; j++) {
+				if (wa[j] === wb[j]) continue;
+				let note = '';
+				if ([...wa[j]].length === [...wb[j]].length) {
+					const ca = [...wa[j]];
+					const cb = [...wb[j]];
+					const diff = ca.map((c, k) => k).filter((k) => ca[k] !== cb[k]);
+					if (diff.length === 1) note = ' (' + codePoint(ca[diff[0]]) + ' → ' + codePoint(cb[diff[0]]) + ')';
+				}
+				add('«' + wa[j] + ' → ' + wb[j] + '»' + note);
+			}
+		} else {
+			let j = 0;
+			while (j < wa.length && wa[j] === wb[j]) j++;
+			add('«…' + wa.slice(j, j + 3).join(' ') + '…» → «…' + wb.slice(j, j + 3).join(' ') + '…»');
+		}
+	}
+	return [...seen].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, n]) => k + (n > 1 ? ' ×' + n : ''));
+}
+
 function describe(a, b) {
 	const img = (t) => (t.txt.match(/<img[^>]*>/g) || []).join();
 	const txt = (t) => t.txt.replace(/<img[^>]*>/g, '');
@@ -273,7 +313,14 @@ function describe(a, b) {
 	const parts = [];
 	if (a.length !== b.length) parts.push('задач ' + a.length + ' → ' + b.length);
 	parts.push('ответ ≠ ' + d.ver, 'рисунок ≠ ' + d.img, 'текст ≠ ' + d.txt, 'решение ≠ ' + d.rsh + ' из ' + n);
-	return parts.join(', ');
+	let s = parts.join(', ');
+	if (d.txt) s += '; текст: ' + wordChanges(a, b).join(', ');
+	const firstVer = [...Array(n).keys()].find((i) => JSON.stringify(a[i].ver) !== JSON.stringify(b[i].ver));
+	if (firstVer !== undefined) {
+		const v = (x) => JSON.stringify(x).slice(0, 60);
+		s += '; ответ (' + a[firstVer].label + '): ' + v(a[firstVer].ver) + ' → ' + v(b[firstVer].ver);
+	}
+	return s;
 }
 
 async function main() {
