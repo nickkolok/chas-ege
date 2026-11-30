@@ -29,9 +29,11 @@
 			z: 0,
 			scale: 1,
 
-			rotationX: -Math.PI / 2 + Math.PI / 13,
+			// Ракурс как на рисунках в учебниках: основание видно сплющенным треугольником,
+			// вершина сверху, штрихом — только дальнее ребро основания
+			rotationX: -Math.PI / 2 + Math.PI / 9,
 			rotationY: 0,
-			rotationZ: -2 * Math.PI / 6,
+			rotationZ: -Math.PI / 10,
 		};
 
 		let point2DPyr = pyr1.verticesOfFigure.map((coord3D) => project3DTo2D(coord3D, camera));
