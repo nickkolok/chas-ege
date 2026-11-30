@@ -30,7 +30,8 @@
  *    команда dev/consumers-diff.js с --after-src N (шаблоны «после» — из PR): функции из диффа —
  *    --grep с --from-prs, слова словарей lx и массивы om.* с ними — --list <кеш>/consumers/N.list;
  *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
- *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов;
+ *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов,
+ *    имена упавших тестов и лог npm test (<кеш>/logs/<дерево>.test.log);
  *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки
  *    (grunt в копии не трогает кеш), с --dist — и dist (нужен sh/headless-debug.mjs).
  *
@@ -59,7 +60,9 @@
  *   --prune-hours H   сколько часов сборка без обращений ещё не считается ненужной (по умолчанию 24;
  *                     0 — удалить всё, что не нужно этому запуску)
  *
- * Колонка silentpr: «форк: принят» или «не принято N»; «—» — silentpr ни в одном форке нет;
+ * Колонка silentpr: «форк: принят» или «не принято N» (N — свои коммиты silentpr: без коммитов
+ * devel и ветки документации и без слияний; слияния с базой — в скобках: «и слияний с базой M»);
+ * «принят, кроме слияния с базой» — в ветке осталось только слияние; «—» — silentpr ни в одном форке нет;
  * «ветка PR не найдена» — искать было не по чему (автор или ветка PR неизвестны);
  * «не искали» — с --no-silentpr.
  */
@@ -213,6 +216,17 @@ function parseArgs(argv) {
 }
 
 const short = (sha) => (sha || '').slice(0, 9);
+
+/**
+ * Имена упавших тестов для колонки «тесты»: до трёх, остальные — числом. У сборки из кеша,
+ * собранной до того, как review-lib.js начал их сохранять, имён нет — пусто
+ */
+function failedNames(b) {
+	const names = b.failedTests || [];
+	if (!names.length) return '';
+	return ': ' + names.slice(0, 3).map((s) => '«' + s.replace(/\|/g, '\\|') + '»').join(', ') +
+		(names.length > 3 ? ' и ещё ' + (names.length - 3) : '');
+}
 const say = (...a) => console.error(...a);
 
 async function main() {
@@ -284,11 +298,16 @@ async function main() {
 				const local = 'refs/remotes/review-silentpr/' + f + '/' + p.author.toLowerCase() + '/' + p.branch;
 				L.git(['fetch', '--quiet', '--no-tags', 'https://github.com/' + f + '/chas-ege', '+refs/heads/' + name + ':' + local], root);
 				// Непринятые — те, которых нет в PR и под другим хешем: коммит, перенесённый
-				// в PR через cherry-pick (тот же патч), принят
-				const pending = Number(L.git(['rev-list', '--count', '--cherry-pick', '--right-only', p.head + '...' + local], root));
+				// в PR через cherry-pick (тот же патч), принят. Коммиты базы (devel и ветки
+				// документации) не считаются: silentpr со слитым в него devel иначе давал
+				// «не принято 574» при одном своём коммите. Слияния — отдельно: правки в них нет
+				const count = (kind) => Number(L.git(['rev-list', '--count', '--cherry-pick', '--right-only', kind,
+					p.head + '...' + local, '--not', U + '/devel', U + '/' + L.DOC_BRANCH], root));
+				const pending = count('--no-merges');
+				const merges = count('--merges');
 				// Непринятые коммиты могли устареть: сольётся ли silentpr с нынешней головой PR
 				const m = pending ? tryMerge(root, p.head, local) : null;
-				p.silentpr.push({ fork: f, branch: name, pending, clean: !m || !m.conflict, failed: m && m.failed });
+				p.silentpr.push({ fork: f, branch: name, pending, merges, clean: !m || !m.conflict, failed: m && m.failed });
 			}
 		}
 	}
@@ -460,7 +479,7 @@ async function main() {
 		if (b && b.error) tests = '❌ ' + b.error;
 		else if (b && b.tests) {
 			tests = b.tests.total + (base !== null ? ' (' + (b.tests.total - base >= 0 ? '+' : '') + (b.tests.total - base) + ')' : '') +
-				(b.tests.failed ? ', ❌ упало ' + b.tests.failed : '') +
+				(b.tests.failed ? ', ❌ упало ' + b.tests.failed + failedNames(b) : '') +
 				(b.loadFailures.length ? ', ❌ ' + b.loadFailures.length + '× «Не удалось загрузить»' : '') +
 				(b.unmerged ? ' (голова как есть)' : '');
 			// Новые файлы тестов: подключённые в сборке PR, но не в сборке базы
@@ -469,10 +488,13 @@ async function main() {
 				const added = b.testFiles.filter((f) => !baseFiles.includes(f));
 				if (added.length) tests += '; подключены: ' + added.map((f) => '`' + f + '`').join(', ');
 			}
-		} else if (b) tests = '❌ итог тестов не найден';
+			if ((b.tests.failed || b.loadFailures.length) && b.testLog) tests += '; лог: `' + b.testLog + '`';
+		} else if (b) tests = '❌ итог тестов не найден' + (b.testLog ? ', лог: `' + b.testLog + '`' : '');
 		const sp = !o.silentpr ? 'не искали' : p.silentprNote ? p.silentprNote : !p.silentpr.length ? '—'
 			: p.silentpr.map((s) => s.fork + ': ' + (s.pending ? 'не принято ' + s.pending +
-				(s.failed ? ', ❌ ' + s.failed : s.clean ? '' : ', ❌ конфликт с головой PR') : 'принят')).join('; ');
+				(s.merges ? ' (и слияний с базой ' + s.merges + ')' : '') +
+				(s.failed ? ', ❌ ' + s.failed : s.clean ? '' : ', ❌ конфликт с головой PR')
+				: s.merges ? 'принят, кроме слияния с базой' : 'принят')).join('; ');
 		w('| #' + n + ' | ' + stateName[p.state] + ' | ' + (p.author || '?') + ':' + (p.branch || '?') + ' | ' + p.base +
 			' | ' + p.dirs + ' | ' + p.behind + ' | ' + (p.merge.conflict ? '❌ ' + p.merge.conflict.join(', ') : 'без конфликтов') +
 			' | ' + tests + ' | ' + sp + ' |');

@@ -344,6 +344,10 @@ async function buildTree(root, commit, tree, { cache, log, dist } = {}) {
 	// npm test, а не путь к раннеру: с #3848 раннер лежит в test/, а не в dev/,
 	// и scripts.test в package.json самой рабочей копии ведёт к нужному
 	const t = await run('npm', ['test'], { cwd: wt });
+	// Вывод npm test — в свой лог рядом с логом grunt: по нему разбирают упавшие тесты,
+	// не запуская npm test в ../wt-N заново
+	const testLog = path.join(cache, 'logs', tree.slice(0, 12) + '.test.log');
+	fs.writeFileSync(testLog, t.out);
 	const total = /Всего тестов:\s*(\d+),\s*Прошло:\s*(\d+),\s*Упало:\s*(\d+)/.exec(t.out);
 	const result = {
 		version: META_VERSION, tree, commit, buildMs: Date.now() - t0,
@@ -352,6 +356,9 @@ async function buildTree(root, commit, tree, { cache, log, dist } = {}) {
 		// Подключённые лоадером файлы тестов (строки «↳ тест подключён: <путь>», md/tests.md)
 		testFiles: [...t.out.matchAll(/тест подключён:\s*(\S+)/g)].map((m) => m[1]).sort(),
 		testCode: t.code,
+		// Имена упавших тестов (строки «❌ Провален тест: "…"» раннера) и лог целиком
+		failedTests: [...t.out.matchAll(/Провален тест: "([^"\n]*)"/g)].map((m) => m[1]),
+		testLog,
 	};
 	// dist — только по просьбе: иначе он уходит вместе с рабочей копией сборки
 	if (dist && fs.existsSync(path.join(wt, 'dist'))) fs.renameSync(path.join(wt, 'dist'), distDir);
@@ -419,6 +426,7 @@ function pruneCache(cache, keep, keepHours = 24) {
 	for (const t of stale) {
 		t.dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true }));
 		fs.rmSync(path.join(cache, 'logs', t.tree.slice(0, 12) + '.log'), { force: true });
+		fs.rmSync(path.join(cache, 'logs', t.tree.slice(0, 12) + '.test.log'), { force: true });
 	}
 	return { count: stale.length, kb: u.staleKb };
 }
