@@ -215,7 +215,8 @@ ctx.drawExternalAngle(points[0], points[1], points[2], {
 
 Подписанную стрелку (сила, скорость, ускорение) рисует
 `ctx.drawVector(x1, y1, x2, y2, label, options)` из `lib/canvas.js`:
-залитый наконечник и подпись за концом, цвет — `options.color`.
+стрелка как у `ctx.drawArrow` (открытый наконечник) плюс подпись за концом;
+цвет — `options.color`, вынос подписи — `options.labelOffset` (по умолчанию 15).
 Обычную стрелку без подписи рисует `ctx.drawArrow(x1, y1, x2, y2)`.
 Штриховка опоры под отрезком — `ctx.hatchSegment(x1, y1, x2, y2, step)`.
 
