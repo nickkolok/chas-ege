@@ -18,7 +18,7 @@
 
 			let sN = g * n * n / 2; // путь за n секунд
 			let sPrev = g * (n - 1) * (n - 1) / 2; // путь за n − 1 секунд
-			let path = g * (2 * n - 1) / 2;
+			let path = sN - sPrev; // путь за n-ю секунду
 
 			let ordinalName = ordinalNumber(n, 'v', 1);
 
