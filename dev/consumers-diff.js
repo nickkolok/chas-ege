@@ -51,7 +51,10 @@
  *   --src REF        для обеих сторон (по умолчанию — коммит --before, для каталога — devel)
  *   --after-src REF  для «после» — из другого коммита или PR
  *                    (N — PR, слитый со своей базой, как в сборках: у PR со старой базой
- *                    в голове нет шаблонов, добавленных в devel позже; при конфликте — голова PR)
+ *                    в голове нет шаблонов, добавленных в devel позже; при конфликте — голова PR).
+ *                    Без него «после» гоняет шаблоны из базы и на сборке PR: если PR сам правит
+ *                    какой-то из выбранных шаблонов, скрипт предупреждает (stderr и строка с ⚠️
+ *                    в отчёте) — иначе «после» показал бы старый шаблон на новой библиотеке
  *   --before-dir DIR, --after-dir DIR
  *                    правленые копии: если в DIR есть файл по тому же пути, берётся он
  *
@@ -390,6 +393,17 @@ async function main() {
 	// Пути, которых нет нигде (опечатка в --list, шаблон удалён), — в отчёт и в код возврата
 	const lost = files.filter((f) => !known(f));
 	if (lost.length) say('нет в ' + srcRef.slice(0, 9) + ' и в правленых копиях — пропускаю ' + lost.length + ' ' + plural(lost.length, 'путь', 'пути', 'путей') + ': ' + lost.join(', '));
+	// Шаблоны по умолчанию — из базы и для «после». Если сборка «после» — PR, который сам правит
+	// часть этих шаблонов, без --after-src «после» гоняет старый шаблон на новой библиотеке
+	// и показывает поломку, которую PR как раз чинит (514110 в #3847: «18 человек сдал»)
+	const staleAfter = !o.afterSrc && after.commit && after.commit !== srcRef
+		? items.filter((it) => !o.afterDir || !fs.existsSync(path.join(o.afterDir, it.file)))
+			.map((it) => it.file).filter((f) => showResolved(root, srcRef, f) !== showResolved(root, after.commit, f))
+		: [];
+	if (staleAfter.length) {
+		say('⚠️  ' + o.after + ' меняет ' + staleAfter.length + ' ' + plural(staleAfter.length, 'шаблон', 'шаблона', 'шаблонов') +
+			' из списка, а «после» берёт ' + (staleAfter.length === 1 ? 'его' : 'их') + ' из базы: ' + staleAfter.join(', ') + '. Шаблоны из PR — --after-src ' + o.after);
+	}
 
 	if (o.fromPrs) {
 		const open = openPulls();
@@ -522,6 +536,12 @@ async function main() {
 	lines.push('**' + o.before + ' → ' + o.after + '**: шаблонов ' + results.length + ', по ' + o.iterations + ' задач, зерно ' + o.seed +
 		(o.beforeEval.length ? ', --before-eval ' + o.beforeEval.map(codeSpan).join(' ') : '') + '. ' +
 		Object.entries(count).map(([k, v]) => k + ': ' + v).join('; ') + '.');
+	if (staleAfter.length) {
+		const one = staleAfter.length === 1;
+		lines.push('', '⚠️ ' + o.after + ' меняет и ' + (one ? 'шаблон ' : 'шаблоны ') +
+			staleAfter.map((f) => '`' + f + '`').join(', ') + ', а «после» здесь — ' + (one ? 'его версия' : 'их версии') +
+			' из базы. Как будет после мержа — с `--after-src ' + o.after + '`.');
+	}
 	if (rows.length) {
 		lines.push('', '| шаблон | итог | подробности |', '|---|---|---|');
 		lines.push(...rows);
