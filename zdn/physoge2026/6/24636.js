@@ -48,17 +48,17 @@
 			ctx.lineWidth = 2.5;
 			
 			// 1: вниз
-			ctx.drawArrow(Ax, Ay, Ax, Ay - len, true);
+			ctx.drawArrow(Ax, Ay, Ax, Ay - len);
 			// 2: вверх
-			ctx.drawArrow(Ax, Ay, Ax, Ay + len, true);
+			ctx.drawArrow(Ax, Ay, Ax, Ay + len);
 			// 3: вправо
-			ctx.drawArrow(Ax, Ay, Ax + len, Ay, true);
+			ctx.drawArrow(Ax, Ay, Ax + len, Ay);
 			
 			// 4: касательная
 			let slope = -2 * k * Ax;
 			let angle = Math.atan(slope);
 			let v4 = calculateEndpointLineAtAngle(Ax, Ay, angle, len);
-			ctx.drawArrow(Ax, Ay, v4.x, v4.y, true);
+			ctx.drawArrow(Ax, Ay, v4.x, v4.y);
 
 			ctx.scale(1, -1);
 			ctx.font = "bold 18px liberation_sans";
