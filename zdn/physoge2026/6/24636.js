@@ -12,6 +12,7 @@
 		
 		let k = 0.01;
 		let trajectory = x => 90 - k * x * x;
+		let slopeAt = x => -2 * k * x; // производная траектории: наклон касательной
 		let Ay = trajectory(Ax);
 
 		// Номера векторов на рисунке перемешаны: вниз, вверх, по горизонтали, по касательной
@@ -45,7 +46,7 @@
 			// Точка броска и начальная скорость, как у ФИПИ: видно, в какую сторону летит мяч
 			let x0 = points[0].x;
 			let y0 = points[0].y;
-			let v0 = calculateEndpointLineAtAngle(x0, y0, Math.atan(-2 * k * x0), 30);
+			let v0 = calculateEndpointLineAtAngle(x0, y0, Math.atan(slopeAt(x0)), 30);
 			ctx.fillStyle = 'black';
 			ctx.strokeStyle = 'black';
 			ctx.lineWidth = 1.5;
@@ -67,7 +68,7 @@
 			ctx.drawArrow(Ax, Ay, Ax + len, Ay);
 			
 			// по касательной
-			let slope = -2 * k * Ax;
+			let slope = slopeAt(Ax);
 			let angle = Math.atan(slope);
 			let v4 = calculateEndpointLineAtAngle(Ax, Ay, angle, len);
 			ctx.drawArrow(Ax, Ay, v4.x, v4.y);
