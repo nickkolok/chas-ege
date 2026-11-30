@@ -223,7 +223,13 @@ function mergeCommit(root, a, b) {
 	try {
 		tree = git(['merge-tree', '--write-tree', a, b], root).split('\n')[0];
 	} catch (e) {
+		// Конфликт — код 1 и первой строкой хеш дерева. Иначе это сбой самого merge-tree:
+		// нет коммита (git 2.43 и на это отвечает кодом 1, но без дерева), старый git и т. п.
+		// Это не конфликт, и пустой список файлов в отчёте только запутал бы
 		const out = String(e.stdout || '');
+		if (e.status !== 1 || !/^[0-9a-f]{40,64}$/.test(out.split('\n')[0])) {
+			throw new Error('git merge-tree ' + a + ' ' + b + ' не сработал (код ' + e.status + '): ' + String(e.stderr || e.message).trim());
+		}
 		const files = out.split('\n\n')[0].split('\n').slice(1).map((l) => l.split('\t')[1]).filter(Boolean);
 		return { conflict: [...new Set(files)] };
 	}
