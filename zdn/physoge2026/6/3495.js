@@ -142,11 +142,14 @@
 				let blockW = 40;
 				let blockH = 28;
 				let arrowLen = 65;
+				// Вынос подписи за конец вектора: общий для drawVector и подбора blockBaseT
+				let labelOffset = 15;
 
 				// Точка на наклонной плоскости, где стоит брусок: обычно посередине, а у пологого клина выше —
-				// чтобы вектор силы тяжести с номером (на arrowLen + 15 от центра) не доставал до основания
+				// чтобы вектор силы тяжести с номером (на arrowLen + labelOffset от центра) не доставал
+				// до основания; 13 — запас между подписью и основанием
 				let wedgeH = baseLeftY - topY;
-				let blockBaseT = Math.min(0.8, Math.max(0.5, (arrowLen + 28 - blockH / 2 * Math.cos(angleRad)) / wedgeH));
+				let blockBaseT = Math.min(0.8, Math.max(0.5, (arrowLen + labelOffset + 13 - blockH / 2 * Math.cos(angleRad)) / wedgeH));
 				let blockBaseX = baseLeftX + inclineDirX * blockBaseT;
 				let blockBaseY = baseLeftY + inclineDirY * blockBaseT;
 
@@ -180,7 +183,7 @@
 					ctx.drawArrow(fromX, fromY, toX, toY);
 
 					let angle = Math.atan2(toY - fromY, toX - fromX);
-					let labelDist = arrowLen + 15;
+					let labelDist = arrowLen + labelOffset;
 					let labelX = fromX + labelDist * Math.cos(angle);
 					let labelY = fromY + labelDist * Math.sin(angle);
 					ctx.font = 'bold 16px serif';
