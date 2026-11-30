@@ -42,14 +42,7 @@
 			ctx.drawFigure(points, connectionMatrix);
 			circle.drawOnto(ctx);
 
-			ctx.scale(1, -1);
-			ctx.font = '20px liberation_sans';
-			ctx.textAlign = 'center';
-			ctx.textBaseline = 'middle';
-			points.forEach((point, i) => {
-				let label = labelPositionAwayFrom(point, circle.pc, 16);
-				ctx.fillText(letters[i], label.x, -label.y);
-			});
+			ctx.signVertices(points, letters, {awayFrom: circle.pc, distance: 16});
 		};
 
 		let angleABC = (A - C) / 2;
