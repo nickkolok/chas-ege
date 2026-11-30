@@ -12,10 +12,10 @@
 	} while (!(answer * 100).isAlmostInteger());
 	const product = sklonlxkand(['чернослив', 'черника', 'земляника', 'ежевика'].iz());
 	NAtask.setTask({
-		text: 'Имеется рецепт пирога с ' + product.te + '. Для пирога на ' + peopleInRecipe +
-			' человек следует взять $' + numerator.frac(denominator) + '$ фунта ' + product.re +
+		text: 'Имеется рецепт пирога с ' + product.te + '. Для пирога на ' + chislitM(peopleInRecipe, 'человек', 'человека', 'человек') +
+			' следует взять $' + numerator.frac(denominator) + '$ фунта ' + product.re +
 			'. Сколько граммов ' + product.re + ' следует взять для пирога, рассчитанного на ' +
-			requiredPeople + ' человек? Считайте, что 1 фунт равен 0,4 кг.',
+			chislitM(requiredPeople, 'человек', 'человека', 'человек') + '? Считайте, что 1 фунт равен 0,4 кг.',
 		answers: answer.okrugldo(0.01),
 	});
 	NAtask.modifiers.allDecimalsToStandard();
