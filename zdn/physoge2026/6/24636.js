@@ -8,7 +8,7 @@
 		let rand = getSelectedPreferenceFromList(key, preference);
 
 		let Ax = sl(-80, 80, 1);
-		genAssert(Math.abs(Ax) >= 35, "Точка A не должна быть слишком близко к вершине траектории, чтобы векторы скорости и горизонт не сливались");
+		genAssert(Math.abs(Ax) >= 35, "Точка A не должна быть слишком близко к вершине траектории, чтобы касательный и горизонтальный векторы не сливались");
 		
 		let k = 0.01;
 		let trajectory = x => 90 - k * x * x;
