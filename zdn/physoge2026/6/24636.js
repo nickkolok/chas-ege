@@ -65,12 +65,23 @@
 			ctx.scale(1, -1);
 			ctx.font = "bold 18px liberation_sans";
 			ctx.fillStyle = "black";
-			
-			ctx.fillText(nDown, Ax + 8, -(Ay - len) + 15);
-			ctx.fillText(nUp, Ax + 8, -(Ay + len) - 5);
-			ctx.fillText(nHorizontal, Ax + len + 8, -Ay + 5);
-			ctx.fillText(nTangent, v4.x + 8, -v4.y + 5);
-			ctx.fillText("A", Ax + 8, -Ay - 8);
+			ctx.textAlign = 'center';
+			ctx.textBaseline = 'middle';
+
+			// Номер — за остриём, на продолжении стрелки: не ложится ни на другие стрелки, ни на траекторию
+			let labelBeyond = function (text, x2, y2) {
+				let d = [x2 - Ax, y2 - Ay].veclength();
+				ctx.fillText(text, x2 + 12 * (x2 - Ax) / d, -(y2 + 12 * (y2 - Ay) / d));
+			};
+			labelBeyond(nDown, Ax, Ay - len);
+			labelBeyond(nUp, Ax, Ay + len);
+			labelBeyond(nHorizontal, Ax + len, Ay);
+			labelBeyond(nTangent, v4.x, v4.y);
+
+			// «A» — позади точки (со стороны, откуда летит мяч), где нет стрелок, и по другую сторону
+			// от траектории: на подъёме она позади уходит вниз, на спуске — вверх
+			let back = -1;
+			ctx.fillText('A', Ax + 16 * back, -(Ay + (slope * back > 0 ? -14 : 14)));
 		};
 
 		NAtask.setTask({
