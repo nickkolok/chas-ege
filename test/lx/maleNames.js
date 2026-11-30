@@ -80,4 +80,10 @@ module.exports = function registerLxMaleNamesTests(QUnit) {
         assert.equal(w.te, 'Петром', 'творительный');
         assert.equal(w.pe, 'Петре', 'предложный');
     });
+
+    QUnit.test('Илья: родительный и винительный мн. ч. — «Илей», как «судья — судей»', function (assert) {
+        var w = sklonlxkand('Илья');
+        assert.equal(w.rm, 'Илей', 'родительный мн. ч.');
+        assert.equal(w.vm, 'Илей', 'винительный мн. ч.');
+    });
 };
