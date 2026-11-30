@@ -41,6 +41,8 @@ function gitOk(args, cwd) {
  * Запуск процесса без блокировки: {code, out, stdout, timedOut}; out — stdout и stderr вместе
  * (и в файл log, если задан). timeout — миллисекунды: процесс, не закончившийся за это время
  * (например, шаблон с бесконечным циклом), убивается, а timedOut = true.
+ * Процесс, который не удалось запустить (нет каталога cwd, нет программы), — code null
+ * и сообщение об ошибке в out, а не исключение: остальные прогоны пула продолжаются.
  */
 function run(cmd, args, { cwd, log, env, timeout } = {}) {
 	return new Promise((resolve) => {
@@ -58,15 +60,22 @@ function run(cmd, args, { cwd, log, env, timeout } = {}) {
 		});
 		child.stderr.on('data', take);
 		let timedOut = false;
+		let finished = false;
 		const timer = timeout ? setTimeout(() => {
 			timedOut = true;
 			child.kill('SIGKILL');
 		}, timeout) : null;
-		child.on('close', (code) => {
+		const finish = (code, extra) => {
+			if (finished) return;
+			finished = true;
 			if (timer) clearTimeout(timer);
+			if (extra) take(Buffer.from(extra));
 			if (sink) sink.end();
 			resolve({ code, timedOut, out: Buffer.concat(chunks).toString('utf8'), stdout: Buffer.concat(stdout).toString('utf8') });
-		});
+		};
+		// Без обработчика 'error' неудачный запуск (spawn … ENOENT) ронял весь скрипт
+		child.on('error', (e) => finish(null, 'Не удалось запустить ' + cmd + (cwd ? ' в ' + cwd : '') + ': ' + e.message + '\n'));
+		child.on('close', (code) => finish(code));
 	});
 }
 
