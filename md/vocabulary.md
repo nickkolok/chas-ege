@@ -210,6 +210,7 @@ git grep -n -E 'om\.porchisl\b' -- lib src ':!lib/osnmas.js'      # кто чи�
 
 ```bash
 N=3847; NEW=upstream/pr/$N; OLD=$(git merge-base upstream/devel $NEW)   # у смёрженного PR: OLD=<мерж>^1, NEW=<мерж>
+TPL=upstream/devel   # где искать шаблоны и массивы om.*, decor.*: нынешний devel, а не база PR
 git show $OLD:lib/lx.js > /tmp/lx-old.js; git show $NEW:lib/lx.js > /tmp/lx-new.js
 node -e '
 const vm = require("vm"), fs = require("fs");
@@ -221,7 +222,7 @@ for (const k of new Set([...Object.keys(a), ...Object.keys(b)]))
 sed "s/.*/'&'/" /tmp/lx-keys.txt > /tmp/lx-quoted.txt
 # массивы om.* и decor.* с этими словами — по значениям, а не по тексту: так находятся и геттеры,
 # и массивы в несколько строк; геттер выбирает вариант имени при обращении, поэтому — 50 обращений
-git show $OLD:lib/osnmas.js > /tmp/osnmas.js; git show $OLD:lib/decorations.js > /tmp/decorations.js
+git show $TPL:lib/osnmas.js > /tmp/osnmas.js; git show $TPL:lib/decorations.js > /tmp/decorations.js
 node -e '
 const vm = require("vm"), fs = require("fs");
 const words = fs.readFileSync("/tmp/lx-keys.txt", "utf8").split("\n").filter(Boolean).map((w) => JSON.stringify(w));
@@ -235,10 +236,10 @@ for (const [name, obj] of [["om", c.om], ["decor", c.decor]]) for (const k of Ob
 	if (words.some((w) => text.includes(w))) console.log(name + "." + k);
 }' > /tmp/lx-om.txt
 {
-	git grep -l -F -f /tmp/lx-quoted.txt $OLD -- zdn
-	sed "s/'/\"/g" /tmp/lx-quoted.txt | git grep -l -F -f - $OLD -- zdn
-	sed 's/\./\\./; s/$/\\b/' /tmp/lx-om.txt | git grep -l -E -f - $OLD -- zdn
-} | sed "s|^$OLD:||" | grep '\.js$' | grep -v -e '/main\.js$' -e '/fipi\.js$' | sort -u > /tmp/lx-templates.txt
+	git grep -l -F -f /tmp/lx-quoted.txt $TPL -- zdn
+	sed "s/'/\"/g" /tmp/lx-quoted.txt | git grep -l -F -f - $TPL -- zdn
+	sed 's/\./\\./; s/$/\\b/' /tmp/lx-om.txt | git grep -l -E -f - $TPL -- zdn
+} | sed "s|^$TPL:||" | grep '\.js$' | grep -v -e '/main\.js$' -e '/fipi\.js$' | sort -u > /tmp/lx-templates.txt
 wc -l /tmp/lx-keys.txt /tmp/lx-templates.txt; cat /tmp/lx-om.txt
 # у #3847: 1 ключ, 20 шаблонов, массивы om.adequateSpeed и decor.pedestrianOnRoad
 # у #3845 (смёржен, OLD=e83569ae0^1 NEW=e83569ae0): 45 ключей, 29 шаблонов, om.maleNames и om.childMaleNames
@@ -247,6 +248,9 @@ wc -l /tmp/lx-keys.txt /tmp/lx-templates.txt; cat /tmp/lx-om.txt
 - `OLD` — база PR (`git merge-base`), а не `upstream/devel`: у PR со старой базой иначе «изменёнными»
   окажутся и слова, которые `devel` получил позже. У #3847 (база до мержа #3845) с `OLD=upstream/devel`
   выходило 46 ключей и 47 шаблонов — 45 мужских имён из #3845 — вместо 1 ключа и 20 шаблонов.
+- Шаблоны и массивы `om.*`, `decor.*` — из `TPL`, нынешнего `devel`: в базе PR со старой базой нет шаблонов,
+  появившихся в `devel` позже, а прогоняют потребителей на `devel` (`dev/consumers-diff.js --before devel`).
+  Ключи же сравниваются от `OLD` (пункт выше).
 - Сравнивается только `lib/lx.js`. Если PR правит `lxnar.js`, `lxsoch.js` или `lxchisl.js`,
   те же две команды повторяют для этого файла (имя файла — вместо `lib/lx.js`).
 
