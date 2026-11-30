@@ -153,6 +153,18 @@ function plural(n, one, few, many) {
 	return many;
 }
 
+/**
+ * Код в строку Markdown: обратных кавычек вокруг — на одну больше, чем самая длинная их серия
+ * внутри, а если код с них начинается или ими кончается — ещё и пробелы (CommonMark).
+ * codeSpan('a`b') → «``a`b``», codeSpan('`x`') → «`` `x` ``»
+ */
+function codeSpan(s) {
+	const longest = Math.max(0, ...(s.match(/`+/g) || []).map((run) => run.length));
+	const fence = '`'.repeat(longest + 1);
+	const pad = /^`|`$/.test(s) ? ' ' : '';
+	return fence + pad + s + pad + fence;
+}
+
 /** Коммит, который обозначает спецификация (или null для каталога сборки) */
 function specCommit(root, U, spec) {
 	if (/^#?\d+$/.test(spec)) {
@@ -508,7 +520,7 @@ async function main() {
 
 	const lines = [];
 	lines.push('**' + o.before + ' → ' + o.after + '**: шаблонов ' + results.length + ', по ' + o.iterations + ' задач, зерно ' + o.seed +
-		(o.beforeEval.length ? ', --before-eval ' + o.beforeEval.map((c) => '`' + c + '`').join(' ') : '') + '. ' +
+		(o.beforeEval.length ? ', --before-eval ' + o.beforeEval.map(codeSpan).join(' ') : '') + '. ' +
 		Object.entries(count).map(([k, v]) => k + ': ' + v).join('; ') + '.');
 	if (rows.length) {
 		lines.push('', '| шаблон | итог | подробности |', '|---|---|---|');
