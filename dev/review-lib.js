@@ -272,9 +272,11 @@ function readMeta(dir) {
 /**
  * Сборка коммита: каталог <cache>/builds/<дерево> с dev/run-node-template.js и lib/
  * (то, что grunt кладёт в build/), и итог npm test в review-meta.json.
- * dist/ (страница отладки dist/sh/otladka.html для sh/headless-debug.mjs) — отдельно,
- * в <cache>/dists/<дерево> (distDir): около 200 МБ, а раннеру и consumers-diff.js он не нужен.
- * Если такое дерево уже собрано — сразу ответ из кеша.
+ * dist/ (страница отладки dist/sh/otladka.html для sh/headless-debug.mjs) — около 200 МБ,
+ * а раннеру и consumers-diff.js он не нужен: хранится, только если попросили (opts.dist),
+ * отдельно, в <cache>/dists/<дерево> (distDir).
+ * Если такое дерево уже собрано — сразу ответ из кеша; если нужен dist, а в кеше
+ * сборка без него, — собирается заново.
  * Два вызова с одним деревом (два PR, слияния которых с базой совпали) не собирают
  * его дважды в одной рабочей копии: второй ждёт первого и получает тот же результат.
  */
@@ -293,12 +295,14 @@ function buildCommit(root, commit, opts = {}) {
 // (3 — с dist/ в <cache>/dists)
 const META_VERSION = 3;
 
-async function buildTree(root, commit, tree, { cache, log } = {}) {
+async function buildTree(root, commit, tree, { cache, log, dist } = {}) {
 	const dir = path.join(cache, 'builds', tree);
 	const distDir = path.join(cache, 'dists', tree);
 	const meta = readMeta(dir);
-	if (meta && meta.version === META_VERSION) return Object.assign({ dir, distDir, cached: true }, meta);
-	// Каталог без review-meta.json (прерванная сборка) или со старой версией — заново
+	// distDir в ответе — только если dist в кеше есть (null — сборка без него)
+	const withDist = (o) => Object.assign(o, { distDir: fs.existsSync(distDir) ? distDir : null });
+	if (meta && meta.version === META_VERSION && (!dist || fs.existsSync(distDir))) return withDist(Object.assign({ dir, cached: true }, meta));
+	// Каталог без review-meta.json (прерванная сборка), со старой версией или без нужного dist — заново
 	for (const d of [dir, distDir]) if (fs.existsSync(d)) fs.rmSync(d, { recursive: true, force: true });
 
 	const nm = nodeModules(root);
@@ -334,12 +338,58 @@ async function buildTree(root, commit, tree, { cache, log } = {}) {
 		testFiles: [...t.out.matchAll(/тест подключён:\s*(\S+)/g)].map((m) => m[1]).sort(),
 		testCode: t.code,
 	};
-	if (fs.existsSync(path.join(wt, 'dist'))) fs.renameSync(path.join(wt, 'dist'), distDir);
+	// dist — только по просьбе: иначе он уходит вместе с рабочей копией сборки
+	if (dist && fs.existsSync(path.join(wt, 'dist'))) fs.renameSync(path.join(wt, 'dist'), distDir);
 	fs.renameSync(path.join(wt, 'build'), dir);
 	// review-meta.json — последним: по нему сборка считается готовой (и build, и dist)
 	fs.writeFileSync(path.join(dir, 'review-meta.json'), JSON.stringify(result, null, '\t'));
 	git(['worktree', 'remove', '--force', wt], root);
-	return Object.assign({ dir, distDir, cached: false }, result);
+	return withDist(Object.assign({ dir, cached: false }, result));
+}
+
+/**
+ * Что лежит в кеше сборок: {trees: [{tree, kb, used}], kb, staleKb}. used — дерево есть в keep
+ * (сборки этого запуска). Размер — по du -sk (каталог build около 25 МБ, dist около 200 МБ).
+ * Кеш сам не чистится: после каждого мержа в devel слияния PR с ним — новые деревья.
+ */
+function cacheUsage(cache, keep) {
+	const byTree = new Map();
+	for (const sub of ['builds', 'dists']) {
+		const d = path.join(cache, sub);
+		if (!fs.existsSync(d)) continue;
+		for (const name of fs.readdirSync(d)) {
+			if (!/^[0-9a-f]{40,64}$/.test(name)) continue; // node_modules и прочее — не сборки
+			if (!byTree.has(name)) byTree.set(name, []);
+			byTree.get(name).push(path.join(d, name));
+		}
+	}
+	const all = [...byTree.values()].flat();
+	const kbOf = new Map();
+	if (all.length) {
+		for (const line of execFileSync('du', ['-sk'].concat(all), { encoding: 'utf8', maxBuffer: 1 << 24 }).split('\n')) {
+			const m = /^(\d+)\t(.+)$/.exec(line);
+			if (m) kbOf.set(m[2], Number(m[1]));
+		}
+	}
+	const trees = [...byTree].map(([tree, dirs]) => ({
+		tree, dirs, used: keep.has(tree), kb: dirs.reduce((s, d) => s + (kbOf.get(d) || 0), 0),
+	}));
+	return {
+		trees,
+		kb: trees.reduce((s, t) => s + t.kb, 0),
+		staleKb: trees.filter((t) => !t.used).reduce((s, t) => s + t.kb, 0),
+	};
+}
+
+/** Удалить из кеша сборки (build, dist, лог) деревьев не из keep; вернуть, сколько удалено */
+function pruneCache(cache, keep) {
+	const u = cacheUsage(cache, keep);
+	const stale = u.trees.filter((t) => !t.used);
+	for (const t of stale) {
+		t.dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true }));
+		fs.rmSync(path.join(cache, 'logs', t.tree.slice(0, 12) + '.log'), { force: true });
+	}
+	return { count: stale.length, kb: u.staleKb };
 }
 
 function stateFile(cache) {
@@ -361,5 +411,5 @@ function saveState(cache, state) {
 module.exports = {
 	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH,
 	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, forkBranches, prBase,
-	mergeCommit, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls,
+	mergeCommit, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls, cacheUsage, pruneCache,
 };

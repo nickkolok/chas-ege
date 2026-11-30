@@ -10,11 +10,14 @@
  *        git remote add upstream https://github.com/nickkolok/chas-ege
  *   2. Отчёт по пачке (Markdown; первый запуск собирает каждый PR — это минуты):
  *        node dev/review-batch.js 3711 3717 3803 3804 > /tmp/batch.md
- *   3. Код и шаблоны PR — в ../wt-3711 и т. д.: там PR, слитый с базой, а build и dist —
- *      копии его сборки:  cd ../wt-3711 && node build/dev/run-node-template.js --filepath zdn/… --json
- *      (графики jqplot — sh/headless-debug.mjs --screenshots: ему нужен dist/sh/otladka.html)
+ *   3. Код и шаблоны PR — в ../wt-3711 и т. д.: там PR, слитый с базой, а build — копия
+ *      его сборки:  cd ../wt-3711 && node build/dev/run-node-template.js --filepath zdn/… --json
+ *      (графики jqplot — sh/headless-debug.mjs --screenshots: ему нужен dist/sh/otladka.html,
+ *      его в ../wt-N кладёт ключ --dist; около 200 МБ на PR)
  *   4. После мержа чего-нибудь в devel — та же команда ещё раз: раздел «С прошлого
  *      запуска» скажет, что влито и задет ли бандл; неизменённое берётся из кеша (секунды).
+ *   5. Кеш сам не чистится (каждый мерж в devel — новые сборки, по 25 МБ, с --dist — по 225 МБ):
+ *      в конце отчёта — его размер; --prune удаляет сборки, не нужные этому запуску.
  *   gh нужен только для состояния PR (открыт или закрыт); без него — по git.
  *
  * Что делает:
@@ -25,8 +28,8 @@
  *  - что меняет каждый PR (по папкам), общие файлы, конфликты с базой и попарно (PR, слитых с базой);
  *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
  *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов;
- *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build и dist — копии сборки
- *    (grunt в копии не трогает кеш; dist нужен sh/headless-debug.mjs).
+ *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки
+ *    (grunt в копии не трогает кеш), с --dist — и dist (нужен sh/headless-debug.mjs).
  *
  * Сборки кешируются по дереву git (по умолчанию в $TMPDIR/chas-review): повторный
  * запуск без изменений ничего не пересобирает. Повторный запуск печатает, что
@@ -45,6 +48,10 @@
  *   --forks a,b       дополнительные форки для поиска silentpr
  *   --worktrees DIR   где заводить рабочие копии wt-<N> (по умолчанию — рядом с репозиторием)
  *   --no-worktrees    не заводить рабочие копии
+ *   --dist            хранить dist/ сборок в кеше и копировать его в ../wt-<N>
+ *                     (по умолчанию нет: около 200 МБ на сборку, а нужен он только графикам)
+ *   --prune           после отчёта удалить из кеша сборки, не нужные этому запуску
+ *                     (сборки других пачек и прошлых devel — тоже)
  */
 
 const fs = require('fs');
@@ -52,11 +59,11 @@ const os = require('os');
 const path = require('path');
 const L = require('./review-lib.js');
 
-const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--forks a,b] [--worktrees DIR | --no-worktrees]';
+const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--forks a,b] [--worktrees DIR | --no-worktrees] [--dist] [--prune]';
 
 function parseArgs(argv) {
 	const o = { prs: [], jobs: Math.max(1, Math.floor(os.cpus().length / 2)), cache: null, build: true,
-		silentpr: true, forks: [], worktrees: undefined };
+		silentpr: true, forks: [], worktrees: undefined, dist: false, prune: false };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		const value = () => {
@@ -71,6 +78,8 @@ function parseArgs(argv) {
 		else if (a === '--forks') o.forks = value().split(',').filter(Boolean);
 		else if (a === '--worktrees') o.worktrees = value();
 		else if (a === '--no-worktrees') o.worktrees = null;
+		else if (a === '--dist') o.dist = true;
+		else if (a === '--prune') o.prune = true;
 		else if (a === '-h' || a === '--help') {
 			console.log(USAGE);
 			process.exit(0);
@@ -203,7 +212,7 @@ async function main() {
 		say('сборки: ' + jobs.length + ' (параллельно ' + o.jobs + ') …');
 		await L.pool(jobs, o.jobs, async (j) => {
 			const t0 = Date.now();
-			builds[j.key] = Object.assign({ unmerged: !!j.unmerged }, await L.buildCommit(root, j.commit, { cache }));
+			builds[j.key] = Object.assign({ unmerged: !!j.unmerged }, await L.buildCommit(root, j.commit, { cache, dist: o.dist }));
 			const b = builds[j.key];
 			say('  ' + (j.key === 'devel' ? 'devel' : '#' + j.key) + ': ' + (b.error ? b.error : b.cached ? 'из кеша' : 'собрано за ' + Math.round((Date.now() - t0) / 1000) + ' с'));
 		});
@@ -255,12 +264,16 @@ async function main() {
 			} else if (!builtTree) {
 				say('  ' + buildDir + ' — своя сборка без review-meta.json, не трогаю');
 			}
-			// dist — тоже копия (страница отладки для sh/headless-debug.mjs, около 200 МБ, пара секунд):
-			// вместе с build, когда тот скопирован заново, или если dist нет, а build — из кеша того же дерева
+			// dist — тоже копия (страница отладки для sh/headless-debug.mjs, около 200 МБ, пара секунд), но
+			// только с --dist: вместе с build, когда тот скопирован заново, или если dist нет, а build —
+			// из кеша того же дерева. Без --dist копия dist прошлого запуска для другого дерева удаляется:
+			// она не соответствовала бы новой сборке
 			const distDir = path.join(wt, 'dist');
-			if (b.distDir && fs.existsSync(b.distDir) && (copied || (builtTree === b.tree && !fs.existsSync(distDir)))) {
+			if (o.dist && b.distDir && (copied || (builtTree === b.tree && !fs.existsSync(distDir)))) {
 				fs.rmSync(distDir, { recursive: true, force: true });
 				fs.cpSync(b.distDir, distDir, { recursive: true });
+			} else if (!o.dist && copied) {
+				fs.rmSync(distDir, { recursive: true, force: true });
 			}
 			worktrees[n] = wt;
 		}
@@ -356,6 +369,18 @@ async function main() {
 			const b = builds[key];
 			w('- ' + (key === 'devel' ? 'devel' : '#' + key) + ': `' + (b.dir || b.error) + '`' +
 				(worktrees[key] ? ', рабочая копия `' + worktrees[key] + '`' : ''));
+		}
+		// Кеш сам не чистится: размер и то, что можно удалить, — в отчёт; --prune удаляет
+		const keep = new Set(Object.values(builds).filter((b) => b.dir).map((b) => b.tree));
+		const u = L.cacheUsage(cache, keep);
+		const mb = (kb) => Math.round(kb / 1024) + ' МБ';
+		w();
+		w('Кеш `' + cache + '`: сборок ' + u.trees.length + ', ' + mb(u.kb) + '; не нужны этому запуску — ' +
+			u.trees.filter((t) => !t.used).length + ', ' + mb(u.staleKb) +
+			(o.prune ? '' : u.staleKb ? ' (удалит `--prune`)' : ''));
+		if (o.prune) {
+			const r = L.pruneCache(cache, keep);
+			w('`--prune`: удалено сборок ' + r.count + ', ' + mb(r.kb) + '.');
 		}
 	}
 	console.log(out.join('\n'));
