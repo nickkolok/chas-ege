@@ -56,7 +56,9 @@
  *   --prune-hours H   сколько часов сборка без обращений ещё не считается ненужной (по умолчанию 24;
  *                     0 — удалить всё, что не нужно этому запуску)
  *
- * Колонка silentpr: «форк: принят» или «не принято N»; «—» — silentpr ни в одном форке нет;
+ * Колонка silentpr: «форк: принят» или «не принято N» (N — свои коммиты silentpr: без коммитов
+ * devel и ветки документации и без слияний; слияния с базой — в скобках: «и слияний с базой M»);
+ * «принят, кроме слияния с базой» — в ветке осталось только слияние; «—» — silentpr ни в одном форке нет;
  * «ветка PR не найдена» — искать было не по чему (автор или ветка PR неизвестны);
  * «не искали» — с --no-silentpr.
  */
@@ -186,11 +188,16 @@ async function main() {
 				const local = 'refs/remotes/review-silentpr/' + f + '/' + p.author.toLowerCase() + '/' + p.branch;
 				L.git(['fetch', '--quiet', '--no-tags', 'https://github.com/' + f + '/chas-ege', '+refs/heads/' + name + ':' + local], root);
 				// Непринятые — те, которых нет в PR и под другим хешем: коммит, перенесённый
-				// в PR через cherry-pick (тот же патч), принят
-				const pending = Number(L.git(['rev-list', '--count', '--cherry-pick', '--right-only', p.head + '...' + local], root));
+				// в PR через cherry-pick (тот же патч), принят. Коммиты базы (devel и ветки
+				// документации) не считаются: silentpr со слитым в него devel иначе давал
+				// «не принято 574» при одном своём коммите. Слияния — отдельно: правки в них нет
+				const count = (kind) => Number(L.git(['rev-list', '--count', '--cherry-pick', '--right-only', kind,
+					p.head + '...' + local, '--not', U + '/devel', U + '/' + L.DOC_BRANCH], root));
+				const pending = count('--no-merges');
+				const merges = count('--merges');
 				// Непринятые коммиты могли устареть: сольётся ли silentpr с нынешней головой PR
 				const m = pending ? tryMerge(root, p.head, local) : null;
-				p.silentpr.push({ fork: f, branch: name, pending, clean: !m || !m.conflict, failed: m && m.failed });
+				p.silentpr.push({ fork: f, branch: name, pending, merges, clean: !m || !m.conflict, failed: m && m.failed });
 			}
 		}
 	}
@@ -374,7 +381,9 @@ async function main() {
 		} else if (b) tests = '❌ итог тестов не найден';
 		const sp = !o.silentpr ? 'не искали' : p.silentprNote ? p.silentprNote : !p.silentpr.length ? '—'
 			: p.silentpr.map((s) => s.fork + ': ' + (s.pending ? 'не принято ' + s.pending +
-				(s.failed ? ', ❌ ' + s.failed : s.clean ? '' : ', ❌ конфликт с головой PR') : 'принят')).join('; ');
+				(s.merges ? ' (и слияний с базой ' + s.merges + ')' : '') +
+				(s.failed ? ', ❌ ' + s.failed : s.clean ? '' : ', ❌ конфликт с головой PR')
+				: s.merges ? 'принят, кроме слияния с базой' : 'принят')).join('; ');
 		w('| #' + n + ' | ' + stateName[p.state] + ' | ' + (p.author || '?') + ':' + (p.branch || '?') + ' | ' + p.base +
 			' | ' + p.dirs + ' | ' + p.behind + ' | ' + (p.merge.conflict ? '❌ ' + p.merge.conflict.join(', ') : 'без конфликтов') +
 			' | ' + tests + ' | ' + sp + ' |');
