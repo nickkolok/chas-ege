@@ -52,6 +52,10 @@
  *                     (по умолчанию нет: около 200 МБ на сборку, а нужен он только графикам)
  *   --prune           после отчёта удалить из кеша сборки, не нужные этому запуску
  *                     (сборки других пачек и прошлых devel — тоже)
+ *
+ * Колонка silentpr: «форк: принят» или «не принято N»; «—» — silentpr ни в одном форке нет;
+ * «ветка PR не найдена» — искать было не по чему (автор или ветка PR неизвестны);
+ * «не искали» — с --no-silentpr.
  */
 
 const fs = require('fs');
@@ -152,7 +156,10 @@ async function main() {
 				}
 			}
 			p.silentpr = [];
-			if (!p.author || !p.branch) continue;
+			if (!p.author || !p.branch) {
+				p.silentprNote = 'ветка PR не найдена';
+				continue;
+			}
 			const name = 'silentpr/' + p.author.toLowerCase() + '/' + p.branch;
 			for (const [f, map] of branches) {
 				if (!map.has(name)) continue;
@@ -345,8 +352,9 @@ async function main() {
 				if (added.length) tests += '; подключены: ' + added.map((f) => '`' + f + '`').join(', ');
 			}
 		} else if (b) tests = '❌ итог тестов не найден';
-		const sp = (p.silentpr || []).map((s) => s.fork + ': ' + (s.pending ? 'не принято ' + s.pending +
-			(s.clean ? '' : ', ❌ конфликт с головой PR') : 'принят')).join('; ');
+		const sp = !o.silentpr ? 'не искали' : p.silentprNote ? p.silentprNote : !p.silentpr.length ? '—'
+			: p.silentpr.map((s) => s.fork + ': ' + (s.pending ? 'не принято ' + s.pending +
+				(s.clean ? '' : ', ❌ конфликт с головой PR') : 'принят')).join('; ');
 		w('| #' + n + ' | ' + stateName[p.state] + ' | ' + (p.author || '?') + ':' + (p.branch || '?') + ' | ' + p.base +
 			' | ' + p.dirs + ' | ' + p.behind + ' | ' + (p.merge.conflict ? '❌ ' + p.merge.conflict.join(', ') : 'без конфликтов') +
 			' | ' + tests + ' | ' + sp + ' |');
