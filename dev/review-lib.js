@@ -447,8 +447,41 @@ function saveState(cache, state) {
 	fs.writeFileSync(stateFile(cache), JSON.stringify(state, null, '\t'));
 }
 
+/**
+ * Журнал прогонов dev/consumers-diff.js — <кеш>/consumers-runs.jsonl, по строке JSON на прогон:
+ * {time, before, after, beforeTree, afterTree, beforeEval, iterations, out, summary}. Деревья —
+ * деревья git сборок (как ключи кеша): по ним review-batch.js находит прогоны на сборке PR,
+ * какой бы спецификацией её ни задали (номер PR, коммит, каталог ../wt-N/build)
+ */
+function consumersRunsFile(cache) {
+	return path.join(cache, 'consumers-runs.jsonl');
+}
+
+function recordConsumersRun(cache, entry) {
+	fs.mkdirSync(cache, { recursive: true });
+	fs.appendFileSync(consumersRunsFile(cache), JSON.stringify(entry) + '\n');
+}
+
+/** Прогоны из журнала, старые первыми; битые строки пропускаются */
+function consumersRuns(cache) {
+	let text = '';
+	try {
+		text = fs.readFileSync(consumersRunsFile(cache), 'utf8');
+	} catch (e) {
+		return [];
+	}
+	return text.split('\n').filter(Boolean).map((l) => {
+		try {
+			return JSON.parse(l);
+		} catch (e) {
+			return null;
+		}
+	}).filter(Boolean);
+}
+
 module.exports = {
 	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH,
 	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, forkBranches, prBase,
 	mergeCommit, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls, cacheUsage, pruneCache,
+	recordConsumersRun, consumersRuns,
 };

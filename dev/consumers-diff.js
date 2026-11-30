@@ -59,7 +59,8 @@
  *                    правленые копии: если в DIR есть файл по тому же пути, берётся он
  *
  * Прочее:
- *   --iterations N (10), --seed S (1), --jobs N (ядра), --out DIR (каталог JSON),
+ *   --iterations N (10), --seed S (1), --jobs N (ядра), --out DIR (каталог JSON и копии отчёта report.md;
+ *                    сам прогон — строкой в журнал <кеш>/consumers-runs.jsonl, его читает review-batch.js),
  *   --expect-change RE   пути, у которых задания должны измениться (остальные — неожиданные);
  *                    «ожидали изменений, их нет» — тоже код 1: правка не подействовала;
  *                    без ключа изменений не ждём нигде: любое «изменился» — неожиданное
@@ -546,7 +547,20 @@ async function main() {
 		lines.push('', '| шаблон | итог | подробности |', '|---|---|---|');
 		lines.push(...rows);
 	}
-	lines.push('', 'JSON: `' + out + '` (before, before2, after; исходники шаблонов — src).');
+	lines.push('', 'JSON: `' + out + '` (before, before2, after; исходники шаблонов — src; этот отчёт — report.md).');
+	// Отчёт — и в каталог --out, а прогон — в журнал кеша: review-batch.js покажет его у сборки PR
+	// (по дереву git сборки «после»), так что номер PR ведёт к JSON прогона
+	fs.writeFileSync(path.join(out, 'report.md'), lines.join('\n') + '\n');
+	const tree = (b) => (L.readMeta(b.dir) || {}).tree || null;
+	try {
+		L.recordConsumersRun(cache, {
+			time: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), before: o.before, after: o.after,
+			beforeTree: tree(before), afterTree: tree(after), beforeEval: o.beforeEval || [],
+			iterations: o.iterations, out, summary: lines[0],
+		});
+	} catch (e) {
+		say('журнал прогонов не записан: ' + (e.message || e));
+	}
 	console.log(lines.join('\n'));
 	process.exit(bad ? 1 : 0);
 }

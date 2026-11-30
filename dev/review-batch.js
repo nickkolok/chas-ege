@@ -33,7 +33,9 @@
  *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов,
  *    имена упавших тестов и лог npm test (<кеш>/logs/<дерево>.test.log);
  *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки
- *    (grunt в копии не трогает кеш), с --dist — и dist (нужен sh/headless-debug.mjs).
+ *    (grunt в копии не трогает кеш), с --dist — и dist (нужен sh/headless-debug.mjs);
+ *  - в «Сборках» — таблица: сборка, дерево git, каталог, рабочая копия и прогоны
+ *    dev/consumers-diff.js, у которых «после» — эта сборка (журнал <кеш>/consumers-runs.jsonl).
  *
  * Сборки кешируются по дереву git (по умолчанию в $TMPDIR/chas-review): повторный
  * запуск без изменений ничего не пересобирает. Повторный запуск печатает, что
@@ -555,10 +557,20 @@ async function main() {
 		w();
 		w('Раннер сборки: `node <сборка>/dev/run-node-template.js --filepath zdn/… --iterations 300 --seed 1 --json`.');
 		w();
+		// Прогоны dev/consumers-diff.js, у которых «после» — эта сборка (по дереву git): номер PR
+		// ведёт к каталогу --out с JSON и report.md. Самые свежие — первыми, до трёх
+		const runs = L.consumersRuns(cache).reverse();
+		const cell = (s) => String(s).replace(/\|/g, '\\|');
+		w('| сборка | дерево | каталог сборки | рабочая копия | consumers-diff на ней («после») |');
+		w('|---|---|---|---|---|');
 		for (const key of Object.keys(builds)) {
 			const b = builds[key];
-			w('- ' + (key === 'devel' ? 'devel' : '#' + key) + ': `' + (b.dir || b.error) + '`' +
-				(worktrees[key] ? ', рабочая копия `' + worktrees[key] + '`' : ''));
+			const mine = b.tree ? runs.filter((r) => r.afterTree === b.tree) : [];
+			const shown = mine.slice(0, 3).map((r) => '`' + r.out + '` (' + r.time.slice(0, 16).replace('T', ' ') + ', ' +
+				r.before + ' → ' + r.after + '): ' + r.summary.replace(/^\*\*[^*]*\*\*:\s*/, ''));
+			w('| ' + (key === 'devel' ? 'devel' : '#' + key) + ' | ' + (b.tree ? '`' + b.tree.slice(0, 12) + '`' : '') +
+				' | `' + (b.dir || b.error) + '` | ' + (worktrees[key] ? '`' + worktrees[key] + '`' : '') + ' | ' +
+				cell(shown.join('<br>') + (mine.length > 3 ? '<br>и ещё ' + (mine.length - 3) : '')) + ' |');
 		}
 		// Кеш сам не чистится: размер и то, что можно удалить, — в отчёт; --prune удаляет
 		const keep = new Set(Object.values(builds).filter((b) => b.dir).map((b) => b.tree));
