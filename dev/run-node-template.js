@@ -23,7 +23,8 @@
  *   --no-tex            не печатать LaTeX-блок
  *   --json              машинный вывод: JSON-массив результатов; у задачи, чей чертёж
  *                       бросил исключение, есть поле drawError (и строка в stderr)
- *   --quiet             не транслировать console.log из недр библиотек
+ *   --quiet             не транслировать console.log из недр библиотек; одинаковые
+ *                       console.warn — один раз, а в конце — сколько раз повторились (и с --json)
  *   --eval <выражение>  вычислить выражение в окружении бандла (как в консоли
  *                       otladka.html) и напечатать результат; можно указать
  *                       несколько; с --filepath не сочетается
@@ -131,7 +132,7 @@ try {
 } catch (e) { /* остаёмся без канвасов */ }
 
 // ---------------------------------------------------------------------------
-// 2. jsdom-окружение (приём обкатан в dev/run-node-tests.js)
+// 2. jsdom-окружение (приём обкатан в test/run-node-tests.js)
 // ---------------------------------------------------------------------------
 const virtualConsole = new VirtualConsole();
 const spamPatterns = ['отработал', 'загружен', 'добавлен', 'запрошен', 'Не удалось выделить настройки'];
@@ -142,7 +143,32 @@ virtualConsole.on('log', (...a) => {
 	console.log(s);
 });
 virtualConsole.on('info', (...a) => { if (!opts.quiet) console.log(a.join(' ')); });
-virtualConsole.on('warn', (...a) => console.warn(a.join(' ')));
+// С --quiet одинаковые предупреждения библиотеки печатаются один раз, а в конце — сколько
+// раз они повторились: setTask проверяет текст до модификаторов (allDecimalsToStandard и т. п.),
+// и «Результат проверки вопроса» приходило на каждой попытке retryWhileError —
+// у 11382 тысячи строк на 1200 задач, а в готовых задачах этих ошибок нет.
+// Первое вхождение — сразу, а не в конце: если шаблон потом зависнет и процесс убьют
+// снаружи (consumers-diff.js --timeout), оно уже в stderr; бесконечный цикл не даёт
+// выполниться и обработчику сигнала. Итог по повторам — при любом выходе (process.exit).
+const quietWarnings = new Map();
+virtualConsole.on('warn', (...a) => {
+	const s = a.join(' ');
+	if (!opts.quiet) {
+		console.warn(s);
+		return;
+	}
+	const n = quietWarnings.get(s) || 0;
+	quietWarnings.set(s, n + 1);
+	if (!n) console.warn('[предупреждение библиотеки] ' + s);
+});
+function flushQuietWarnings() {
+	for (const [s, n] of quietWarnings) {
+		// Одной строкой: у разных предупреждений бывает одинаковая первая строка
+		if (n > 1) console.warn('[предупреждение библиотеки повторилось, всего ×' + n + '] ' + s.replace(/\s+/g, ' ').trim().slice(0, 150));
+	}
+	quietWarnings.clear();
+}
+process.on('exit', flushQuietWarnings);
 virtualConsole.on('error', (...a) => console.error(a.join(' ')));
 virtualConsole.on('jsdomError', (e) => {
 	// jsdom не реализует canvas.getContext и пр. — для генерации это не нужно
@@ -213,7 +239,7 @@ evalInWindow(`
 		if (__probeCtx) window.CanvasRenderingContext2D = __probeCtx.constructor;
 	}
 	// В jsdom без npm-пакета «canvas» этого класса нет — даём пустой прототип
-	// (тот же приём, что в dev/run-node-tests.js). Рисование (vopr.dey) без
+	// (тот же приём, что в test/run-node-tests.js). Рисование (vopr.dey) без
 	// бэкенда не вызывается, а генерация тегов <canvas> — чисто строковая.
 	if (!window.CanvasRenderingContext2D) {
 		window.CanvasRenderingContext2D = function () {};
@@ -559,6 +585,7 @@ exitAfterFlush(hadFailures ? 1 : 0);
  * @param {number} code - код возврата
  */
 function exitAfterFlush(code) {
+	flushQuietWarnings();
 	// Пока вывод дописывается, окно jsdom не должно ничего исполнять:
 	// иначе успевают сработать его события и таймеры (например, обработчик
 	// load из бандла) и напечатать в stderr постороннюю ошибку
