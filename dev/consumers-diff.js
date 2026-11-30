@@ -57,7 +57,8 @@
  *
  * Прочее:
  *   --iterations N (10), --seed S (1), --jobs N (ядра), --out DIR (каталог JSON),
- *   --expect-change RE   пути, у которых изменения ожидаются (остальные — неожиданные);
+ *   --expect-change RE   пути, у которых задания должны измениться (остальные — неожиданные);
+ *                    «ожидали изменений, их нет» — тоже код 1: правка не подействовала;
  *                    без ключа изменений не ждём нигде: любое «изменился» — неожиданное
  *   --allow-change RE    пути, у которых изменения допустимы, но не обязательны
  *                    («изменился (допустимо)»; без изменений — просто «байт в байт»);
@@ -69,6 +70,10 @@
  *   --cache DIR      кеш сборок (как у review-batch.js)
  *   --runner build   раннер каждой сборки (по умолчанию обе стороны идут через раннер
  *                    этой рабочей копии: правка самого раннера не выдаётся за изменение заданий)
+ *
+ * У «изменился» в подробностях — что именно изменилось: до трёх самых частых замен слов в тексте
+ * задач («Пётра → Петра» ×7) и первый изменившийся ответ. Если слова отличаются одним символом,
+ * рядом — его код: «деcятый → десятый» (U+0063 → U+0441) с виду одинаковы.
  *
  * Ошибка в чертеже (поле drawError раннера) считается отдельно: «чертёж стал падать» —
  * неожиданное изменение, даже если картинки совпали.
@@ -83,8 +88,11 @@
  * Каталог --out можно использовать повторно: исходники шаблонов (src) и раннеры (runner)
  * в нём каждый раз создаются заново, JSON перезаписываются.
  *
- * Код возврата 1 — есть неожиданные изменения (без --expect-change и --allow-change — любые), шаблон стал
- * падать (целиком или частью задач), чертёж стал падать или эталон не повторяется.
+ * Код возврата 1 — есть неожиданные изменения (без --expect-change и --allow-change — любые), ожидаемых
+ * изменений нет, шаблон стал падать (целиком или частью задач), чертёж стал падать, эталон не повторяется
+ * или шаблона из списка (пути, --list) нет ни в исходниках, ни в --before-dir/--after-dir — «пути нет»:
+ * опечатка в списке не должна пройти молча.
+ * Код возврата 2 — скрипт не отработал: ошибка в ключах, сборка не удалась, не выбрано ни одного шаблона.
  */
 
 const fs = require('fs');
@@ -130,6 +138,15 @@ function parseArgs(argv) {
 }
 
 const say = (...a) => console.error(...a);
+
+/** Форма слова при числе: plural(1, 'путь', 'пути', 'путей') → «путь», 3 → «пути», 11 → «путей» */
+function plural(n, one, few, many) {
+	const d = n % 10;
+	const dd = n % 100;
+	if (d === 1 && dd !== 11) return one;
+	if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return few;
+	return many;
+}
 
 /** Коммит, который обозначает спецификация (или null для каталога сборки) */
 function specCommit(root, U, spec) {
@@ -246,6 +263,42 @@ async function runTemplate(build, cwd, file, o, outFile) {
 	return { code: r.code, tasks, text: tasks ? JSON.stringify(tasks) : null, error };
 }
 
+/** Код символа: U+0441 */
+const codePoint = (ch) => 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+
+/**
+ * Что изменилось в тексте задач: до трёх самых частых замен слов «было → стало» (×сколько раз).
+ * Текст — без тегов (формулы и картинки не в счёт); слова сравниваются по местам, если их число
+ * не изменилось, иначе — первое место, где тексты расходятся (по три слова контекста).
+ */
+function wordChanges(a, b) {
+	const words = (t) => t.txt.replace(/<img[^>]*>/g, ' ').replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean);
+	const seen = new Map();
+	const add = (k) => seen.set(k, (seen.get(k) || 0) + 1);
+	for (let i = 0; i < Math.min(a.length, b.length); i++) {
+		const wa = words(a[i]);
+		const wb = words(b[i]);
+		if (wa.length === wb.length) {
+			for (let j = 0; j < wa.length; j++) {
+				if (wa[j] === wb[j]) continue;
+				let note = '';
+				if ([...wa[j]].length === [...wb[j]].length) {
+					const ca = [...wa[j]];
+					const cb = [...wb[j]];
+					const diff = ca.map((c, k) => k).filter((k) => ca[k] !== cb[k]);
+					if (diff.length === 1) note = ' (' + codePoint(ca[diff[0]]) + ' → ' + codePoint(cb[diff[0]]) + ')';
+				}
+				add('«' + wa[j] + ' → ' + wb[j] + '»' + note);
+			}
+		} else {
+			let j = 0;
+			while (j < wa.length && wa[j] === wb[j]) j++;
+			add('«…' + wa.slice(j, j + 3).join(' ') + '…» → «…' + wb.slice(j, j + 3).join(' ') + '…»');
+		}
+	}
+	return [...seen].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, n]) => k + (n > 1 ? ' ×' + n : ''));
+}
+
 function describe(a, b) {
 	const img = (t) => (t.txt.match(/<img[^>]*>/g) || []).join();
 	const txt = (t) => t.txt.replace(/<img[^>]*>/g, '');
@@ -260,7 +313,14 @@ function describe(a, b) {
 	const parts = [];
 	if (a.length !== b.length) parts.push('задач ' + a.length + ' → ' + b.length);
 	parts.push('ответ ≠ ' + d.ver, 'рисунок ≠ ' + d.img, 'текст ≠ ' + d.txt, 'решение ≠ ' + d.rsh + ' из ' + n);
-	return parts.join(', ');
+	let s = parts.join(', ');
+	if (d.txt) s += '; текст: ' + wordChanges(a, b).join(', ');
+	const firstVer = [...Array(n).keys()].find((i) => JSON.stringify(a[i].ver) !== JSON.stringify(b[i].ver));
+	if (firstVer !== undefined) {
+		const v = (x) => JSON.stringify(x).slice(0, 60);
+		s += '; ответ (' + a[firstVer].label + '): ' + v(a[firstVer].ver) + ' → ' + v(b[firstVer].ver);
+	}
+	return s;
 }
 
 async function main() {
@@ -299,8 +359,9 @@ async function main() {
 		before: pick(o.beforeDir, f, srcDir('base')),
 		after: pick(o.afterDir, f, afterSrcRef !== srcRef ? srcDir('after') : srcDir('base')),
 	}));
-	const lost = files.length - items.length;
-	if (lost) say('нет в ' + srcRef.slice(0, 9) + ': ' + lost + ' путей — пропущены');
+	// Пути, которых нет нигде (опечатка в --list, шаблон удалён), — в отчёт и в код возврата
+	const lost = files.filter((f) => !known(f));
+	if (lost.length) say('нет в ' + srcRef.slice(0, 9) + ' и в правленых копиях — пропускаю ' + lost.length + ' ' + plural(lost.length, 'путь', 'пути', 'путей') + ': ' + lost.join(', '));
 
 	if (o.fromPrs) {
 		const open = openPulls();
@@ -322,7 +383,7 @@ async function main() {
 			prFiles.forEach((f) => items.push({ file: f, label: '#' + n + ' ' + f, before: srcDir('pr-' + n), after: srcDir('pr-' + n) }));
 		}
 	}
-	if (!items.length) throw new Error('Не выбрано ни одного шаблона.');
+	if (!items.length) throw new Error('Не выбрано ни одного шаблона' + (lost.length ? ' (нет: ' + lost.join(', ') + ')' : '') + '.');
 
 	say('шаблонов: ' + items.length + ', по ' + o.iterations + ' задач, зерно ' + o.seed + ', потоков ' + o.jobs + ' …');
 	const results = await L.pool(items, o.jobs, async (it, i) => {
@@ -415,10 +476,18 @@ async function main() {
 		if (kind === 'изменился' && (expect || allow) && !expected) kind = 'изменился неожиданно';
 		if (kind === 'байт в байт' && expected) kind = 'ожидали изменений, их нет';
 		// Без --expect-change и --allow-change изменений не ждём нигде: любое изменение — неожиданное
-		const unexpected = ['стал падать', 'изменился неожиданно', 'чертёж стал падать', 'эталон не повторяется'];
+		const unexpected = ['стал падать', 'изменился неожиданно', 'чертёж стал падать', 'эталон не повторяется',
+			'ожидали изменений, их нет'];
 		if (unexpected.includes(kind) || (kind === 'изменился' && !expect)) bad++;
 		count[kind] = (count[kind] || 0) + 1;
 		if (kind !== 'байт в байт' || note) rows.push('| ' + it.label + ' | ' + kind + ' | ' + note.replace(/\|/g, '\\|') + ' |');
+	}
+
+	for (const f of lost) {
+		count['пути нет'] = (count['пути нет'] || 0) + 1;
+		bad++;
+		rows.push('| ' + f + ' | пути нет | ни в ' + srcRef.slice(0, 9) + (afterSrcRef !== srcRef ? ', ни в ' + afterSrcRef.slice(0, 9) : '') +
+			', ни в --before-dir/--after-dir |');
 	}
 
 	const lines = [];
