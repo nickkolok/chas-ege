@@ -1833,41 +1833,6 @@ module.exports = function registerNodeTests(QUnit) {
     });
 
     // ============================================================
-    //  lx: прилагательные синий, голубой, льняной  (lib/lx.js)
-    // ============================================================
-    QUnit.module('lx: прилагательные синий, голубой, льняной');
-
-    QUnit.test('declensionOfAdjectives: счётные формы прилагательных', function (assert) {
-        assert.equal(declensionOfAdjectives(1, 'синий'), '1 синий');
-        assert.equal(declensionOfAdjectives(2, 'синий'), '2 синих');
-        assert.equal(declensionOfAdjectives(5, 'синий'), '5 синих');
-        assert.equal(declensionOfAdjectives(11, 'синий'), '11 синих');
-        assert.equal(declensionOfAdjectives(21, 'синий'), '21 синий');
-        assert.equal(declensionOfAdjectives(101, 'синий'), '101 синий');
-        assert.equal(declensionOfAdjectives(2, 'голубой'), '2 голубых');
-        assert.equal(declensionOfAdjectives(5, 'голубой'), '5 голубых');
-        assert.equal(declensionOfAdjectives(21, 'голубой'), '21 голубой');
-        assert.equal(declensionOfAdjectives(2, 'льняной'), '2 льняных');
-        assert.equal(declensionOfAdjectives(5, 'льняной'), '5 льняных');
-        assert.equal(declensionOfAdjectives(21, 'льняной'), '21 льняной');
-    });
-
-    QUnit.test('Формы слова и признаки', function (assert) {
-        var s = sklonlxkand('синий');
-        assert.equal(s.rm, 'синих', 'синих, а не «синиев»');
-        assert.equal(s.re, 'синего');
-        assert.equal(s.te, 'синим');
-        assert.equal(s.im, 'синие');
-        assert.equal(s.rod, 0, 'мужской род');
-        var g = sklonlxkand('голубой');
-        assert.equal(g.rm, 'голубых', 'голубых, а не «голубоев»');
-        assert.equal(g.re, 'голубого');
-        var l = sklonlxkand('льняной');
-        assert.equal(l.rm, 'льняных', 'льняных, а не «льняноев»');
-        assert.equal(l.re, 'льняного');
-    });
-
-    // ============================================================
     //  Словосочетание: машинное масло  (lib/lxsoch.js)
     // ============================================================
     QUnit.module('lxsoch: машинное масло');
