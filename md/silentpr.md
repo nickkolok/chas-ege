@@ -55,7 +55,7 @@ git fetch upstream '+refs/pull/*/head:refs/remotes/upstream/pr/*'
 ```bash
 N=3720
 h=$(git rev-parse upstream/pr/$N)
-for u in chas-ege-selena chas-ege-ulyana chas-ege-ellariya kira-dry-everywhere sugarhedgehog kalendar2 zer00player; do
+for u in chas-ege-selena chas-ege-ulyana chas-ege-ellariya kira-dry-everywhere chas-ege-vega sugarhedgehog kalendar2 zer00player; do
 	git ls-remote https://github.com/$u/chas-ege | grep "^$h" | grep refs/heads/ | sed "s|^|$u |"
 done
 # chas-ege-ulyana 24ba28dfa…	refs/heads/lib-selectverbgender-irregular
@@ -132,6 +132,20 @@ for b in $(git branch -r --list 'me/silentpr/*'); do
 	echo "$b: не принято коммитов — $(git rev-list --count $b --not upstream/devel --remotes='upstream/pr/*')"
 done
 ```
+
+**Все `silentpr` к пачке PR — во всех форках.** Перед ревью пачки ([ревью пачки](review_batch.md))
+полезно знать, какие правки к её PR уже прислали другие и что из них ещё не принято. Это колонка
+`silentpr` в отчёте `dev/review-batch.js` (#3812): «форк: принят», «не принято N» (и сольются ли
+непринятые коммиты с нынешней головой PR), «—» — `silentpr` нет ни в одном форке. Коммит, который
+автор перенёс к себе через `cherry-pick`, считается принятым. Без сборок — секунды:
+
+```bash
+node dev/review-batch.js --no-build --no-worktrees $PRS > /tmp/batch.md
+```
+
+Что именно не принято: `git log --oneline FETCH_HEAD --not upstream/pr/N upstream/devel upstream/md-qwen-repo-structure`
+после `git fetch https://github.com/<форк>/chas-ege silentpr/<автор>/<ветка>`. Список форков — `KNOWN_FORKS`
+в `dev/review-lib.js`, дописать свой — ключ `--forks`.
 
 Смёржен ли сам PR: `git merge-base --is-ancestor upstream/pr/3720 upstream/devel && echo смёржен`
 (PR вливаются merge-коммитом, поэтому голова смёрженного PR — предок `devel`).
