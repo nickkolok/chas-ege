@@ -26,11 +26,11 @@
  *  - ветку PR и silentpr к нему во всех известных форках: принят или сколько
  *    коммитов не принято;
  *  - что меняет каждый PR (по папкам), общие файлы, конфликты с базой и попарно (PR, слитых с базой);
- *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
- *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов;
  *  - раздел «Потребители»: на каждый PR в devel, который меняет lib/ или src/, — готовая
  *    команда dev/consumers-diff.js с --after-src N (шаблоны «после» — из PR): функции из диффа —
  *    --grep с --from-prs, слова словарей lx и массивы om.* с ними — --list <кеш>/consumers/N.list;
+ *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
+ *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов;
  *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки
  *    (grunt в копии не трогает кеш), с --dist — и dist (нужен sh/headless-debug.mjs).
  *
@@ -81,43 +81,6 @@ function tryMerge(root, a, b) {
 		return { conflict: [failed], failed };
 	}
 }
-
-const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--forks a,b] [--worktrees DIR | --no-worktrees] [--dist] [--prune]';
-
-function parseArgs(argv) {
-	const o = { prs: [], jobs: Math.max(1, Math.floor(os.cpus().length / 2)), cache: null, build: true,
-		silentpr: true, forks: [], worktrees: undefined, dist: false, prune: false, pruneHours: 24 };
-	for (let i = 0; i < argv.length; i++) {
-		const a = argv[i];
-		const value = () => {
-			if (argv[i + 1] === undefined) throw new Error('Ключ ' + a + ' требует значения.');
-			return argv[++i];
-		};
-		if (/^#?\d+$/.test(a)) o.prs.push(Number(a.replace('#', '')));
-		else if (a === '--jobs') o.jobs = Math.max(1, parseInt(value(), 10) || 1);
-		else if (a === '--cache') o.cache = value();
-		else if (a === '--no-build') o.build = false;
-		else if (a === '--no-silentpr') o.silentpr = false;
-		else if (a === '--forks') o.forks = value().split(',').filter(Boolean);
-		else if (a === '--worktrees') o.worktrees = value();
-		else if (a === '--no-worktrees') o.worktrees = null;
-		else if (a === '--dist') o.dist = true;
-		else if (a === '--prune') o.prune = true;
-		else if (a === '--prune-hours') {
-			o.pruneHours = Number(value());
-			if (!(o.pruneHours >= 0)) throw new Error('--prune-hours — число часов, не меньше 0.');
-		}
-		else if (a === '-h' || a === '--help') {
-			console.log(USAGE);
-			process.exit(0);
-		} else throw new Error('Непонятный аргумент ' + a + '.\n' + USAGE);
-	}
-	if (!o.prs.length) throw new Error('Не указаны номера PR.\n' + USAGE);
-	o.prs = [...new Set(o.prs)];
-	return o;
-}
-
-const short = (sha) => (sha || '').slice(0, 9);
 
 // Словари: правка в них — не правка функции, потребители ищутся иначе (md/vocabulary.md)
 const LX_FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxchisl.js'];
@@ -213,6 +176,43 @@ function wordTemplates(root, ref, words, om) {
 	return [...new Set(r.split('\n').filter(Boolean).map((l) => l.slice(ref.length + 1)))]
 		.filter((f) => f.endsWith('.js') && !/\/(main|fipi)\.js$/.test(f)).sort();
 }
+
+const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--forks a,b] [--worktrees DIR | --no-worktrees] [--dist] [--prune]';
+
+function parseArgs(argv) {
+	const o = { prs: [], jobs: Math.max(1, Math.floor(os.cpus().length / 2)), cache: null, build: true,
+		silentpr: true, forks: [], worktrees: undefined, dist: false, prune: false, pruneHours: 24 };
+	for (let i = 0; i < argv.length; i++) {
+		const a = argv[i];
+		const value = () => {
+			if (argv[i + 1] === undefined) throw new Error('Ключ ' + a + ' требует значения.');
+			return argv[++i];
+		};
+		if (/^#?\d+$/.test(a)) o.prs.push(Number(a.replace('#', '')));
+		else if (a === '--jobs') o.jobs = Math.max(1, parseInt(value(), 10) || 1);
+		else if (a === '--cache') o.cache = value();
+		else if (a === '--no-build') o.build = false;
+		else if (a === '--no-silentpr') o.silentpr = false;
+		else if (a === '--forks') o.forks = value().split(',').filter(Boolean);
+		else if (a === '--worktrees') o.worktrees = value();
+		else if (a === '--no-worktrees') o.worktrees = null;
+		else if (a === '--dist') o.dist = true;
+		else if (a === '--prune') o.prune = true;
+		else if (a === '--prune-hours') {
+			o.pruneHours = Number(value());
+			if (!(o.pruneHours >= 0)) throw new Error('--prune-hours — число часов, не меньше 0.');
+		}
+		else if (a === '-h' || a === '--help') {
+			console.log(USAGE);
+			process.exit(0);
+		} else throw new Error('Непонятный аргумент ' + a + '.\n' + USAGE);
+	}
+	if (!o.prs.length) throw new Error('Не указаны номера PR.\n' + USAGE);
+	o.prs = [...new Set(o.prs)];
+	return o;
+}
+
+const short = (sha) => (sha || '').slice(0, 9);
 const say = (...a) => console.error(...a);
 
 async function main() {
