@@ -87,17 +87,14 @@
 				let h = ctx.canvas.height;
 
 				// Наклонная плоскость (прямоугольный треугольник-клин)
+				// Высота клина — не больше baseLeftY − 60: при крутом угле укорачивается основание,
+				// а не срезается вершина, чтобы угол на рисунке был равен angleDegrees
 				let baseLeftX = 40;
 				let baseLeftY = h - 40;
-				let baseRightX = w - 40;
+				let baseRightX = baseLeftX + Math.min(w - 80, (baseLeftY - 60) / Math.tan(angleRad));
 				let baseRightY = h - 40;
 				let topX = baseRightX;
 				let topY = baseLeftY - (baseRightX - baseLeftX) * Math.tan(angleRad);
-
-				// Ограничение по высоте
-				if (topY < 60) {
-					topY = 60;
-				}
 
 				// Рисуем клин
 				ctx.strokeStyle = '#333';
@@ -122,12 +119,12 @@
 				// Обозначение угла наклона
 				ctx.strokeStyle = '#333';
 				ctx.lineWidth = 1.5;
-				ctx.drawArc(baseLeftX, baseLeftY, 35, -Math.PI, -Math.PI + angleRad);
+				ctx.drawArc(baseLeftX, baseLeftY, 35, -angleRad, 0);
 
 				// Подпись угла α
-				let alphaAngle = -Math.PI + angleRad / 2;
-				let alphaX = baseLeftX + 45 * Math.cos(alphaAngle);
-				let alphaY = baseLeftY + 45 * Math.sin(alphaAngle);
+				let alphaAngle = -angleRad / 2;
+				let alphaX = baseLeftX + 50 * Math.cos(alphaAngle);
+				let alphaY = baseLeftY + 50 * Math.sin(alphaAngle);
 				ctx.font = '16px serif';
 				ctx.fillStyle = '#333';
 				ctx.textAlign = 'center';
