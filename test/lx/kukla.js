@@ -17,7 +17,7 @@ module.exports = function registerLxKuklaTests(QUnit) {
 
     QUnit.test('Винительный падеж', function (assert) {
         assert.equal(chislitlx(1, 'кукла', 'v'), '1 куклу');
-        assert.equal(chislitlx(2, 'кукла', 'v'), '2 куклы');
+        assert.equal(chislitlx(2, 'кукла', 'v'), '2 кукол', 'одушевлённое (купить двух кукол), как vm');
         assert.equal(chislitlx(5, 'кукла', 'v'), '5 кукол');
         assert.equal(chislitlx(21, 'кукла', 'v'), '21 куклу');
     });
