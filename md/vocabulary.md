@@ -24,6 +24,51 @@ text += 'купил ' + items[0].ve + ', ' + items[1].ve + ' и ' + items[2].ve;
 // "купил ручку, тетрадь и линейку"
 ```
 
+### Какие ещё слова кончаются так же: обратный словарь
+
+Окончание в `lxskl` и новая статья в `lx` действуют на все несловарные слова с тем же концом:
+`sklonlxkand` склоняет несловарное слово по самому длинному его окончанию среди ключей `lx` и `lxskl`. Прежде чем добавлять окончание или статью, полезно увидеть всех
+«соседей по окончанию» с одушевлённостью и формами. Их даёт словарь OpenCorpora через pymorphy3 —
+в облачной песочнице он ставится из PyPI за секунды, без прав на систему:
+
+```bash
+pip install -q --target /tmp/pymorphy pymorphy3 pymorphy3-dicts-ru
+cat > /tmp/rev.py <<'EOF'
+import sys
+sys.path.insert(0, sys.argv[1])
+import pymorphy3
+# Начальные формы с окончанием suffix и частью речи pos, по алфавиту с конца слова:
+# одушевлённость, род, род. ед., им. мн., род. мн.
+pydir, suffix, pos = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else 'NOUN')
+m = pymorphy3.MorphAnalyzer()
+seen = {}
+for word, tag, normal, para_id, idx in m.dictionary.iter_known_words():
+	if idx != 0 or pos not in tag or not word.endswith(suffix) or word in seen:
+		continue
+	if any(g in tag for g in ('Geox', 'Name', 'Surn', 'Patr', 'Orgn', 'Abbr')):
+		continue
+	p = next((x for x in m.parse(word) if x.normal_form == word and pos in x.tag), None)
+	if p is None:
+		continue
+	forms = [f.word if f else '—' for f in (p.inflect(c) for c in ({'gent', 'sing'}, {'nomn', 'plur'}, {'gent', 'plur'}))]
+	anim = 'одуш' if 'anim' in p.tag else 'неодуш' if 'inan' in p.tag else '?'
+	seen[word] = [anim, str(p.tag.gender or '')] + forms
+for w in sorted(seen, key=lambda x: x[::-1]):
+	print(w, *seen[w], sep='\t')
+EOF
+python3 -I /tmp/rev.py /tmp/pymorphy ёж NOUN
+# ёж	одуш	masc	ежа	ежи	ежей
+# грабёж	неодуш	masc	грабежа	грабежи	грабежей
+# …	(18 строк: кроме «ёж», все неодушевлённые — отсюда окончания -бёж … -тёж в lxskl, #3872)
+```
+
+- Около 30 с на запрос: скрипт перебирает весь словарь (около 185 тыс. начальных форм и все их словоформы).
+- Третий аргумент — часть речи: `ADJF` — полные прилагательные (`ний ADJF` — «синий», «последний»…).
+- Названия, имена, фамилии, отчества, организации и сокращения отброшены: для шаблонов они не нужны.
+- Ё в словаре пишется не везде («рубеж» — через е), поэтому у окончания с ё стоит проверить и вариант с е
+  (`python3 -I /tmp/rev.py /tmp/pymorphy еж NOUN`).
+- Это справка, а не истина: формы и одушевлённость сверяют со словарём (Зализняк, МАС), как и любую статью `lx`.
+
 
 
 
