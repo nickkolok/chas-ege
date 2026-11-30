@@ -35,7 +35,7 @@ module.exports = function registerSluchchTests(QUnit) {
             assert.deepEqual(slValues(1.5, 3.7), [2, 3], 'sl(1.5, 3.7): начало вверх до 2, конец не дальше 3');
             var inside = slValues(0.013, 0.089, 0.001);
             assert.ok(inside.length > 2 && inside.every(function (x) { return x >= 0.013 - 1e-9 && x <= 0.089 + 1e-9; }),
-                'sl(0.013, 0.089, 0.001): целых в диапазоне нет (интервал (0; 1)) — режим его не трогает, а не всегда 1, как в 320195');
+                'sl(0.013, 0.089, 0.001): целых в диапазоне нет (интервал (0; 1)) — режим его не трогает, а не 0 или 1 (вне диапазона), как раньше в 320195');
             assert.ok(slValues(2.1, 2.9, 0.1).every(function (x) { return x > 2 && x < 3; }), 'sl(2.1, 2.9, 0.1): внутри (2; 3) — как обычно');
             assert.deepEqual(slValues(2, 2.9), [2], 'sl(2, 2.9): целое 2 в отрезке есть — только оно');
             assert.deepEqual(slValues(2, 5), [2, 3, 4, 5], 'sl(2, 5): целый диапазон — без изменений');
