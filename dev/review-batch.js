@@ -28,6 +28,9 @@
  *  - что меняет каждый PR (по папкам), общие файлы, конфликты с базой и попарно (PR, слитых с базой);
  *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
  *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов;
+ *  - раздел «Потребители»: на каждый PR в devel, который меняет lib/ или src/, — готовая
+ *    команда dev/consumers-diff.js с --after-src N (шаблоны «после» — из PR): функции из диффа —
+ *    --grep с --from-prs, слова словарей lx и массивы om.* с ними — --list <кеш>/consumers/N.list;
  *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки
  *    (grunt в копии не трогает кеш), с --dist — и dist (нужен sh/headless-debug.mjs).
  *
@@ -115,6 +118,101 @@ function parseArgs(argv) {
 }
 
 const short = (sha) => (sha || '').slice(0, 9);
+
+// Словари: правка в них — не правка функции, потребители ищутся иначе (md/vocabulary.md)
+const LX_FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxchisl.js'];
+// Словари, которые читает одна функция: их потребители — вызовы этой функции
+const DICT_READERS = { 'lib/lxskl.js': 'sklonlxkand', 'lib/lxglagol.js': 'selectVerbGender', 'lib/lxkratk.js': 'selectParticipleGender' };
+
+/**
+ * Что искать у потребителей правки lib/ и src/ (база..слияние PR с базой), по диффу:
+ * - functions — изменённые и новые функции: заголовки ханков (git пишет там функцию, внутри
+ *   которой правка) и строки «function f(» и «X.prototype.f =» среди добавленных;
+ * - words — изменённые слова словарей lx (их ключи в добавленных и удалённых строках,
+ *   а если там ключа нет — ключ статьи из заголовка ханка);
+ * - om — массивы om.* из lib/osnmas.js.
+ * Заголовки — подсказка, а не список: правка сразу после функции попадает в заголовок
+ * с её именем (md/review_batch.md, «Порядок работы»)
+ */
+function consumerHints(root, from, to) {
+	const functions = new Set();
+	const words = new Set();
+	const om = new Set();
+	const diff = L.git(['diff', '-U0', from, to, '--', 'lib', 'src'], root);
+	let file = '';
+	let hunk = null;
+	const flush = () => {
+		if (!hunk) return;
+		if (LX_FILES.includes(file)) {
+			const keys = hunk.lines.join('\n').match(/\blx\[['"]([^'"]+)['"]\]/g) || [];
+			if (keys.length) keys.forEach((k) => words.add(k.slice(4, -2)));
+			else if (/^lx\[['"]([^'"]+)['"]\]/.test(hunk.header)) words.add(/^lx\[['"]([^'"]+)['"]\]/.exec(hunk.header)[1]);
+		} else if (DICT_READERS[file]) {
+			functions.add(DICT_READERS[file]);
+		} else if (file === 'lib/osnmas.js') {
+			(hunk.lines.concat(hunk.header).join('\n').match(/\bom\.([A-Za-z_]\w*)/g) || []).forEach((m) => om.add(m.slice(3)));
+		} else {
+			const h = /(?:function\s+([A-Za-z_$][\w$]*)\s*\(|([A-Za-z_$][\w$]*)\s*[:=]\s*function\b|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(hunk.header);
+			if (h) functions.add(h[1] || h[2] || h[3]);
+			hunk.lines.filter((l) => l.startsWith('+')).forEach((l) => {
+				const m = /(?:\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(l);
+				if (m) functions.add(m[1] || m[2]);
+			});
+		}
+		hunk = null;
+	};
+	for (const line of diff.split('\n')) {
+		const f = /^diff --git a\/\S+ b\/(\S+)/.exec(line);
+		if (f) {
+			flush();
+			file = f[1];
+			continue;
+		}
+		const h = /^@@ [^@]* @@ ?(.*)$/.exec(line);
+		if (h) {
+			flush();
+			hunk = { header: h[1], lines: [] };
+			continue;
+		}
+		if (hunk && /^[+-]/.test(line) && !/^(\+\+\+|---) /.test(line)) hunk.lines.push(line);
+	}
+	flush();
+	return { functions: [...functions].sort(), words: [...words].sort(), om: [...om].sort() };
+}
+
+/**
+ * Шаблоны devel со словами words: слово в кавычках и слово, которое кончается им (новый ключ lx —
+ * ещё и окончание несловарных слов: lx['ёж'] и «чертёж», md/vocabulary.md), и с массивами om.*
+ */
+function wordTemplates(root, ref, words, om) {
+	const pats = [];
+	words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+		.forEach((w) => pats.push('[\'"]' + w + '[\'"]', '[^ \'"]' + w + '[\'"]'));
+	om.forEach((a) => pats.push('om\\.' + a + '\\b'));
+	// Массивы om.* и decor.*, где слово есть: шаблон пишет om.trickyColors, а не 'синий'.
+	// Массив — последнее «om.X =» или «decor.X =» выше строки со словом (так и в многострочных)
+	for (const file of ['lib/osnmas.js', 'lib/decorations.js']) {
+		let current = null;
+		let text = '';
+		try {
+			text = L.git(['show', ref + ':' + file], root);
+		} catch (e) { /* файла нет */ }
+		for (const line of text.split('\n')) {
+			const a = /^\s*((?:om|decor)\.[A-Za-z_]\w*)\s*=/.exec(line);
+			if (a) current = a[1];
+			if (current && words.some((w) => line.includes('\'' + w + '\'') || line.includes('"' + w + '"'))) {
+				pats.push(current.replace('.', '\\.') + '\\b');
+			}
+		}
+	}
+	if (!pats.length) return [];
+	let r = '';
+	try {
+		r = L.git(['grep', '-l', '-E'].concat(...pats.map((p) => ['-e', p]), [ref, '--', 'zdn']), root);
+	} catch (e) { /* ничего не найдено */ }
+	return [...new Set(r.split('\n').filter(Boolean).map((l) => l.slice(ref.length + 1)))]
+		.filter((f) => f.endsWith('.js') && !/\/(main|fipi)\.js$/.test(f)).sort();
+}
 const say = (...a) => console.error(...a);
 
 async function main() {
@@ -387,6 +485,48 @@ async function main() {
 	w();
 	w('Конфликты между PR: ' + (pairConflicts.length ? '' : 'нет'));
 	pairConflicts.forEach(([a, b, files]) => w('- #' + a + ' и #' + b + ': ' + files.map((f) => '`' + f + '`').join(', ')));
+
+	// Потребители: готовая команда dev/consumers-diff.js на каждый PR в devel, который меняет lib/ или src/.
+	// Всегда с --after-src N: иначе «после» — шаблоны из базы, и шаблон, который PR сам чинит,
+	// выглядит сломанным (514110 в #3847). Слова словарей — списком шаблонов в файле (--list),
+	// функции — --grep с --from-prs (шаблоны открытых PR тоже)
+	const consumerPrs = live.filter((n) => pr[n].base === 'devel' && pr[n].files.some((f) => /^(lib|src)\//.test(f)));
+	if (consumerPrs.length) {
+		w();
+		w('## Потребители');
+		w();
+		w('Команды `dev/consumers-diff.js` — по диффу PR, слитого с базой. Функции взяты из заголовков ханков и новых');
+		w('определений — это подсказка, а не полный список; слова словарей — шаблоны со словом в кавычках и со словом,');
+		w('которое им кончается ([Склонение](md/vocabulary.md), «Кто читает словари»). Шаблоны «после» — из PR (`--after-src`).');
+		const listDir = path.join(cache, 'consumers');
+		fs.mkdirSync(listDir, { recursive: true });
+		for (const n of consumerPrs) {
+			const p = pr[n];
+			const to = p.merge && !p.merge.conflict ? p.merge.commit : p.head;
+			const h = consumerHints(root, U + '/devel', to);
+			const tpl = wordTemplates(root, U + '/devel', h.words, h.om);
+			const what = [];
+			if (h.functions.length) what.push('функции ' + h.functions.map((f) => '`' + f + '`').join(', '));
+			if (h.words.length) what.push('слова ' + h.words.map((x) => '`' + x + '`').join(', '));
+			if (h.om.length) what.push('массивы ' + h.om.map((x) => '`om.' + x + '`').join(', '));
+			w();
+			w('- #' + n + ': ' + (what.length ? what.join('; ') : 'ни функций, ни слов в диффе не нашлось — смотреть дифф') +
+				(tpl.length ? '; шаблонов со словами и массивами — ' + tpl.length : ''));
+			if (!h.functions.length && !tpl.length) continue;
+			const args = ['--before', 'devel', '--after', String(n), '--after-src', String(n)];
+			if (tpl.length) {
+				const listFile = path.join(listDir, n + '.list');
+				fs.writeFileSync(listFile, tpl.join('\n') + '\n');
+				args.push('--list', listFile);
+			}
+			if (h.functions.length) args.push('--grep', '\'\\b(' + h.functions.join('|') + ')\\(\'', '--from-prs');
+			const outBase = path.join(os.tmpdir(), 'cd-' + n);
+			w();
+			w('  ```bash');
+			w('  node dev/consumers-diff.js ' + args.join(' ') + ' --out ' + outBase + ' > ' + outBase + '.md 2> ' + outBase + '.err');
+			w('  ```');
+		}
+	}
 	if (o.build) {
 		w();
 		w('## Сборки');
