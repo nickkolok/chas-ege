@@ -72,6 +72,9 @@ module.exports = function registerSelectParticipleGenderTests(QUnit) {
         });
     });
 
+    QUnit.test('Несловарное слово с именем свойства Object.prototype — обычным правилом', function (assert) {
+        assert.notEqual(selectParticipleGender('constructor', 1), undefined);
+    });
 
     QUnit.test('Род из объекта и числа строкой', function (assert) {
         assert.equal(selectParticipleGender('равен', { rod: 1 }), 'равна');
