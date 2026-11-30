@@ -256,48 +256,27 @@ node build/dev/run-node-template.js --filepath /tmp/392118.js --iterations 300 -
 
 Раннер график jqplot не рисует: в `txt` вместо него пустой
 `<div id="jqplotTarget…">`, `canvasImages` — 0, и `dev/contact-sheet.js` показать нечего.
-`sh/headless-debug.mjs` тоже не поможет: он выгружает LaTeX, и в нём остаётся тот же пустой `div`.
 График строит только jqplot в браузере, поэтому задачи генерируются на странице отладки
-`dist/sh/otladka.html` (её кладёт `grunt`), и каждая снимается скриншотом
-(`puppeteer` уже есть в `devDependencies`). Из корня рабочей копии со сборкой:
+`dist/sh/otladka.html` (её кладёт `grunt`), и каждая снимается скриншотом —
+`sh/headless-debug.mjs --screenshots <каталог>` (#3866). Из корня рабочей копии со сборкой:
 
 ```bash
+CHROME=$(ls /opt/pw-browsers/chromium-*/chrome-linux64/chrome | head -1)   # облачная песочница Claude Code
 mkdir -p tmp-review && git show pr-1234:zdn/physoge2026/6/3514.js > tmp-review/3514.js
-node -e '
-const puppeteer = require("puppeteer");
-const path = require("path");
-const [tpl, out, n = 6] = process.argv.slice(1);
-(async () => {
-	const browser = await puppeteer.launch({executablePath: process.env.CHROME,
-		args: ["--no-sandbox", "--allow-file-access-from-files"]});
-	const page = await browser.newPage();
-	await page.setViewport({width: 900, height: 900});
-	const hash = encodeURIComponent(JSON.stringify({filepath: "../../" + tpl, autostartFile: true}));
-	await page.goto("file://" + path.resolve("dist/sh/otladka.html") + "#" + hash, {waitUntil: "networkidle0"});
-	let prev = "";
-	for (let i = 0; i < n; i++) {
-		if (i) await page.evaluate(() => createFromFile());
-		const h = await page.waitForFunction((prev) => {
-			const d = document.querySelector("#question [id^=jqplotTarget]");
-			return d && d.id !== prev && d.querySelector(".jqplot-xaxis") && d.id;
-		}, {timeout: 30000}, prev);
-		prev = await h.jsonValue();
-		await (await page.$("#question")).screenshot({path: out + "-" + i + ".png"});
-	}
-	await browser.close();
-})();' tmp-review/3514.js /tmp/3514 6
-montage /tmp/3514-*.png -tile 3x -geometry 450x+4+4 /tmp/3514-sheet.png   # один лист, ImageMagick
+node sh/headless-debug.mjs --filepath tmp-review/3514.js --browser "$CHROME" --temp-profile \
+	--headless --fast --iterations 6 --screenshots /tmp/3514
+montage /tmp/3514/3514-*.png -tile 3x -geometry 450x+4+4 /tmp/3514-sheet.png   # один лист, ImageMagick
 ```
 
+- Снимки — `<шаблон>-01.png`…, при `preference` — `<шаблон>-c<комбинация>-01.png`. Перед каждым скрипт
+  ждёт MathJax, картинки и оси каждого графика (и с `--fast`): прежний график не попадёт в новый снимок.
 - Шаблон должен лежать **внутри** рабочей копии: страница отладки открывает его по пути
   от `dist/sh/` (`../../` + путь от корня). `tmp-review/` потом удалить.
-- Каждый снимок ждёт **новый** `jqplotTarget…` с осями: после `createFromFile()` старый график
-  какое-то время ещё на странице, и без сравнения `id` снимок может повторить прежнюю задачу.
-- `CHROME` — путь к Chrome или Chromium; без него `puppeteer` берёт браузер, скачанный при `npm install`.
-  В облачной песочнице Claude Code — `/opt/pw-browsers/chromium-*/chrome-linux64/chrome`.
+- `dist/` есть в рабочей копии после `grunt`; в `../wt-N` из `dev/review-batch.js` (#3812) — с ключом `--dist`
+  (без него `dist` в `../wt-N` нет: около 200 МБ на PR; [ревью пачки](review_batch.md), «Диск»).
 - Зерна здесь нет: это выборка, а не прогон «байт в байт». Ответ на снимке не виден — числа графика
   сверяют с решением (оно в `rsh` прогона раннера) по смыслу: например, что конец прямой стоит в узле сетки.
-- Шесть снимков — около 4 с (шаблон 3514, ноябрь 2026).
+- Шесть снимков — около 4 с (шаблон 3514 из #3660, ноябрь 2026).
 
 ### Функция библиотеки без шаблона: `--eval`
 
@@ -340,7 +319,7 @@ node build/dev/run-node-template.js --filepath zdn/matoge2024/17/356767.js \
 - Ключей может быть несколько, они выполняются по порядку; ошибка в коде — код возврата 1.
 - Правка `sl` или режимов проверяется на всех шаблонах с дробным шагом, `devel` против PR,
   и сравнивается, сколько шаблонов не генерируется или **зависает** (см. «Подводные камни»).
-- `--before-eval` есть в раннере с PR `claude/runner-before-eval`; на более старой сборке —
+- `--before-eval` есть в раннере с #3868; на более старой сборке —
   временная копия шаблона со строкой `sluchch.onlyIntegers = true;` в начале.
 
 ### Несколько PR сразу: отдельный `git worktree` на каждый
@@ -408,6 +387,23 @@ done
 получает предупреждение, хотя в итоговой задаче хвоста нет: модификатор пропускает каждую дробь
 через `.ts()` и пишет `0{,}21`.
 
+С `--json` или `--quiet` (с #3861) раннер печатает каждое такое предупреждение один раз,
+а перед выходом — сколько раз оно повторилось, одной строкой; без них — на каждой генерации, как прежде:
+
+```
+[предупреждение библиотеки] Результат проверки вопроса:
+	txt : 6 и более цифр после десятичной запятой (если так и должно быть, установите vopr.kat.bdr значение 1; ;
+…
+[предупреждение библиотеки повторилось, всего ×1010] Результат проверки вопроса: txt : 6 и более цифр после десятичной запятой (если так и должно быть, установите vopr.kat.bdr значение 1; ;
+```
+
+Строка итога — до 1024 знаков (#3878; до него — до 150, и длинное
+предупреждение обрывалось на полуслове). Повторившиеся предупреждения всех шаблонов `zdn/`
+(ноябрь 2026) — не длиннее 260 знаков.
+
+Число после `×` — сколько раз сработала проверка (на 77343, 300 задач × 8 комбинаций — 1010 и 506
+для двух разных сообщений, в сумме столько же строк, сколько печаталось до #3861).
+
 Поэтому мерило — итоговый JSON прогона, а не stderr:
 
 ```bash
@@ -420,8 +416,8 @@ console.log("задач:", ts.length, "с хвостами:", bad.length);' /tmp
 
 - Хвостов в JSON нет — предупреждение безвредно, но и не нужно: обычно оно лечится счётом в целых
   (`k * x_cm / 1000` даёт `0.21`). Это мелочь, а не блокирующее замечание. Для шаблонов 3504 и 29620
-  (ноябрь 2026) предупреждение печаталось в 172 генерациях из 300 и в 490 из 1200, а хвостов
-  в JSON не было ни в одной задаче.
+  (ноябрь 2026, до #3861 — по строке на генерацию) предупреждение печаталось в 172 генерациях из 300
+  и в 490 из 1200, а хвостов в JSON не было ни в одной задаче.
 - Хвосты есть и в JSON — замечание к шаблону: модификатора нет, или число попало туда,
   где он его не видит (например, уже с запятой после ручного `.ts()`).
 - Теги убираются целиком (`<[^>]*>`), а не только `<img>`: у `addJqplot` в `txt` есть
