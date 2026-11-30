@@ -141,7 +141,7 @@ done
 ```bash
 PRS="3649 3650 3662 3837"
 FORKS="chas-ege-selena chas-ege-ulyana chas-ege-ellariya kira-dry-everywhere chas-ege-vega sugarhedgehog kalendar2 zer00player"
-git fetch -q upstream devel '+refs/pull/*/head:refs/remotes/upstream/pr/*'
+git fetch -q upstream devel md-qwen-repo-structure '+refs/pull/*/head:refs/remotes/upstream/pr/*'
 # автор каждого открытого PR — из поиска GitHub (одна выдача на все), в нижнем регистре
 gh api -X GET search/issues --paginate -f per_page=100 -f q='repo:nickkolok/chas-ege is:pr is:open' \
 	--jq '.items[] | "\(.number) \(.user.login | ascii_downcase)"' > /tmp/authors.txt
@@ -158,7 +158,7 @@ for n in $PRS; do
 	[ -n "$b" ] || { echo "$n: ветка PR не найдена (автор — ${a:-не открыт?})"; continue; }
 	awk -v r="refs/heads/silentpr/$a/$b" '$3 == r' /tmp/forks.txt | while read u sha ref; do
 		git fetch -q https://github.com/$u/chas-ege "$ref"
-		echo "$n $u: не принято коммитов — $(git rev-list --count FETCH_HEAD --not upstream/pr/$n upstream/devel)"
+		echo "$n $u: не принято коммитов — $(git rev-list --count FETCH_HEAD --not upstream/pr/$n upstream/devel upstream/md-qwen-repo-structure)"
 	done
 done
 # 3662 kira-dry-everywhere: не принято коммитов — 1
@@ -179,10 +179,12 @@ done
 - Счёт идёт по хешам: коммит, который автор перенёс в PR через `cherry-pick` (тот же патч под другим
   хешем), здесь считается непринятым. `dev/review-batch.js` сравнивает патчи (`git rev-list --cherry-pick`)
   и считает такой коммит принятым.
-- `--not … upstream/devel`: в `silentpr` бывает слияние с `devel` (когда его попросили),
-  и без `devel` в счёт попали бы все коммиты `devel`, которых нет в PR (у #3662 — 840 вместо 2).
+- `--not … upstream/devel upstream/md-qwen-repo-structure`: в `silentpr` бывает слияние с базой PR
+  (когда его попросили), и без неё в счёт попали бы все коммиты базы, которых нет в PR
+  (у #3662 — 840 вместо 2). Обе ветки — потому что пачка бывает смешанной: PR в `devel`
+  и PR в ветку документации.
 - Имя сравнивается целиком (`$3 == r`), а не как префикс: ветки `newtask3523` и `newtask3523-v3` — разные PR.
-- Что именно не принято: `git log --oneline FETCH_HEAD --not upstream/pr/N upstream/devel` после
+- Что именно не принято: `git log --oneline FETCH_HEAD --not upstream/pr/N upstream/devel upstream/md-qwen-repo-structure` после
   `git fetch https://github.com/<форк>/chas-ege silentpr/<автор>/<ветка>`.
 - В облачной песочнице Claude Code такой цикл с вложенными `$(…)` может отклонить проверка
   безопасности оболочки; тогда записать его в файл и запустить `bash файл.sh`
