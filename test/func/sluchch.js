@@ -149,6 +149,18 @@ module.exports = function registerSluchchTests(QUnit) {
         });
     });
 
+    QUnit.test('режим «преимущественно натуральные»: slKrome без retryWhile… отдаёт дробные, а не ошибку', function (assert) {
+        withForceIntegers('slKrome натуральные', function () {
+            // Как в mat2014/B11/8.js: в режиме шаг 0.1 — на 1, и все числа исключены
+            var x = slKrome(isZ, 0.1, 4.9, 0.1);
+            assert.ok(!Number.isInteger(x) && x > 0.1 - 1e-9 && x < 4.9 + 1e-9, 'slKrome(isZ, 0.1, 4.9, 0.1): ' + x);
+            assert.strictEqual(sluchch.forceIntegers, true, 'после slKrome режим снова включён');
+            var y = slKrome(5, 1, 9, 0.5);
+            assert.ok(Number.isInteger(y) && y !== 5, 'slKrome(5, 1, 9, 0.5): целые подходят — целое (' + y + ')');
+        });
+        assert.throws(function () { slKrome(isZ, 1, 3); }, /Too hard restrictions/, 'без режима — прежняя ошибка');
+    });
+
     QUnit.test('sl в обычном режиме: режимы печати его не меняют', function (assert) {
         var originalRandom = Math.random;
         Math.random = require('seedrandom')('обычный режим');
