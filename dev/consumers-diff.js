@@ -70,6 +70,10 @@
  *   --cache DIR      кеш сборок (как у review-batch.js)
  *   --runner build   раннер каждой сборки (по умолчанию обе стороны идут через раннер
  *                    этой рабочей копии: правка самого раннера не выдаётся за изменение заданий)
+ *   --before-eval КОД  код в окружении бандла до шаблона, на обеих сторонах (ключ раннера, #3868;
+ *                    можно повторять). Режимы печати: --before-eval 'sluchch.onlyIntegers = true'
+ *                    или 'sluchch.forceIntegers = true' — правка sl сравнивается в режиме, devel
+ *                    против PR, и видно, что стало падать или зависать. Режим — в строке итога
  *
  * У «изменился» в подробностях — что именно изменилось: до трёх самых частых замен слов в тексте
  * задач («Пётра → Петра» ×7) и первый изменившийся ответ. Если слова отличаются одним символом,
@@ -101,10 +105,10 @@ const path = require('path');
 const L = require('./review-lib.js');
 
 const USAGE = 'Использование: node dev/consumers-diff.js --before СБОРКА --after СБОРКА [пути…] [--grep RE] [--list FILE] [--from-prs [--prs N,M]] ' +
-	'[--src REF] [--after-src REF] [--before-dir DIR] [--after-dir DIR] [--iterations N] [--seed S] [--jobs N] [--out DIR] [--expect-change RE] [--allow-change RE] [--no-repeat] [--timeout S] [--cache DIR]';
+	'[--src REF] [--after-src REF] [--before-dir DIR] [--after-dir DIR] [--iterations N] [--seed S] [--jobs N] [--out DIR] [--expect-change RE] [--allow-change RE] [--no-repeat] [--timeout S] [--cache DIR] [--before-eval КОД]';
 
 function parseArgs(argv) {
-	const o = { files: [], grep: [], iterations: 10, seed: 1, jobs: os.cpus().length, repeat: true, fromPrs: false, prs: null, runner: 'current', timeout: 120 };
+	const o = { files: [], grep: [], iterations: 10, seed: 1, jobs: os.cpus().length, repeat: true, fromPrs: false, prs: null, runner: 'current', timeout: 120, beforeEval: [] };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		const value = () => {
@@ -123,6 +127,7 @@ function parseArgs(argv) {
 		else if (a === '--no-repeat') o.repeat = false;
 		else if (a === '--timeout') o.timeout = Number(value());
 		else if (a === '--runner') o.runner = value();
+		else if (a === '--before-eval') o.beforeEval.push(value());
 		else if (a === '-h' || a === '--help') {
 			console.log(USAGE);
 			process.exit(0);
@@ -242,7 +247,8 @@ function prepareRunner(root, build, side, o, out) {
 
 async function runTemplate(build, cwd, file, o, outFile) {
 	const r = await L.run('node', [build.runner, '--filepath', file,
-		'--iterations', String(o.iterations), '--seed', String(o.seed), '--json', '--quiet'], { cwd, timeout: o.timeout * 1000 });
+		'--iterations', String(o.iterations), '--seed', String(o.seed), '--json', '--quiet']
+		.concat(...o.beforeEval.map((code) => ['--before-eval', code])), { cwd, timeout: o.timeout * 1000 });
 	// Зависший шаблон убит: вывода нет, это падение с причиной «завис»
 	if (r.timedOut) {
 		fs.mkdirSync(path.dirname(outFile), { recursive: true });
@@ -338,6 +344,16 @@ async function main() {
 	const after = await resolveBuild(root, U, o.after, cache);
 	before.runner = prepareRunner(root, before, 'before', o, out);
 	after.runner = prepareRunner(root, after, 'after', o, out);
+	// Раннер старше #3868 --before-eval не знает и принимает код за путь к шаблону: все шаблоны
+	// «падали бы и до, и после». С --runner build такой раннер может достаться сборке
+	if (o.beforeEval.length) {
+		for (const b of [before, after]) {
+			if (!fs.readFileSync(b.runner, 'utf8').includes('--before-eval')) {
+				throw new Error('Раннер ' + b.runner + ' не знает --before-eval (он появился в #3868): ' +
+					'запустите без --runner build или соберите сторону поновее.');
+			}
+		}
+	}
 	// Шаблоны PR — из PR, слитого с базой (commit), а не из головы: у PR со старой базой
 	// в голове нет шаблонов, добавленных в devel позже, и они «стали бы падать»
 	const srcRef = o.src ? specCommit(root, U, o.src).commit : before.commit || L.git(['rev-parse', U + '/devel'], root);
@@ -491,7 +507,8 @@ async function main() {
 	}
 
 	const lines = [];
-	lines.push('**' + o.before + ' → ' + o.after + '**: шаблонов ' + results.length + ', по ' + o.iterations + ' задач, зерно ' + o.seed + '. ' +
+	lines.push('**' + o.before + ' → ' + o.after + '**: шаблонов ' + results.length + ', по ' + o.iterations + ' задач, зерно ' + o.seed +
+		(o.beforeEval.length ? ', --before-eval ' + o.beforeEval.map((c) => '`' + c + '`').join(' ') : '') + '. ' +
 		Object.entries(count).map(([k, v]) => k + ': ' + v).join('; ') + '.');
 	if (rows.length) {
 		lines.push('', '| шаблон | итог | подробности |', '|---|---|---|');
