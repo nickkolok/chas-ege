@@ -36,13 +36,13 @@
         function answAboutMoreInMonth(intervals, answ, monthIndex, MoreP) {
             let wasMore = intervals.map(interval => interval[monthIndex] > MoreP);
             let monthNames = ['первый', 'второй', 'последний'];
-            addUniqueAnsw(wasMore, answ, 'за ' + monthNames[monthIndex] + ' месяц периода было продано больше ' + convert(MoreP) + ' холодильников');
+            addUniqueAnsw(wasMore, answ, 'за ' + monthNames[monthIndex] + ' месяц периода было продано больше ' + chislitlx(convert(MoreP), 'холодильник', 'r'));
         }
 
         function answAboutLessInMonth(intervals, answ, monthIndex, LessP) {
             let wasLess = intervals.map(interval => interval[monthIndex] < LessP);
             let monthNames = ['первый', 'второй', 'последний'];
-            addUniqueAnsw(wasLess, answ, 'за ' + monthNames[monthIndex] + ' месяц периода было продано меньше ' + convert(LessP) + ' холодильников');
+            addUniqueAnsw(wasLess, answ, 'за ' + monthNames[monthIndex] + ' месяц периода было продано меньше ' + chislitlx(convert(LessP), 'холодильник', 'r'));
         }
 
         function answAboutSlowRise(intervals, answ) {
@@ -71,7 +71,7 @@
 
             let maxEI = incr.maxE();
             let wasMaxDeltaI = intervals.map((_, i) => incr[i] === maxEI);
-            addUniqueAnsw(wasMaxDeltaI, answ, 'за этот период ежемесячный объём продаж увеличился на ' + convertDelta(maxEI) + ' холодильников');
+            addUniqueAnsw(wasMaxDeltaI, answ, 'за этот период ежемесячный объём продаж увеличился на ' + chislitlx(convertDelta(maxEI), 'холодильник', 'v'));
         }
 
         function answAboutMaxDeltaD(intervals, answ) {
@@ -85,7 +85,7 @@
 
             let maxED = decr.maxE();
             let wasMaxDeltaD = intervals.map((_, i) => decr[i] === maxED);
-            addUniqueAnsw(wasMaxDeltaD, answ, 'за этот период ежемесячный объём продаж уменьшился на ' + convertDelta(maxED) + ' холодильников');
+            addUniqueAnsw(wasMaxDeltaD, answ, 'за этот период ежемесячный объём продаж уменьшился на ' + chislitlx(convertDelta(maxED), 'холодильник', 'v'));
         }
 
         let month = om.months;
