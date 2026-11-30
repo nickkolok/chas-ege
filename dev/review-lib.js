@@ -240,6 +240,7 @@ function cacheDir(opt) {
 	const dir = opt || path.join(os.tmpdir(), 'chas-review');
 	fs.mkdirSync(path.join(dir, 'builds'), { recursive: true });
 	fs.mkdirSync(path.join(dir, 'logs'), { recursive: true });
+	fs.mkdirSync(path.join(dir, 'dists'), { recursive: true });
 	return dir;
 }
 
@@ -265,6 +266,8 @@ function readMeta(dir) {
 /**
  * Сборка коммита: каталог <cache>/builds/<дерево> с dev/run-node-template.js и lib/
  * (то, что grunt кладёт в build/), и итог npm test в review-meta.json.
+ * dist/ (страница отладки dist/sh/otladka.html для sh/headless-debug.mjs) — отдельно,
+ * в <cache>/dists/<дерево> (distDir): около 200 МБ, а раннеру и consumers-diff.js он не нужен.
  * Если такое дерево уже собрано — сразу ответ из кеша.
  * Два вызова с одним деревом (два PR, слияния которых с базой совпали) не собирают
  * его дважды в одной рабочей копии: второй ждёт первого и получает тот же результат.
@@ -281,14 +284,16 @@ function buildCommit(root, commit, opts = {}) {
 }
 
 // Версия review-meta.json: сборки из кеша со старой версией собираются заново
-const META_VERSION = 2;
+// (3 — с dist/ в <cache>/dists)
+const META_VERSION = 3;
 
 async function buildTree(root, commit, tree, { cache, log } = {}) {
 	const dir = path.join(cache, 'builds', tree);
+	const distDir = path.join(cache, 'dists', tree);
 	const meta = readMeta(dir);
-	if (meta && meta.version === META_VERSION) return Object.assign({ dir, cached: true }, meta);
+	if (meta && meta.version === META_VERSION) return Object.assign({ dir, distDir, cached: true }, meta);
 	// Каталог без review-meta.json (прерванная сборка) или со старой версией — заново
-	if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+	for (const d of [dir, distDir]) if (fs.existsSync(d)) fs.rmSync(d, { recursive: true, force: true });
 
 	const nm = nodeModules(root);
 	const link = path.join(cache, 'builds', 'node_modules');
@@ -323,10 +328,12 @@ async function buildTree(root, commit, tree, { cache, log } = {}) {
 		testFiles: [...t.out.matchAll(/тест подключён:\s*(\S+)/g)].map((m) => m[1]).sort(),
 		testCode: t.code,
 	};
+	if (fs.existsSync(path.join(wt, 'dist'))) fs.renameSync(path.join(wt, 'dist'), distDir);
 	fs.renameSync(path.join(wt, 'build'), dir);
+	// review-meta.json — последним: по нему сборка считается готовой (и build, и dist)
 	fs.writeFileSync(path.join(dir, 'review-meta.json'), JSON.stringify(result, null, '\t'));
 	git(['worktree', 'remove', '--force', wt], root);
-	return Object.assign({ dir, cached: false }, result);
+	return Object.assign({ dir, distDir, cached: false }, result);
 }
 
 function stateFile(cache) {
