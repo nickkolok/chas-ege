@@ -50,8 +50,11 @@
  *   --no-worktrees    не заводить рабочие копии
  *   --dist            хранить dist/ сборок в кеше и копировать его в ../wt-<N>
  *                     (по умолчанию нет: около 200 МБ на сборку, а нужен он только графикам)
- *   --prune           после отчёта удалить из кеша сборки, не нужные этому запуску
- *                     (сборки других пачек и прошлых devel — тоже)
+ *   --prune           после отчёта удалить из кеша сборки, не нужные этому запуску и не нужные
+ *                     никому --prune-hours часов (сборки прошлых devel и старых пачек; сборки
+ *                     параллельной пачки или идущего consumers-diff.js — нет: им пользовались сейчас)
+ *   --prune-hours H   сколько часов сборка без обращений ещё не считается ненужной (по умолчанию 24;
+ *                     0 — удалить всё, что не нужно этому запуску)
  *
  * Колонка silentpr: «форк: принят» или «не принято N»; «—» — silentpr ни в одном форке нет;
  * «ветка PR не найдена» — искать было не по чему (автор или ветка PR неизвестны);
@@ -67,7 +70,7 @@ const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [-
 
 function parseArgs(argv) {
 	const o = { prs: [], jobs: Math.max(1, Math.floor(os.cpus().length / 2)), cache: null, build: true,
-		silentpr: true, forks: [], worktrees: undefined, dist: false, prune: false };
+		silentpr: true, forks: [], worktrees: undefined, dist: false, prune: false, pruneHours: 24 };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		const value = () => {
@@ -84,6 +87,10 @@ function parseArgs(argv) {
 		else if (a === '--no-worktrees') o.worktrees = null;
 		else if (a === '--dist') o.dist = true;
 		else if (a === '--prune') o.prune = true;
+		else if (a === '--prune-hours') {
+			o.pruneHours = Number(value());
+			if (!(o.pruneHours >= 0)) throw new Error('--prune-hours — число часов, не меньше 0.');
+		}
 		else if (a === '-h' || a === '--help') {
 			console.log(USAGE);
 			process.exit(0);
@@ -380,14 +387,15 @@ async function main() {
 		}
 		// Кеш сам не чистится: размер и то, что можно удалить, — в отчёт; --prune удаляет
 		const keep = new Set(Object.values(builds).filter((b) => b.dir).map((b) => b.tree));
-		const u = L.cacheUsage(cache, keep);
+		const u = L.cacheUsage(cache, keep, o.pruneHours);
 		const mb = (kb) => Math.round(kb / 1024) + ' МБ';
+		const unused = u.trees.filter((t) => !t.used);
 		w();
 		w('Кеш `' + cache + '`: сборок ' + u.trees.length + ', ' + mb(u.kb) + '; не нужны этому запуску — ' +
-			u.trees.filter((t) => !t.used).length + ', ' + mb(u.staleKb) +
+			unused.length + ', из них без обращений ' + o.pruneHours + ' ч — ' + u.stale.length + ', ' + mb(u.staleKb) +
 			(o.prune ? '' : u.staleKb ? ' (удалит `--prune`)' : ''));
 		if (o.prune) {
-			const r = L.pruneCache(cache, keep);
+			const r = L.pruneCache(cache, keep, o.pruneHours);
 			w('`--prune`: удалено сборок ' + r.count + ', ' + mb(r.kb) + '.');
 		}
 	}

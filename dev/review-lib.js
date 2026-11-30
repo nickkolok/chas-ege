@@ -261,6 +261,16 @@ function nodeModules(root) {
 	return fs.realpathSync(nm);
 }
 
+/** Отметить, что сборкой пользовались сейчас (mtime review-meta.json) */
+function touchMeta(dir) {
+	const now = new Date();
+	try {
+		fs.utimesSync(path.join(dir, 'review-meta.json'), now, now);
+	} catch (e) {
+		// нет файла или нет прав — не повод ронять сборку
+	}
+}
+
 function readMeta(dir) {
 	try {
 		return JSON.parse(fs.readFileSync(path.join(dir, 'review-meta.json'), 'utf8'));
@@ -301,7 +311,12 @@ async function buildTree(root, commit, tree, { cache, log, dist } = {}) {
 	const meta = readMeta(dir);
 	// distDir в ответе — только если dist в кеше есть (null — сборка без него)
 	const withDist = (o) => Object.assign(o, { distDir: fs.existsSync(distDir) ? distDir : null });
-	if (meta && meta.version === META_VERSION && (!dist || fs.existsSync(distDir))) return withDist(Object.assign({ dir, cached: true }, meta));
+	if (meta && meta.version === META_VERSION && (!dist || fs.existsSync(distDir))) {
+		// Время последнего обращения — по review-meta.json: --prune не трогает сборки,
+		// которыми недавно пользовались (параллельная пачка, идущий consumers-diff.js)
+		touchMeta(dir);
+		return withDist(Object.assign({ dir, cached: true }, meta));
+	}
 	// Каталог без review-meta.json (прерванная сборка), со старой версией или без нужного dist — заново
 	for (const d of [dir, distDir]) if (fs.existsSync(d)) fs.rmSync(d, { recursive: true, force: true });
 
@@ -348,11 +363,14 @@ async function buildTree(root, commit, tree, { cache, log, dist } = {}) {
 }
 
 /**
- * Что лежит в кеше сборок: {trees: [{tree, kb, used}], kb, staleKb}. used — дерево есть в keep
- * (сборки этого запуска). Размер — по du -sk (каталог build около 25 МБ, dist около 200 МБ).
- * Кеш сам не чистится: после каждого мержа в devel слияния PR с ним — новые деревья.
+ * Что лежит в кеше сборок: {trees: [{tree, kb, used, recent}], kb, staleKb}. used — дерево есть
+ * в keep (сборки этого запуска); recent — сборкой пользовались за последние keepHours часов
+ * (mtime review-meta.json, его обновляет каждое обращение из review-batch.js и consumers-diff.js).
+ * staleKb — не used и не recent: то, что удалит pruneCache. Размер — по du -sk
+ * (каталог build около 25 МБ, dist около 200 МБ). Кеш сам не чистится: после каждого мержа
+ * в devel слияния PR с ним — новые деревья.
  */
-function cacheUsage(cache, keep) {
+function cacheUsage(cache, keep, keepHours = 24) {
 	const byTree = new Map();
 	for (const sub of ['builds', 'dists']) {
 		const d = path.join(cache, sub);
@@ -371,20 +389,33 @@ function cacheUsage(cache, keep) {
 			if (m) kbOf.set(m[2], Number(m[1]));
 		}
 	}
+	const since = Date.now() - keepHours * 3600 * 1000;
+	const recentOf = (tree) => {
+		try {
+			return fs.statSync(path.join(cache, 'builds', tree, 'review-meta.json')).mtimeMs >= since;
+		} catch (e) {
+			return false; // прерванная сборка без review-meta.json или один dist без build
+		}
+	};
 	const trees = [...byTree].map(([tree, dirs]) => ({
-		tree, dirs, used: keep.has(tree), kb: dirs.reduce((s, d) => s + (kbOf.get(d) || 0), 0),
+		tree, dirs, used: keep.has(tree), recent: recentOf(tree), kb: dirs.reduce((s, d) => s + (kbOf.get(d) || 0), 0),
 	}));
+	const stale = trees.filter((t) => !t.used && !t.recent);
 	return {
 		trees,
+		stale,
 		kb: trees.reduce((s, t) => s + t.kb, 0),
-		staleKb: trees.filter((t) => !t.used).reduce((s, t) => s + t.kb, 0),
+		staleKb: stale.reduce((s, t) => s + t.kb, 0),
 	};
 }
 
-/** Удалить из кеша сборки (build, dist, лог) деревьев не из keep; вернуть, сколько удалено */
-function pruneCache(cache, keep) {
-	const u = cacheUsage(cache, keep);
-	const stale = u.trees.filter((t) => !t.used);
+/**
+ * Удалить из кеша сборки (build, dist, лог) деревьев не из keep, которыми не пользовались
+ * keepHours часов; вернуть, сколько удалено
+ */
+function pruneCache(cache, keep, keepHours = 24) {
+	const u = cacheUsage(cache, keep, keepHours);
+	const stale = u.stale;
 	for (const t of stale) {
 		t.dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true }));
 		fs.rmSync(path.join(cache, 'logs', t.tree.slice(0, 12) + '.log'), { force: true });
