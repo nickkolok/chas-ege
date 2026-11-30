@@ -214,6 +214,20 @@ function prBase(root, U, n, gh) {
 	return own(DOC_BRANCH) < own('devel') ? DOC_BRANCH : 'devel';
 }
 
+/**
+ * mergeCommit, но сбой самого git merge-tree (нет коммита, несвязанные истории у silentpr) не бросает
+ * исключение: {conflict: [текст ошибки], failed: текст ошибки}. Так один такой PR не роняет весь отчёт
+ * (review-batch.js: в ячейку — текст ошибки, PR идёт как с конфликтом; pr-overlap.js: «не проверено»)
+ */
+function tryMerge(root, a, b) {
+	try {
+		return mergeCommit(root, a, b);
+	} catch (e) {
+		const failed = String(e.message || e).split('\n')[0].slice(0, 200);
+		return { conflict: [failed], failed };
+	}
+}
+
 /** Коммит «a, слитый с b» без рабочей копии: {commit, tree} или {conflict: [файлы]} */
 function mergeCommit(root, a, b) {
 	if (gitOk(['merge-base', '--is-ancestor', b, a], root)) {
@@ -482,6 +496,6 @@ function consumersRuns(cache) {
 module.exports = {
 	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH,
 	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, forkBranches, prBase,
-	mergeCommit, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls, cacheUsage, pruneCache,
+	mergeCommit, tryMerge, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls, cacheUsage, pruneCache,
 	recordConsumersRun, consumersRuns,
 };
