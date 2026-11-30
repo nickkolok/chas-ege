@@ -42,6 +42,16 @@
 			points.forEach(p => ctx.lineTo(p.x, p.y));
 			ctx.stroke();
 
+			// Точка броска и начальная скорость, как у ФИПИ: видно, в какую сторону летит мяч
+			let x0 = points[0].x;
+			let y0 = points[0].y;
+			let v0 = calculateEndpointLineAtAngle(x0, y0, Math.atan(-2 * k * x0), 30);
+			ctx.fillStyle = 'black';
+			ctx.strokeStyle = 'black';
+			ctx.lineWidth = 1.5;
+			ctx.fillKrug(x0, y0, 3);
+			ctx.drawArrow(x0, y0, v0.x, v0.y);
+
 			ctx.fillStyle = om.primaryBrandColors.iz();
 			ctx.fillKrug(Ax, Ay, 4);
 
@@ -82,6 +92,12 @@
 			// от траектории: на подъёме она позади уходит вниз, на спуске — вверх
 			let back = -1;
 			ctx.fillText('A', Ax + 16 * back, -(Ay + (slope * back > 0 ? -14 : 14)));
+
+			// v₀ — слева от острия начальной скорости
+			ctx.font = 'italic 18px serif';
+			ctx.fillText('v', v0.x - 24, -v0.y);
+			ctx.font = '12px serif';
+			ctx.fillText('0', v0.x - 17, -v0.y + 6);
 		};
 
 		NAtask.setTask({
