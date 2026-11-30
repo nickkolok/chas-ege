@@ -14,13 +14,15 @@
 		let trajectory = x => 90 - k * x * x;
 		let Ay = trajectory(Ax);
 
+		// Номера векторов на рисунке перемешаны: вниз, вверх, по горизонтали, по касательной
+		let [nDown, nUp, nHorizontal, nTangent] = [1, 2, 3, 4].shuffle();
 		let questionText, answer;
 		if (rand === 0) {
 			questionText = 'равнодействующая всех сил, действующих на мяч';
-			answer = '1';
+			answer = nDown;
 		} else {
 			questionText = 'скорость мяча';
-			answer = '4';
+			answer = nTangent;
 		}
 
 		let paint1 = function (ctx) {
@@ -47,14 +49,14 @@
 			ctx.strokeStyle = om.primaryBrandColors.iz();
 			ctx.lineWidth = 2.5;
 			
-			// 1: вниз
+			// вниз
 			ctx.drawArrow(Ax, Ay, Ax, Ay - len);
-			// 2: вверх
+			// вверх
 			ctx.drawArrow(Ax, Ay, Ax, Ay + len);
-			// 3: вправо
+			// по горизонтали
 			ctx.drawArrow(Ax, Ay, Ax + len, Ay);
 			
-			// 4: касательная
+			// по касательной
 			let slope = -2 * k * Ax;
 			let angle = Math.atan(slope);
 			let v4 = calculateEndpointLineAtAngle(Ax, Ay, angle, len);
@@ -64,10 +66,10 @@
 			ctx.font = "bold 18px liberation_sans";
 			ctx.fillStyle = "black";
 			
-			ctx.fillText("1", Ax + 8, -(Ay - len) + 15);
-			ctx.fillText("2", Ax + 8, -(Ay + len) - 5);
-			ctx.fillText("3", Ax + len + 8, -Ay + 5);
-			ctx.fillText("4", v4.x + 8, -v4.y + 5);
+			ctx.fillText(nDown, Ax + 8, -(Ay - len) + 15);
+			ctx.fillText(nUp, Ax + 8, -(Ay + len) - 5);
+			ctx.fillText(nHorizontal, Ax + len + 8, -Ay + 5);
+			ctx.fillText(nTangent, v4.x + 8, -v4.y + 5);
 			ctx.fillText("A", Ax + 8, -Ay - 8);
 		};
 
@@ -76,8 +78,8 @@
 				'Какому из векторов 1–4 сонаправлена ' + questionText + ' в точке $A$?',
 			answers: answer,
 			analys: 'На мяч действует только сила тяжести, которая направлена вертикально вниз. ' +
-				'Следовательно, равнодействующая всех сил и ускорение мяча направлены вертикально вниз (вектор 1). ' +
-				'Вектор скорости всегда направлен по касательной к траектории движения (вектор 4).',
+				'Следовательно, равнодействующая всех сил и ускорение мяча направлены вертикально вниз (вектор ' + nDown + '). ' +
+				'Вектор скорости всегда направлен по касательной к траектории движения (вектор ' + nTangent + ').',
 			preference: [preference],
 		});
 		
