@@ -316,6 +316,22 @@ node build/dev/run-node-template.js --filepath zdn/matoge2024/17/356767.js \
 	--before-eval 'sluchch.onlyIntegers = true' --iterations 200 --seed 1 --json --quiet > /tmp/356767.json
 ```
 
+Правку `sl` или режимов сравнивают в режиме, `devel` против PR, — `dev/consumers-diff.js` с тем же
+ключом: он передаётся раннеру на обеих сторонах, режим пишется в строке итога, а зависший шаблон
+через `--timeout` секунд считается упавшим («завис»). Шаблоны с дробным шагом `sl`:
+
+```bash
+git grep -l -E '\b(sl|slKrome|sluchch)\([^)]*,\s*0?\.[0-9]+\s*\)' upstream/devel -- zdn |
+	sed 's|^upstream/devel:||' | grep -v -e '/main\.js$' -e '/fipi\.js$' > /tmp/frac.txt   # 164 шаблона
+node dev/consumers-diff.js --before devel --after 3850 --list /tmp/frac.txt \
+	--before-eval 'sluchch.onlyIntegers = true' --timeout 60 > /tmp/cd-modes.md
+# **devel → 3850**: шаблонов 164, по 10 задач, зерно 1, --before-eval `sluchch.onlyIntegers = true`.
+# байт в байт: 86; изменился: 64; падает и до, и после: 9; перестал падать: 5.
+```
+
+Около 5 мин на 4 ядрах вместе со сборкой PR (30.11.2026). «Изменился» здесь ожидаем: режим
+и должен менять данные; смотреть — на «стал падать» и «завис».
+
 - Ключей может быть несколько, они выполняются по порядку; ошибка в коде — код возврата 1.
 - Правка `sl` или режимов проверяется на всех шаблонах с дробным шагом, `devel` против PR,
   и сравнивается, сколько шаблонов не генерируется или **зависает** (см. «Подводные камни»).
