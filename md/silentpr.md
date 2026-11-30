@@ -135,35 +135,42 @@ done
 
 **Все `silentpr` к пачке PR — во всех форках.** Перед ревью пачки ([ревью пачки](review_batch.md))
 полезно знать, какие правки к её PR уже прислали другие и что из них ещё не принято.
-Ветка PR находится по хешу головы (как в «Автор и ветка пуллреквеста» выше),
-а `silentpr` к ней — по точному имени `silentpr/<автор>/<ветка>` во всех форках:
+Автор PR берётся из поиска GitHub, ветка — в его форке по хешу головы (как в «Автор и ветка
+пуллреквеста» выше), а `silentpr` к ней — по точному имени `silentpr/<автор>/<ветка>` во всех форках:
 
 ```bash
 PRS="3649 3650 3662 3837"
 FORKS="chas-ege-selena chas-ege-ulyana chas-ege-ellariya kira-dry-everywhere chas-ege-vega sugarhedgehog kalendar2 zer00player"
 git fetch -q upstream devel '+refs/pull/*/head:refs/remotes/upstream/pr/*'
-for u in $FORKS; do git ls-remote https://github.com/$u/chas-ege | sed "s|^|$u |"; done > /tmp/forks.txt
+# автор каждого открытого PR — из поиска GitHub (одна выдача на все), в нижнем регистре
+gh api -X GET search/issues --paginate -f per_page=100 -f q='repo:nickkolok/chas-ege is:pr is:open' \
+	--jq '.items[] | "\(.number) \(.user.login | ascii_downcase)"' > /tmp/authors.txt
+AUTHORS=$(for n in $PRS; do awk -v n=$n '$1 == n {print $2}' /tmp/authors.txt; done)
+for u in $(echo $FORKS $AUTHORS | tr ' ' '\n' | sort -u); do
+	git ls-remote https://github.com/$u/chas-ege | sed "s|^|$u |"
+done > /tmp/forks.txt
 for n in $PRS; do
 	h=$(git rev-parse upstream/pr/$n)
-	# автор/ветка PR — ветка с головой PR, но не silentpr
-	ab=$(grep "^[^ ]* $h" /tmp/forks.txt | grep -v 'refs/heads/silentpr/' |
-		awk '{sub("refs/heads/", "", $3); print tolower($1) "/" $3; exit}')
-	[ -n "$ab" ] || { echo "$n: ветка PR не найдена в FORKS"; continue; }
-	awk -v r="refs/heads/silentpr/$ab" '$3 == r' /tmp/forks.txt | while read u sha ref; do
+	a=$(awk -v n=$n '$1 == n {print $2}' /tmp/authors.txt)
+	# ветка PR — в форке автора, с головой PR, но не silentpr
+	b=$(awk -v a="$a" -v h="$h" '$1 == a && $2 == h && $3 !~ /^refs\/heads\/silentpr\// {
+		sub("refs/heads/", "", $3); print $3; exit }' /tmp/forks.txt)
+	[ -n "$b" ] || { echo "$n: ветка PR не найдена (автор — ${a:-не открыт?})"; continue; }
+	awk -v r="refs/heads/silentpr/$a/$b" '$3 == r' /tmp/forks.txt | while read u sha ref; do
 		git fetch -q https://github.com/$u/chas-ege "$ref"
 		echo "$n $u: не принято коммитов — $(git rev-list --count FETCH_HEAD --not upstream/pr/$n upstream/devel)"
 	done
 done
-# 3649 chas-ege-ellariya: не принято коммитов — 1
-# 3650 chas-ege-ellariya: не принято коммитов — 2
-# 3662 chas-ege-ellariya: не принято коммитов — 2
 # 3662 kira-dry-everywhere: не принято коммитов — 1
-# 3837 chas-ege-ellariya: не принято коммитов — 1
+# 3837 chas-ege-ulyana: не принято коммитов — 0
 # 3837 kira-dry-everywhere: не принято коммитов — 2
-# 3837 chas-ege-vega: не принято коммитов — 1
 ```
 
-- Восемь `ls-remote` и выборка веток — 4–6 с на пачку из 4–8 PR (30.11.2026).
+- Поиск (5 страниц на 479 открытых PR), восемь `ls-remote` и выборка веток — около 8 с (30.11.2026).
+- Автор — из поиска, а не «первый форк, где есть ветка с головой PR»: копия ветки PR с тем же хешем
+  бывает и в чужом форке (так готовят `silentpr`), и тогда автор определился бы неверно.
+  Поиск видит только открытые PR: у закрытого и смёржённого — «ветка PR не найдена».
+  Без `gh` автора и ветку дают «Автор и ветка пуллреквеста» выше.
 - Строки нет — к PR нет ни одного `silentpr` в `FORKS`: либо его не присылали, либо он уже принят
   и ветку удалили (см. «Удаление» ниже). Поэтому два запуска с промежутком в несколько минут
   могут дать разное: у #3852 и #3845 `silentpr` был принят и удалён за 15 минут между запуском
