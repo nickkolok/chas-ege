@@ -20,8 +20,8 @@
 	let sumCoins = counts.sum();
 	let s = p.map((x, i) => x * counts[i]).sum() / sumCoins;
 	
-	let pStr=p.map(x=>x.toLocaleString('ru-RU'));
-	let cStr=counts.map(x=>x.toLocaleString('ru-RU'));
+	let pStr=p.map(x=>x.ts());
+	let cStr=counts.map(x=>x.ts());
 	
 	let y=['Номинал монеты (в рублях)'].concat(pStr).tr('th');
 	let z=[['Количество монет'].concat(cStr).tr()];
