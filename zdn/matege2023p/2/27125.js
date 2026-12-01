@@ -34,7 +34,7 @@
 
 		NAinfo.requireApiVersion(0, 2);
 		NAtask.setTask({
-			text: 'Радиусы ' + ['двух', 'трёх', 'четырёх'][radiuses.length - 2] + ' шаров равны ' + ('$' + radiusView.join(
+			text: 'Радиусы ' + sklonlxkand(['два', 'три', 'четыре'][radiuses.length - 2]).r + ' шаров равны ' + ('$' + radiusView.join(
 				'$, $') + '$') + '. Найдите радиус шара, объём которого равен сумме их объёмов.',
 			answers: Math.cbrt(radiusNew),
 			authors: ['Суматохина Александра'],
