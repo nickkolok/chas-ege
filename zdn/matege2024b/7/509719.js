@@ -122,8 +122,10 @@
             let wasMinFall = intervals.map((_, i) => Math.abs(deltaP[i] - maxFall) < 1e-7);
 
             if (sl1()) {
+                if (maxRise <= 0) return;
                 addUniqueAnsw(wasMaxRise, answ, 'наибольший рост частоты пульса');
             } else {
+                if (maxFall >= 0) return;
                 addUniqueAnsw(wasMinFall, answ, 'наибольшее падение частоты пульса');
             }
         }
