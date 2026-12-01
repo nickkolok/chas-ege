@@ -1448,6 +1448,9 @@ chas2.task = {
 
 	/** @function NApi.task.setDilationTask
 	 * Составить задание о растяжении геометрической фигуры
+	 * @param {Array} o.measurements величины {name, power, primary, all}: name — название
+	 * («ребро», «площадь поверхности»), power — степень; all: true — в условии «все его рёбра»,
+	 * а не «его ребро» (у данной величины, когда она во множественном числе осмысленна)
 	 */
 	setDilationTask: function (o) {
 		let dilationCoefficient = o.dilationCoefficient || sl(2, 10);
@@ -1491,20 +1494,26 @@ chas2.task = {
 			phrase2.toZagl() + '. ' + phrase1.toZagl() + '?',
 		];
 
+		// «его ребро», а с all: true у измерения — «все его рёбра» (правильный тетраэдр в 27085:
+		// «если все его рёбра увеличить в два раза»)
+		const givenWithPossessive = (singularCase, pluralCase) => {
+			const given = o.measurements[1];
+			const possessive = ['его', 'её', 'его', 'их'][figureName.rod];
+			return given.all ? 'все ' + possessive + ' ' + given.name[pluralCase] : possessive + ' ' + given.name[singularCase];
+		};
+
 		if (o.measurements[1].primary) {
 			textOptions.push(
 				'Во сколько раз ' + action + 'ится ' + o.measurements[0].name.ie + ' ' +
-				figureName.re + ', если ' +
-				['его', 'её', 'его', 'их'][figureName.rod] + ' ' + o.measurements[1].name.ve + ' ' + action + 'ить в ' +
+				figureName.re + ', если ' + givenWithPossessive('ve', 'vm') + ' ' + action + 'ить в ' +
 				chislitlx(dilationCoefficient.pow(o.measurements[1].power), 'раз', 'v') + '?'
 			);
 		}
 		else {
 			textOptions.push(
 				'Во сколько раз ' + action + 'или ' + o.measurements[0].name.ve + ' ' +
-				figureName.re + ', если ' +
-				['его', 'её', 'его', 'их'][figureName.rod] + ' ' + o.measurements[1].name.ie + ' ' +
-				action + ['ился', 'илась', 'илось', 'ились'][o.measurements[1].name.rod] + ' в ' +
+				figureName.re + ', если ' + givenWithPossessive('ie', 'im') + ' ' +
+				action + ['ился', 'илась', 'илось', 'ились'][o.measurements[1].all ? 3 : o.measurements[1].name.rod] + ' в ' +
 				chislitlx(dilationCoefficient.pow(o.measurements[1].power), 'раз', 'v') + '?'
 			);
 		}
@@ -1527,9 +1536,9 @@ chas2.task = {
 		}
 
 		if (!o.forbidDirectReplacements) {
-			task.text = task.text.
-				replace(' его площадь поверхности ', ' площадь его поверхности ').
-				replace(' её площадь поверхности ', ' площадь её поверхности ');
+			// «площадь его поверхности», «площадь её основания», «площадь его грани»,
+			// а не «его площадь …»
+			task.text = task.text.replace(/ (его|её|их) площадь /, ' площадь $1 ');
 		}
 
 		task.answers = [dilationCoefficient.pow(o.measurements[0].power)];
