@@ -17,12 +17,8 @@
 			}
 		});
 
-		let angleCAD = new Angle(rect.pointC, rect.pointA, rect.pointD).angleInRadians;
-		let angleCAB = new Angle(rect.pointC, rect.pointA, rect.pointB).angleInRadians;
-
-		let func = [angleCAD.sin(), angleCAB.tg()][rand].pow(2);
-
-		genAssertZ1000(func);
+		let trigNumerator = [rect.lengthAB ** 2, rect.lengthBC ** 2][rand];
+		let trigDenominator = [rect.lengthAB ** 2 + rect.lengthBC ** 2, rect.lengthAB ** 2][rand];
 
 		rect.connectVerticesInConnectionMatrix([0,2]);
 
@@ -42,7 +38,7 @@
 		};
 
 		NAtask.setTask({
-			text: `В прямоугольнике $ABCD$ сторона $${[[`BC`, rect.lengthBC], [`AB`, rect.lengthAB]][rand].join(`$ равна $`)}$, $${[[`\\sin \\angle CAD`, `\\tg \\angle CAB`][rand], func.texsqrtfrac(1)].join(`=`)}$. Найдите площадь прямоугольника.`,
+			text: `В прямоугольнике $ABCD$ сторона $${[[`BC`, rect.lengthBC], [`AB`, rect.lengthAB]][rand].join(`$ равна $`)}$, $${[[`\\sin \\angle CAD`, `\\tg \\angle CAB`][rand], trigNumerator.texsqrtfrac(trigDenominator)].join(`=`)}$. Найдите площадь прямоугольника.`,
 			answers: rect.area(),
 			authors: ['Александра Суматохина'],
 			preference: [preference],
@@ -59,4 +55,5 @@
 	NAtask.modifiers.allDecimalsToStandard(true);
 })();
 // https://base.mathege.ru/clones/?position=16&parent=11740
+
 
