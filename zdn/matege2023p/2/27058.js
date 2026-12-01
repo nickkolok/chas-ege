@@ -71,8 +71,8 @@
 
 		NAinfo.requireApiVersion(0, 2);
 		NAtask.setTask({
-			text: name[0].ie.toZagl() + ' цилиндра ' + ['равен', 'равна'][name[0].rod] + ' $' + number[0] + '$, ' +
-				name[1].ie + ' ' + ['равен', 'равна'][name[1].rod] + ' $' + number[1] + '$. ' +
+			text: name[0].ie.toZagl() + ' цилиндра ' + selectParticipleGender('равен', name[0]) + ' $' + number[0] + '$, ' +
+				name[1].ie + ' ' + selectParticipleGender('равен', name[1]) + ' $' + number[1] + '$. ' +
 				'Найдите ' + name[2].ve + ' цилиндра. ' + ps,
 			answers: answer,
 			authors: ['Суматохина Александра'],
