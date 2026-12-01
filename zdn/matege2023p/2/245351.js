@@ -56,9 +56,9 @@
 			].iz() + '. ' + ['Центр сферы совпадает с центром основания конуса',
 				'Радиус основания конуса равен радиусу шара'
 			].iz() + '. ' + [
-				nameCone[0].toZagl() + ' конуса ' + ['равен', 'равна'][sklonlxkand(nameCone[0]).rod] + ' $' +
+				nameCone[0].toZagl() + ' конуса ' + selectParticipleGender('равен', nameCone[0]) + ' $' +
 				givenTex + '$. Найдите ' + sklonlxkand(nameSphere[0]).ve + ' шара',
-				nameSphere[0].toZagl() + ' шара ' + ['равен', 'равна'][sklonlxkand(nameSphere[0]).rod] + ' $' +
+				nameSphere[0].toZagl() + ' шара ' + selectParticipleGender('равен', nameSphere[0]) + ' $' +
 				givenTex + '$. Найдите ' + sklonlxkand(nameCone[0]).ve +
 				' конуса'
 			][rand] + '.' + ps,
