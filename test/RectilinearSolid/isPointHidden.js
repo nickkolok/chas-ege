@@ -1,7 +1,8 @@
 'use strict';
-// Тесты: RectilinearSolid.prototype.isPointHidden.
+// Перенесено из test/node-unit-tests.js (QUnit.module('RectilinearSolid')), проверки без изменений.
+// Раннер уже загрузил бандл (build/lib/chas-lib.js): RectilinearSolid — глобальный.
 
-module.exports = function (QUnit) {
+module.exports = function registerRectilinearSolidIsPointHiddenTests(QUnit) {
     QUnit.module('RectilinearSolid: isPointHidden (lib/rectilinearSolid.js)');
 
     QUnit.test('Видимость точек', function (assert) {
