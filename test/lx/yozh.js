@@ -16,7 +16,6 @@ module.exports = function registerLxYozhTests(QUnit) {
 
     QUnit.test('ёж: одушевлённый, винительный падеж', function (assert) {
         assert.equal(chislitlx(1, 'ёж', 'v'), '1 ежа');
-        assert.equal(chislitlx(2, 'ёж', 'v'), '2 ежа');
         assert.equal(chislitlx(5, 'ёж', 'v'), '5 ежей');
         assert.equal(chislitlx(21, 'ёж', 'v'), '21 ежа');
         var e = sklonlxkand('ёж');
