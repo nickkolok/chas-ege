@@ -1,5 +1,5 @@
 'use strict';
-// Тесты: autoScale: уменьшение больших фигур (shrink) и центрирование (center).
+// Тесты: autoScale — опции shrink (уменьшение больших фигур) и center (центрирование).
 
 module.exports = function (QUnit) {
     QUnit.module('func: autoScale — shrink (lib/func.js)');
