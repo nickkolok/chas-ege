@@ -153,7 +153,8 @@ fi
 
 # ─── Merge ──────────────────────────────────────────────────────────
 echo ">>> merge upstream/devel"
-if git merge --no-commit --no-ff upstream/devel; then
+# Стиль маркеров — обычный: при diff3/zdiff3 в настройках в зоне есть ещё и «|||||||»
+if git -c merge.conflictStyle=merge merge --no-commit --no-ff upstream/devel; then
     git merge --abort
     echo ""
     echo "Конфликтов нет — скрипт не нужен. Жмите кнопку на GitHub."
@@ -220,8 +221,11 @@ file_path = sys.argv[1]
 with open(file_path, "r", encoding="utf-8") as f:
     content = f.read()
 
+# Стороны — вместе с концом строки: у пустой стороны (devel или PR удалил строки) между
+# маркерами ничего нет, и шаблон с «\n» перед маркером такую зону не находил — маркеры
+# конфликта уходили в коммит
 pattern = re.compile(
-    r"<<<<<<<[^\n]*\n(.*?)\n=======\n(.*?)\n>>>>>>>[^\n]*\n",
+    r"<<<<<<<[^\n]*\n(.*?)=======\n(.*?)>>>>>>>[^\n]*\n",
     re.DOTALL
 )
 
