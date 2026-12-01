@@ -591,8 +591,18 @@ async function main() {
 		fs.mkdirSync(listDir, { recursive: true });
 		for (const n of consumerPrs) {
 			const p = pr[n];
-			const to = p.merge && !p.merge.conflict ? p.merge.commit : p.head;
-			const h = consumerHints(root, U + '/devel', to);
+			const merged = p.merge && !p.merge.conflict;
+			const to = merged ? p.merge.commit : p.head;
+			// PR, который с базой не сливается: слияния нет, и дифф devel..голова принёс бы
+			// все правки devel после ответвления PR (у #3218 — 60 «функций» и 70 «слов»,
+			// мужские имена из #3845). Тогда — от общего предка, то есть только правки самого PR
+			let from = U + '/devel';
+			if (!merged) {
+				try {
+					from = L.git(['merge-base', U + '/devel', p.head], root).trim();
+				} catch (e) { /* общего предка нет — как раньше, от devel */ }
+			}
+			const h = consumerHints(root, from, to);
 			const pats = wordPatterns(root, U + '/devel', h.words, h.om);
 			const tpl = wordTemplates(root, U + '/devel', pats);
 			const what = [];
@@ -601,7 +611,8 @@ async function main() {
 			if (h.om.length) what.push('массивы ' + h.om.map((x) => '`om.' + x + '`').join(', '));
 			w();
 			w('- #' + n + ': ' + (what.length ? what.join('; ') : 'ни функций, ни слов в диффе не нашлось — смотреть дифф') +
-				(tpl.length ? '; шаблонов со словами и массивами — ' + tpl.length : ''));
+				(tpl.length ? '; шаблонов со словами и массивами — ' + tpl.length : '') +
+				(merged ? '' : ' (PR не сливается с базой: функции и слова — по правкам самого PR от общего предка)'));
 			if (!h.functions.length && !pats.length) continue;
 			const args = ['--before', 'devel', '--after', String(n), '--after-src', String(n)];
 			if (tpl.length) {
