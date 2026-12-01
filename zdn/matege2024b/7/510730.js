@@ -75,10 +75,10 @@
 
         function answAboutDecreasingAfterZero(intervals, answ) {
             let wasCondition = intervals.map(interval => isDecreasingAfterZero(interval));
-            let length = intervals.map(interval => (lengthOfZeroInterval(interval) - 1) * secondsPerUnit);
+            let durations = intervals.map(interval => (lengthOfZeroInterval(interval) - 1) * secondsPerUnit);
             let secTexts = intervals.map((_, i) => {
-                let sec = chislitlx(length[i], 'секунда', 'v');
-                if (length[i] == 30 && sl1()) sec = 'полминуты';
+                let sec = chislitlx(durations[i], 'секунда', 'v');
+                if (durations[i] == 30 && sl1()) sec = 'полминуты';
                 return sec;
             });
 
