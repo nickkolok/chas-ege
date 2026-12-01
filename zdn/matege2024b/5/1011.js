@@ -32,18 +32,20 @@
 
 		transport.rm = transport.rm.replace('ёжей', 'ежей').replace('метл', 'метёл');
 
+		// Цвет в роде транспорта: «синий» — мягкий вариант, остальные (-ый, -ой) — твёрдый
+		let colorForRod = (color) => color.slice(0, -2) +
+			(color === 'синий' ? ['ий', 'яя', 'ее'] : [color.slice(-2), 'ая', 'ое'])[transport.rod];
+
 		let colors = om.trickyColors.iz(transportArray.length);
 		let transportColor = colors.map((color, index) => {
-			let singular = color.slice(0, -2) + (color === 'синий' ? ['ий', 'яя', 'ее'] : [color.slice(-2), 'ая', 'ое'])[transport.rod];
 			let plural = color.replace(/(?:ый|ой)$/, 'ых').replace(/ий$/, 'их');
-			return '$' + transportArray[index] + '$ ' + chislit(transportArray[index], singular, plural, plural);
+			return '$' + transportArray[index] + '$ ' + chislit(transportArray[index], colorForRod(color), plural, plural);
 		});
 
 		let selectedColor = colors[selectedTransport];
-		let endings = selectedColor === 'синий' ? ['ий', 'яя', 'ее'] : [selectedColor.slice(-2), 'ая', 'ое'];
 
 		NAtask.setTask({
-			text: `В фирме такси в данный момент свободно ${chislitM(numberOfTransport, transport.ie, transport.re, transport.rm, '$')}: ${transportColor.joinLast(` и `)}. По вызову ${move} ${[`один`, `одна`, `одно`][transport.rod]} из ${transport.rm}, случайно оказавш${[`ий`, `ая`, `ее`][transport.rod]}ся ближе всего к заказчику. Найдите вероятность того, что к нему ${move} ${selectedColor.slice(0, -2) + endings[transport.rod]} ${transport.ie}.`,
+			text: `В фирме такси в данный момент свободно ${chislitM(numberOfTransport, transport.ie, transport.re, transport.rm, '$')}: ${transportColor.joinLast(` и `)}. По вызову ${move} ${[`один`, `одна`, `одно`][transport.rod]} из ${transport.rm}, случайно оказавш${[`ий`, `ая`, `ее`][transport.rod]}ся ближе всего к заказчику. Найдите вероятность того, что к нему ${move} ${colorForRod(selectedColor)} ${transport.ie}.`,
 			answers: answer,
 			authors: ['Суматохина Александра'],
 		});
