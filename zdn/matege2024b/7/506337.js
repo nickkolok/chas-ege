@@ -64,7 +64,7 @@
                 return hasSignificant && !allSignificant;
             });
 
-            addUniqueAnsw(deltas, answ, 'в один из месяцев этого периода число рождений мальчиков и девочек различалось более чем на ' + delta * 5);
+            addUniqueAnsw(deltas, answ, 'в некоторые месяцы этого периода число рождений мальчиков и девочек различалось более чем на ' + delta * 5);
         }
 
         let month = om.months;
