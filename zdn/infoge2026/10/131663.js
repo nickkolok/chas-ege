@@ -1,7 +1,7 @@
 (function () {
 	'use strict';
 	retryWhileError(function () {
-		let key = '1000001';
+		let key = '131663';
 		let preference = ['findMin', 'findMax'];
 		let rand = getSelectedPreferenceFromList(key, preference);
 
@@ -24,3 +24,5 @@
 		});
 	}, 100);
 })();
+// ФИПИ, наименьшее (preference findMin): B267FF DAA851 B53B96 C1F994 E37935 65D130 3DEC12 DD6A9D C6073C 181C8F 37C699 A7C600
+// ФИПИ, наибольшее (preference findMax): 02024F A8EDD0 61EFA0 1A81CD 83983E BCDE70 9CA824 A0E788 0824B9 56F9C8 3226D8 575DA2 506490 F3BBC6 1FADAC 0CDA02 2E64D0 9E6303 DF6C8C

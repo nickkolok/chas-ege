@@ -1,4 +1,4 @@
 window.nomer=[
-	1000001,
+	131663,
 ].iz();
 window.comment = 'Системы счисления';
