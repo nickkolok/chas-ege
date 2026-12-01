@@ -1,6 +1,8 @@
 (function () {
 	'use strict';
 	retryWhileError(function () {
+		NAinfo.requireApiVersion(0, 2);
+
 		let key = '131663';
 		let preference = ['findMin', 'findMax'];
 		let rand = getSelectedPreferenceFromList(key, preference);
