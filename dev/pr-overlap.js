@@ -36,7 +36,8 @@
  *                  от которой у ветки меньше своих коммитов)
  *   --path P       вместо файлов ветки — пути (префиксы); можно несколько раз
  *   --prs N,N      проверить только эти PR (и не спрашивать GitHub)
- *   --all          в отчёте и PR без общих файлов, но с конфликтом (слить ветку со всеми PR — дольше)
+ *   --all          в отчёте и PR без общих файлов, но с конфликтом или с несработавшим слиянием
+ *                  (слить ветку со всеми PR — дольше)
  *   --no-fetch     не скачивать (головы PR уже свежие)
  */
 
@@ -123,6 +124,7 @@ function main() {
 	const under = (f) => opt.paths.some((p) => f === p || f.startsWith(p + '/'));
 	const rows = [];
 	let newConflicts = 0;
+	let unchecked = 0;
 	for (const n of prs) {
 		const head = L.prRef(U, n);
 		if (!L.gitOk(['rev-parse', '-q', '--verify', head + '^{commit}'], root)) {
@@ -150,7 +152,10 @@ function main() {
 				newConflicts++;
 			}
 		}
-		if (!common.length && !/конфликт/.test(status)) continue;
+		if (/^слияние не проверено/.test(status)) unchecked++;
+		// С --all — и PR без общих файлов, но с конфликтом или с несработавшим слиянием:
+		// иначе такой PR молча пропадает, а отчёт пишет «Таких PR нет»
+		if (!common.length && !/конфликт|не проверено/.test(status)) continue;
 		rows.push({ n, base: prBase, common, status });
 	}
 
@@ -170,7 +175,8 @@ function main() {
 				(r.base || '') + ' | ' + t(common || '—') + ' | ' + t(r.status) + ' |');
 		}
 	}
-	console.log('\nНовых конфликтов: ' + newConflicts + '.');
+	console.log('\nНовых конфликтов: ' + newConflicts + '.' +
+		(unchecked ? ' Слияние не проверено: ' + unchecked + ' (см. таблицу).' : ''));
 	process.exitCode = newConflicts ? 1 : 0;
 }
 
