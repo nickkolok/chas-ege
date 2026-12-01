@@ -262,4 +262,68 @@ module.exports = function registerAutoScaleTests(QUnit) {
 		}, Error, 'Circle радиусом 200 не влезает в диапазон');
 	});
 
+	QUnit.test('2D Circle с center: середина описанного квадрата — в середину поля', function (assert) {
+		const vertex = [new Circle(new Point(10, 0), 1)];
+		const result = autoScale(vertex, {
+			x: 0, y: 0, z: 0,
+			scale: 1,
+			rotationX: 0, rotationY: 0, rotationZ: 0,
+		}, [], {
+			startX: -5, finishX: 5,
+			startY: -5, finishY: 5,
+			step: 1,
+			maxScale: 100,
+			center: true,
+		});
+		// Без center круг с центром (10, 0) в поле не помещается вовсе; со сдвигом центр — в (0, 0).
+		// scale=5: r=5, квадрат (-5,-5)..(5,5) — -5 не mzhd(-5,5) — стоп
+		assert.strictEqual(result[0].center.x, 0, 'center.x = 0: сдвинут в середину поля');
+		assert.strictEqual(result[0].center.y, 0, 'center.y = 0');
+		assert.strictEqual(result[0].radius, 5, 'radius = 1 * 5');
+	});
+
+	QUnit.test('2D: Circle + точка с center — габариты считаются по краям круга', function (assert) {
+		const vertex = [
+			new Circle(new Point(0, 0), 1),
+			{x: 3, y: 0},
+		];
+		const result = autoScale(vertex, {
+			x: 0, y: 0, z: 0,
+			scale: 1,
+			rotationX: 0, rotationY: 0, rotationZ: 0,
+		}, [], {
+			startX: -5, finishX: 5,
+			startY: -5, finishY: 5,
+			step: 1,
+			maxScale: 100,
+			center: true,
+		});
+		// По x фигура — от левого края круга (−s) до точки (3s): середина s, сдвиг −s.
+		// scale=3: от −6 до 6 — вне (-5,5) — стоп; круг: центр (−3, 0), r=3; точка (6, 0)
+		assert.strictEqual(result[0].center.x, -3, 'center.x = 0 * 3 − 3');
+		assert.strictEqual(result[0].center.y, 0, 'center.y = 0: по y середина круга и так в нуле');
+		assert.strictEqual(result[0].radius, 3, 'radius = 1 * 3');
+		assert.strictEqual(result[1].x, 6, 'точка x = 3 * 3 − 3');
+		assert.strictEqual(result[1].y, 0, 'точка y = 0');
+	});
+
+	QUnit.test('2D Circle с shrink: большой круг уменьшается, а не отбраковывается', function (assert) {
+		const vertex = [new Circle(new Point(0, 0), 1000)];
+		const result = autoScale(vertex, {
+			x: 0, y: 0, z: 0,
+			scale: 1,
+			rotationX: 0, rotationY: 0, rotationZ: 0,
+		}, [], {
+			startX: -5, finishX: 5,
+			startY: -5, finishY: 5,
+			step: 1,
+			maxScale: 100,
+			shrink: true,
+		});
+		// shrinkFactor = 1000: r = 1000 · scale / 1000; scale=5: r=5 — -5 не mzhd(-5,5) — стоп
+		assert.strictEqual(result[0].center.x, 0, 'center.x = 0');
+		assert.strictEqual(result[0].center.y, 0, 'center.y = 0');
+		assert.strictEqual(result[0].radius, 5, 'radius = 1000 * 5 / 1000');
+	});
+
 };
