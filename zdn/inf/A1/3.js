@@ -19,15 +19,9 @@ window.vopr.ver=[
 	C,
 ];
 // Неверные ответы: два числа меньше a и два больше b. Границы — десятичные a10 и b10:
-// a и b — записи в системах m и n (строки, у шестнадцатеричной — с буквами)
-var below = sluchch(1, a10 - 1);
-var above = sluchch(b10 + 1, 1100);
-var wrongAnswers = [
-	below,
-	slKrome(below, 1, a10 - 1),
-	above,
-	slKrome(above, b10 + 1, 1100),
-].map(function(x) {
+// a и b — записи в системах m и n (строки, у шестнадцатеричной — с буквами).
+// Каждый диапазон — один раз: arrayOfUniqueValues даёт два разных числа из него
+var wrongAnswers = arrayOfUniqueValues(2, 1, a10 - 1).concat(arrayOfUniqueValues(2, b10 + 1, 1100)).map(function(x) {
 	return intoAnotherSystem(x, 10, 2);
 });
 window.vopr.nev=wrongAnswers;
