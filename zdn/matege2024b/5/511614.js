@@ -2,7 +2,7 @@
 	retryWhileError(function() {
 		'use strict';
 		NAinfo.requireApiVersion(0, 2);
-		let key = "511614";
+		let key = '511614';
 
 		let preference = ['two_boys', 'two_girls', 'boy', 'girl', 'boy_and_girl'];
 		let variant = getSelectedPreferenceFromList(key, preference);
