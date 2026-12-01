@@ -60,7 +60,6 @@
 		figureMatrix[5][9] = 1;
 		if (!figureMatrix[6]) figureMatrix[6] = [];
 		figureMatrix[6][6] = dash;
-		if (!figureMatrix[6]) figureMatrix[6] = [];
 		figureMatrix[6][8] = dash;
 		if (!figureMatrix[7]) figureMatrix[7] = [];
 		figureMatrix[7][9] = 1;
