@@ -101,7 +101,7 @@
 				diagonal * par2.depth,
 				par1.volume - par2.height * deltaWidth * par2.depth / 2
 			][rand],
-			author: ['Суматохина Александра']
+			authors: ['Суматохина Александра'],
 		});
 		NAtask.modifiers.multiplyAnswerBySqrt(13);
 		NAtask.modifiers.addCanvasIllustration({
