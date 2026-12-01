@@ -50,7 +50,7 @@ ADDED_REMOTE=""
 cleanup() {
     # Удаляем временный remote, если добавляли
     [ -n "$ADDED_REMOTE" ] && git remote remove "$ADDED_REMOTE" 2>/dev/null || true
-    rm -f /tmp/merge_ours_* /tmp/merge_theirs_* /tmp/merge_base_*
+    rm -f /tmp/merge_ours_* /tmp/merge_theirs_* /tmp/merge_base_* /tmp/merge_result_*
 }
 trap cleanup EXIT
 
@@ -272,25 +272,42 @@ git commit -m '[auto] Merge task list to avoid conflicts with the devel branch'
 # ─── Safeguard: результат мёржа vs devel ────────────────────────────
 echo ">>> Проверяю результат мёржа..."
 
+# Номера списка (строки «  12345,»), по одному в строке, по порядку — для comm
+list_numbers() {
+    { grep -oE '^[[:space:]]*[0-9]+[[:space:]]*,?[[:space:]]*$' || true; } | tr -dc '0-9\n' | sort -u
+}
+
+# Сравниваются номера, а не строки: от devel результат может отличаться только номерами,
+# которые добавил (или убрал) сам PR относительно своей базы. Правило «не больше одной
+# добавленной строки» отвергало PR с двумя шаблонами в одной папке и пропускало
+# воскрешённый номер; отступы, которые PR поменял в своих строках, сюда не влияют
 SAFEGUARD_OK=1
 while IFS= read -r file; do
     [ -z "$file" ] && continue
+    safe_name="${file//\//_}"
+    cp "$file" "/tmp/merge_result_${safe_name}"
 
-    STAT=$(git diff --numstat upstream/devel HEAD -- "$file")
-    if [ -z "$STAT" ]; then
-        # Файл идентичен devel — тоже ок (номер мог уже быть в devel)
+    if grep -qE '^(<<<<<<<|=======|>>>>>>>)' "$file"; then
+        echo "  ✗ $file: остались маркеры конфликта"
+        SAFEGUARD_OK=0
         continue
     fi
 
-    ADDED=$(echo "$STAT" | awk '{print $1}')
-    REMOVED=$(echo "$STAT" | awk '{print $2}')
+    DEVEL_NUMS=$(git show "upstream/devel:$file" 2>/dev/null | list_numbers)
+    MERGED_NUMS=$(list_numbers < "$file")
+    BASE_NUMS=$(list_numbers < "/tmp/merge_base_${safe_name}")
+    PR_NUMS=$(list_numbers < "/tmp/merge_ours_${safe_name}")
+    PR_ADDED=$(comm -13 <(echo "$BASE_NUMS") <(echo "$PR_NUMS"))
+    PR_REMOVED=$(comm -23 <(echo "$BASE_NUMS") <(echo "$PR_NUMS"))
+    EXTRA=$(comm -23 <(comm -13 <(echo "$DEVEL_NUMS") <(echo "$MERGED_NUMS")) <(echo "$PR_ADDED") | { grep . || true; } | tr '\n' ' ')
+    LOST=$(comm -23 <(comm -23 <(echo "$DEVEL_NUMS") <(echo "$MERGED_NUMS")) <(echo "$PR_REMOVED") | { grep . || true; } | tr '\n' ' ')
 
-    if [ "$REMOVED" -gt 0 ]; then
-        echo "  ✗ $file: удалено $REMOVED стр. (ожидалось 0)"
+    if [ -n "$EXTRA" ]; then
+        echo "  ✗ $file: появились номера, которых PR не добавлял: $EXTRA"
         SAFEGUARD_OK=0
     fi
-    if [ "$ADDED" -gt 1 ]; then
-        echo "  ✗ $file: добавлено $ADDED стр. (ожидалось ≤1)"
+    if [ -n "$LOST" ]; then
+        echo "  ✗ $file: пропали номера devel, которых PR не удалял: $LOST"
         SAFEGUARD_OK=0
     fi
 done <<< "$GOOD_FILES"
@@ -317,8 +334,8 @@ if [ "$SAFEGUARD_OK" -ne 1 ]; then
                 echo "--- In devel (theirs) ---"
                 cat "/tmp/merge_theirs_${safe_name}"
             fi
-            echo "--- After merge (HEAD) ---"
-            cat "$f"
+            echo "--- After merge ---"
+            cat "/tmp/merge_result_${safe_name}"
         done
         
         echo ""
@@ -348,7 +365,7 @@ if [ "$SAFEGUARD_OK" -ne 1 ]; then
     exit $?
 fi
 
-echo "  ✓ ОК: только добавления, ≤1 строки на файл."
+echo "  ✓ ОК: от devel результат отличается только номерами самого PR."
 
 # ─── Пуш ────────────────────────────────────────────────────────────
 echo ">>> push → $REMOTE (${HEAD_BRANCH:-$BRANCH})"
