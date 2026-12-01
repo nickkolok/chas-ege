@@ -25,6 +25,7 @@
 		NAtask.setTask({
 			text: text,
 			answers: target,
+			authors: ['chas-ege-selena'],
 			preference: [preference],
 		});
 	}, 100);
