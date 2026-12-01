@@ -54,6 +54,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# ─── Рабочая копия и исходная ветка ─────────────────────────────────
+# Скрипт переключает ветки и при сбое делает git reset --hard: незакоммиченные правки
+# ушли бы в ветку PR и пропали. Возвращаемся туда, откуда пришли, а не на devel
+# (локальной devel может и не быть)
+if [ "${MERGE_RETRY:-0}" -ne 1 ]; then
+    if ! git diff --quiet || ! git diff --cached --quiet; then
+        echo "ОШИБКА: в рабочей копии есть незакоммиченные изменения — скрипт переключает ветки"
+        echo "и при сбое делает git reset --hard, они бы пропали. Закоммитьте их или уберите."
+        exit 1
+    fi
+    ORIG_REF=$(git symbolic-ref -q --short HEAD || git rev-parse HEAD)
+    export ORIG_REF
+fi
+
 # ─── Определяем, куда пушить ───────────────────────────────────────
 if [ -z "$REMOTE" ]; then
     if ! command -v gh &>/dev/null; then
@@ -144,6 +158,8 @@ if git merge --no-commit --no-ff upstream/devel; then
     echo ""
     echo "Конфликтов нет — скрипт не нужен. Жмите кнопку на GitHub."
     echo "${PR_HEAD} ${DEVEL_HEAD}" >> "$CACHE_FILE"
+    git checkout -q "$ORIG_REF"
+    git branch -D "$BRANCH"
     exit 0
 fi
 
@@ -156,7 +172,7 @@ CONFLICTED=$(git diff --name-only --diff-filter=U)
 if [ -z "$CONFLICTED" ]; then
     echo "Странно: merge вернул ошибку, но unmerged-файлов нет. Aborting."
     git merge --abort
-    git checkout devel
+    git checkout "$ORIG_REF"
     git branch -D "$BRANCH"
     exit 1
 fi
@@ -176,7 +192,7 @@ if [ -n "$BAD_FILES" ]; then
     echo "$BAD_FILES"
     echo "Aborting. Разруливай вручную."
     git merge --abort
-    git checkout devel
+    git checkout "$ORIG_REF"
     git branch -D "$BRANCH"
     exit 1
 fi
@@ -296,7 +312,7 @@ if [ "$SAFEGUARD_OK" -ne 1 ]; then
         echo "Ветка «$BRANCH» оставлена — посмотри руками:"
         echo "  git diff upstream/devel HEAD -- zdn/"
         echo "Откат:"
-        echo "  git reset --hard HEAD~1 && git checkout devel && git branch -D $BRANCH"
+        echo "  git reset --hard HEAD~1 && git checkout $ORIG_REF && git branch -D $BRANCH"
         exit 1
     fi
 
@@ -330,7 +346,7 @@ echo "${PR_HEAD} ${DEVEL_HEAD}" >> "$CACHE_FILE"
 
 # ─── Уборка ─────────────────────────────────────────────────────────
 echo ">>> уборка"
-git checkout devel
+git checkout "$ORIG_REF"
 git branch -D "$BRANCH"
 
 echo ""
