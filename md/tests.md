@@ -3,7 +3,9 @@
 > Node-тесты гоняются `npm test` (QUnit + jsdom); старые браузерные QUnit-тесты лежат
 > в `test/old/` и собираются grunt'ом. Покадровый механизм введён в
 > [#3848](https://github.com/nickkolok/chas-ege/pull/3848) — описание соответствует
-> состоянию репозитория после его мержа в `devel`.
+> состоянию репозитория после его мержа в `devel`. Легаси-файлы `node-unit-tests*.js`
+> разложены по файлам `test/<Модуль>/<метод>.js` в
+> [#3910](https://github.com/nickkolok/chas-ege/pull/3910): больших общих файлов тестов больше нет.
 
 ---
 
@@ -12,10 +14,10 @@
 ```
 test/
 ├── run-node-tests.js      ← раннер node-тестов (npm test): jsdom + build/lib/chas-lib.js
-├── load-tests.js          ← покадровый лоадер: сканирует test/ и подключает файлы тестов
-├── node-unit-tests*.js    ← легаси: пять больших файлов тестов, раннер грузит их явно
+├── load-tests.js          ← покадровый лоадер: сканирует test/ и подключает все файлы тестов
 ├── Circle/
-│   └── drawOnto.js        ← пример покадрового теста: test/<Модуль>/<метод>.js
+│   └── drawOnto.js        ← пример: test/<Модуль>/<метод>.js
+├── Number/, Array/, func/, math_functions/, task/, …   ← остальные тесты, см. «Папки»
 ├── helpers/               ← вспомогательные модули тестов; лоадер сюда не заходит
 └── old/                   ← старые браузерные QUnit-тесты (grunt → build/test/old/)
 ```
@@ -25,10 +27,10 @@ test/
 ## Как добавить тест на функцию
 
 **Один метод — один файл** `test/<Модуль>/<метод>.js`.
-Дописывать строки в здоровенные `node-unit-tests*.js` не нужно — параллельные
-пуллреквесты не конфликтуют.
+Свой тест не дописывают в чужой файл: тогда параллельные пуллреквесты не конфликтуют.
+Если файл метода уже есть (`test/Number/nod.js`), новые проверки этого метода — в него.
 
-Файл экспортирует функцию регистрации — та же конвенция, что у легаси-тестов:
+Файл экспортирует функцию регистрации:
 
 ```js
 'use strict';
@@ -56,9 +58,10 @@ module.exports = function (QUnit) {
 - `.js`, CommonJS (`module.exports`): в `package.json` нет `"type"`, раннер и бандл
   живут на `require`/`vm` — `.mjs` форсировал бы ESM и смешение модульных систем.
 - Внутри — `QUnit.module(...)` + `QUnit.test(...)`, как в существующих тестах.
-- Исходник через `vm` грузят только то, что бандл не отдаёт в global: так в `node-unit-tests.js`
-  загружаются `lib/figure.js` и `lib/project3DTo2D.js` (раздел «Видимость граней»), а
-  `node-unit-tests-math-functions.js` берёт `lib/math_functions.js` через `new Function`.
+- Исходник через `vm` грузят только то, что бандл не отдаёт в global: так `test/helpers/figureGeometry.js`
+  загружает `lib/figure.js` и `lib/project3DTo2D.js` (тесты `test/figure/`), `test/helpers/canvasLib.js` —
+  `lib/canvas.js` (`parallelepipedVertices` и др.), а `test/helpers/mathFunctions.js` берёт
+  `lib/math_functions.js` через `new Function` (тесты `test/math_functions/`).
   Если функция или класс в бандле глобальные, тест вызывает их напрямую: так он проверяет
   и то, что файл попал в бандл.
 - **Глобальна в тестах только функция, которую файл сам выставил в `global`.** Раннер подключает
@@ -78,10 +81,10 @@ module.exports = function (QUnit) {
 - Если код опирается на всю сборку (`build/lib/chas-lib.js`), окружение уже поднято
   раннером к моменту подключения тестов: jsdom-`window`/`document`, классы
   `Triangle`, `Circle`, `Point` и др. доступны глобально, как и методы бандла вроде
-  `Number.prototype.pow`. Образец — тест `Triangle` в самом `run-node-tests.js`
-  и раздел `QUnit.module('Number Math Functions')` в `node-unit-tests.js`.
-  А `node-unit-tests-task-correspondence.js` (и `-task-graph-derivative.js`, `-seedrandom.js`)
-  окружением раннера не пользуется: он поднимает свой `new JSDOM(...)` со своим `window.chas`.
+  `Number.prototype.pow`. Образец — `test/Triangle/constructor.js` и `test/Number/pow.js`.
+  А `test/task/setCorrespondenceTask.js` (и `test/task/setTaskWithGraphOfFunctionDerivative.js`,
+  `test/Bundle/seedrandom.js`) окружением раннера не пользуется: он поднимает свой
+  `new JSDOM(...)` со своим `window.chas` (общий вариант — `test/helpers/bundleWindow.js`).
   Так делают, только когда тесту нужно окружение, отличное от раннера.
 
 ---
@@ -89,7 +92,7 @@ module.exports = function (QUnit) {
 ## Пример: `test/Circle/drawOnto.js`
 
 Реальный покадровый тест на `Circle.prototype.drawOnto` из `lib/circle.js`, перенесённый
-из легаси-раздела `QUnit.module('Circle')` в `node-unit-tests.js`. Метод навешивается на `Circle`
+из раздела `QUnit.module('Circle')` бывшего `node-unit-tests.js`. Метод навешивается на `Circle`
 из flatten-shape-geometry (поля `pc` и `r`), а этот класс раннер уже сделал глобальным вместе
 с `Point`, и бандл уже повесил на него `drawOnto`. Поэтому тест создаёт настоящий `Circle`
 и упадёт, если `lib/circle.js` выпадет из бандла или у `Circle` сменятся поля.
@@ -142,12 +145,13 @@ module.exports = function registerCircleDrawOntoTests(QUnit) {
    - в корне `test/`: каталог `old/` — браузерные тесты, их собирает grunt,
      и каталог `helpers/` — вспомогательные модули (см. ниже). В `test/<Модуль>/`
      каталоги с такими именами — обычные, тесты из них подключаются;
-   - в корне `test/`: `run-node-tests.js` и `load-tests.js` — служебные файлы,
-     и пять легаси-файлов `node-unit-tests*.js` из списка `LEGACY_FILES` — раннер подключает
-     их явно (чтобы не задвоить). Другой файл в корне, в том числе новый `node-unit-tests-*.js`,
-     лоадер подключает сам. В подкаталогах файлы с такими именами — обычные тесты;
+   - в корне `test/`: `run-node-tests.js` и `load-tests.js` — служебные файлы.
+     Любой другой файл в корне лоадер подключает сам. В подкаталогах файлы с такими
+     именами — обычные тесты;
    - в корне `test/`: файлы, которые раннер уже подключил явным `require()` (они есть
-     в `require.cache`): второй раз их тесты не регистрируются. В подкаталогах кеш
+     в `require.cache`): второй раз их тесты не регистрируются. Сейчас раннер файлов тестов
+     явно не подключает (с #3910), так что правило срабатывает, только если такой `require()`
+     в раннер дописать. В подкаталогах кеш
      не проверяется: файл, который через `require()` подключил другой тест, лоадер
      всё равно подключает как тест.
 3. Для каждого файла: `require()` → проверяет, что экспортируется функция
@@ -173,10 +177,10 @@ module.exports = function registerCircleDrawOntoTests(QUnit) {
 - всё, что не `.js`: `.cjs`, `.mjs`, `.json` и т. п.;
 - символьные ссылки — и на файлы, и на каталоги (лоадер берёт только обычные файлы и каталоги).
 
-Новый `node-unit-tests-*.js` в корне `test/` лоадер подключает сам, как любой другой `.js`.
+Новый файл в корне `test/` лоадер подключает сам, как любой другой `.js`.
 Дописывать его в `run-node-tests.js` явным `require()` не нужно; если дописали, лоадер
 второй раз его не подключает, и строки `↳ тест подключён` для него не будет. Новые тесты
-всё равно кладут в `test/<Модуль>/<метод>.js`.
+всё равно кладут в `test/<Модуль>/<метод>.js`, а не в корень.
 
 Проверить, что файл подключён, — по строке `↳ тест подключён: <путь>` в выводе `npm test`.
 
@@ -191,10 +195,58 @@ module.exports = function registerCircleDrawOntoTests(QUnit) {
 - файл не экспортирует функцию регистрации;
 - исключение при регистрации тестов.
 
-Это касается и покадровых файлов, и легаси-`require` в раннере. Дополнительно раннер
-падает, если QUnit не выполнил ни одного теста.
+Дополнительно раннер падает, если QUnit не выполнил ни одного теста.
 
 ---
+
+## Папки: куда класть тест
+
+| Папка | Что в ней | Пример модуля QUnit |
+|---|---|---|
+| `Number/`, `Array/`, `String/` | методы прототипов (`lib/number.js`, `lib/number_math.js`, `lib/array.js`, `lib/array_general.js`, `src/chaslib/*.js`) | `Number: pow (lib/number_math.js)` |
+| `Canvas/` | методы контекста и функции из `lib/canvas.js` | `Canvas: drawPolyline (lib/canvas.js)` |
+| `Circle/`, `Triangle/`, `RectilinearSolid/`, `Complex/`, `ArithmeticProgression/`, `GeometricProgression/` | классы — папка по имени класса | `RectilinearSolid: volume (lib/rectilinearSolid.js)` |
+| `func/`, `func_assert/`, `figure/`, `math_functions/`, `osnmas/` | глобальные функции — папка по имени файла `lib/` | `func: genPifag (lib/func.js)` |
+| `lx/`, `lxchisl/`, `lxsoch/` | словари — файл на слово или словосочетание | `lx: кукла (lib/lx.js)` |
+| `task/` | методы `NAtask` из `src/chas2/task.js` | `Task: setCorrespondenceTask` |
+| `Bundle/`, `lib/` | свойства бандла и всех `lib/*.js` разом | `Bundle: use strict (Gruntfile.js, concat)` |
+
+Модуль называют `Модуль: метод (файл-источник)`. Где один тест проверяет сразу семейство
+функций (`sin / cos`, промежутки монотонности), файл один на семейство: `test/Number/sin.js`.
+
+### Имена модулей и тестов бывают данными
+
+Тесты `test/math_functions/` подменяют `Math.random` генератором с зерном
+`<модуль> / <тест>` (`seedRandomPerTest` в `test/helpers/mathFunctions.js`), и только для
+модулей, чьё имя начинается с `Math Functions`. Переименовать такой модуль или тест —
+значит сменить случайные данные теста (зелёный тест может начать проверять другое
+или падать), а убрать префикс `Math Functions` — значит отключить зерно совсем.
+Поэтому при переносе этих тестов имена не меняют.
+
+### Перенос тестов без потерь
+
+Тесты переносят, не перепечатывая тела, и сверяют список тестов до и после:
+имя, число проверок, сколько упало. Порядок не важен — лоадер подключает файлы по алфавиту.
+Скрипт пишет строку на каждый тест:
+
+```js
+// record.js: node -r ./record.js test/run-node-tests.js
+const fs = require('fs');
+const QUnit = require(process.cwd() + '/node_modules/qunit');
+fs.writeFileSync(process.env.RECORD_OUT, '');
+QUnit.testDone(d => fs.appendFileSync(process.env.RECORD_OUT, [d.module, d.name, d.total, d.failed].join('\t') + '\n'));
+```
+
+```bash
+RECORD_OUT=/tmp/before.tsv node -r ./record.js test/run-node-tests.js   # на devel
+RECORD_OUT=/tmp/after.tsv node -r ./record.js test/run-node-tests.js    # после переноса
+diff <(cut -f2- /tmp/before.tsv | sort) <(cut -f2- /tmp/after.tsv | sort) && echo совпадают
+```
+
+`cut -f2-` отбрасывает модуль: при переносе он обычно переименовывается (кроме
+`Math Functions`, см. выше). Одинаковые имена тестов в разных файлах (`Формы слова`
+в `lx/`) — норма, сверка по отсортированному списку их учитывает. Сборка для «до» и «после»
+должна быть одна и та же: `lib/` в `devel` меняется, и число проверок может уйти вместе с ней.
 
 ## Как запускать
 
