@@ -70,7 +70,20 @@
 		genAssert((point2D[4].y - point2D[13].y).abs() > 50);
 		genAssert((point2D[12].x - point2D[14].x).abs() > 40);
 
-		let rand = sl1();
+		let key = '27193';
+		// Вопрос и формулировка — одним списком: только сочетания из Открытого банка
+		// (27193, «Найдите … многогранника») и ФИПИ (ЕГЭ-база, задание 11, «Деталь имеет форму…»).
+		// У ФИПИ такая деталь — верхний параллелепипед уже нижнего и во всю его глубину — есть
+		// только в группе про площадь поверхности: «…длины рёбер (в сантиметрах)» (77C1DF, 3AEB5C)
+		// и «…длины рёбер в сантиметрах» (FA53EE); в группе про объём такой фигуры нет
+		let preferenceVariant = [
+			['площадь поверхности', 'многогранник'],
+			['объём', 'многогранник'],
+			['площадь поверхности', 'деталь, в скобках'],
+			['площадь поверхности', 'деталь'],
+		].map((pair) => pair.join(': '));
+		let [question, wording] = preferenceVariant[getSelectedPreferenceFromList(key, preferenceVariant)].split(': ');
+		let isVolume = question === 'объём';
 
 		let paint1 = function(ctx) {
 			ctx.translateToCenter();
@@ -94,10 +107,17 @@
 			ctx.signSegmentInMiddle(point2D[0].x, point2D[0].y, point2D[1].x, point2D[1].y, par1.width, 18, 20);
 			ctx.signSegmentInMiddle(point2D[1].x, point2D[1].y, point2D[2].x, point2D[2].y, par1.depth, 18, 20);
 		};
+		let text = wording === 'многогранник' ?
+			'Найдите ' + question + ' многогранника, изображённого на рисунке (все двугранные углы прямые).' :
+			'Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). ' +
+			'Числа на рисунке обозначают длины рёбер ' +
+			(wording === 'деталь, в скобках' ? '(в сантиметрах)' : 'в сантиметрах') + '. ' +
+			'Найдите ' + question + ' этой детали. Ответ дайте в квадратных сантиметрах.';
+
 		NAtask.setTask({
-			text: 'Найдите ' + ['площадь поверхности', 'объём'][rand] +
-				' многогранника, изображённого на рисунке (все двугранные углы прямые).',
-			answers: [par1.surfaceArea + par2.surfaceArea - 2 * par2.baseArea, par1.volume + par2.volume][rand],
+			text: text,
+			answers: isVolume ? par1.volume + par2.volume : par1.surfaceArea + par2.surfaceArea - 2 * par2.baseArea,
+			preference: [preferenceVariant],
 		});
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
@@ -109,4 +129,8 @@
 
 })();
 //27193 25671 25673 25675 25677 25679
+// ФИПИ, деталь, «(в сантиметрах)» (preference площадь поверхности: деталь, в скобках): 77C1DF 3AEB5C
+// ФИПИ, деталь, «в сантиметрах» (preference площадь поверхности: деталь): FA53EE
+// Остальные задания групп ФИПИ «деталь с прямыми двугранными углами» (ЕГЭ-база, задание 11) —
+// другие фигуры (С- и П-образные, с вырезом, ступенькой и т. п.): шаблон их не выдаёт
 
