@@ -11,10 +11,7 @@
 		let sport = getSelectedPreferenceFromList(key, preference3);
 		let groups = dataMode ? 4 : 3;
 		let total = sl(20, 125);
-		let counts = [];
-		for (let i = 0; i < groups - 1; i++) {
-			counts.push(sl(2, Math.floor(total * 0.6)));
-		}
+		let counts = [].zapslch(0, groups - 2, 2, Math.floor(total * 0.6));
 		counts.push(total - counts.sum());
 		genAssert(counts[groups - 1] > 0);
 		let selected = sl(0, groups - 1);
