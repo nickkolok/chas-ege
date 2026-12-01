@@ -31,18 +31,11 @@
 	let displayMode=getSelectedPreferenceFromList('misc_mathexphype2026_1_20260816002',preference);
 	
 	let condition='';
-	let wordFunc = function(c) {
-		let lastDigit = c % 10;
-		let lastTwoDigits = c % 100;
-		if(lastDigit === 1 && lastTwoDigits !== 11) return 'монета';
-		if([2,3,4].includes(lastDigit) && ![12,13,14].includes(lastTwoDigits)) return 'монеты';
-		return 'монет';
-	};
 	if(displayMode===0){
 		condition=table;
 	}else{
 		for(let i=0; i<p.length; i++){
-			condition += `монет достоинством ${pStr[i]} руб. — ${cStr[i]} ${wordFunc(counts[i])},<br/>`;
+			condition += `монет достоинством ${pStr[i]} руб. — ${chislitlx(counts[i], 'монета')},<br/>`;
 		}
 	}
 	
