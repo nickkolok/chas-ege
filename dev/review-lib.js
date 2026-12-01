@@ -179,6 +179,33 @@ function searchOpenPulls() {
 	return { open, complete: open.size >= total };
 }
 
+/**
+ * Описания PR поиском GitHub: Map номер → {title, body, state, merged}. Номера — в самом запросе,
+ * по 30 (запрос не длиннее 256 знаков; md/review_batch.md, «Отсев»), — так находятся и закрытые,
+ * и старые PR. Поиск полнотекстовый: лишние (где число лишь упомянуто) отсекаются по номеру.
+ * Без gh или при сбое поиска — null.
+ */
+function searchPullBodies(numbers) {
+	const out = new Map();
+	for (let i = 0; i < numbers.length; i += 30) {
+		const chunk = numbers.slice(i, i + 30);
+		let text;
+		try {
+			text = execFileSync('gh', ['api', '-X', 'GET', 'search/issues', '-f', 'per_page=100',
+				'-f', 'q=repo:' + UPSTREAM_REPO + ' is:pr ' + chunk.join(' ')],
+			{ encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+		} catch (e) {
+			return null;
+		}
+		for (const it of JSON.parse(text).items || []) {
+			if (!chunk.includes(it.number)) continue;
+			out.set(it.number, { title: it.title, body: it.body || '', state: it.state,
+				merged: !!(it.pull_request && it.pull_request.merged_at) });
+		}
+	}
+	return out;
+}
+
 /** Ветки форка: Map имя ветки → sha (git ls-remote, без авторизации) */
 async function forkBranches(fork) {
 	const r = await run('git', ['ls-remote', '--heads', 'https://github.com/' + fork + '/chas-ege'], { env: Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: '0' }) });
@@ -495,7 +522,7 @@ function consumersRuns(cache) {
 
 module.exports = {
 	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH,
-	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, forkBranches, prBase,
+	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, searchPullBodies, forkBranches, prBase,
 	mergeCommit, tryMerge, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls, cacheUsage, pruneCache,
 	recordConsumersRun, consumersRuns,
 };

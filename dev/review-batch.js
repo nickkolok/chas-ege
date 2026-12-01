@@ -35,6 +35,8 @@
  *    имена упавших тестов и лог npm test (<кеш>/logs/<дерево>.test.log);
  *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки
  *    (grunt в копии не трогает кеш), с --dist — и dist (нужен sh/headless-debug.mjs);
+ *  - последний раздел — описания PR (поиском GitHub, и у закрытых): утверждения о первых коммитах,
+ *    их сверяют с нынешним диффом;
  *  - в «Сборках» — таблица: сборка, дерево git, каталог, рабочая копия и прогоны
  *    dev/consumers-diff.js, у которых «после» — эта сборка (журнал <кеш>/consumers-runs.jsonl).
  *
@@ -54,6 +56,7 @@
  *   --cache DIR       каталог кеша сборок и состояния
  *   --no-build        без сборок и тестов (только карта пачки)
  *   --no-silentpr     не искать ветки PR и silentpr в форках
+ *   --no-bodies       без раздела «Описания PR» (описания — поиском GitHub через gh)
  *   --forks a,b       дополнительные форки для поиска silentpr
  *   --worktrees DIR   где заводить рабочие копии wt-<N> (по умолчанию — рядом с репозиторием)
  *   --no-worktrees    не заводить рабочие копии
@@ -243,11 +246,11 @@ function shellQuote(s) {
 	return '\'' + s.replace(/'/g, '\'\\\'\'') + '\'';
 }
 
-const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--forks a,b] [--worktrees DIR | --no-worktrees] [--dist] [--prune]';
+const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--no-bodies] [--forks a,b] [--worktrees DIR | --no-worktrees] [--dist] [--prune]';
 
 function parseArgs(argv) {
 	const o = { prs: [], jobs: Math.max(1, Math.floor(os.cpus().length / 2)), cache: null, build: true,
-		silentpr: true, forks: [], worktrees: undefined, dist: false, prune: false, pruneHours: 24 };
+		silentpr: true, bodies: true, forks: [], worktrees: undefined, dist: false, prune: false, pruneHours: 24 };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		const value = () => {
@@ -259,6 +262,7 @@ function parseArgs(argv) {
 		else if (a === '--cache') o.cache = value();
 		else if (a === '--no-build') o.build = false;
 		else if (a === '--no-silentpr') o.silentpr = false;
+		else if (a === '--no-bodies') o.bodies = false;
 		else if (a === '--forks') o.forks = value().split(',').filter(Boolean);
 		else if (a === '--worktrees') o.worktrees = value();
 		else if (a === '--no-worktrees') o.worktrees = null;
@@ -665,6 +669,32 @@ async function main() {
 		if (o.prune) {
 			const r = L.pruneCache(cache, keep, o.pruneHours);
 			w('`--prune`: удалено сборок ' + r.count + ', ' + mb(r.kb) + '.');
+		}
+	}
+	// Описания — последним разделом: они длинные, а нужны с самого начала ревью (что PR обещает,
+	// с чем связан). Описание — утверждения о первых коммитах: сверять с нынешним диффом
+	if (o.bodies) {
+		const bodies = L.searchPullBodies(o.prs);
+		w();
+		w('## Описания PR');
+		if (!bodies) {
+			w();
+			w('Поиск GitHub недоступен (нужен `gh`): описаний нет.');
+		}
+		for (const n of bodies ? o.prs : []) {
+			const b = bodies.get(n);
+			w();
+			if (!b) {
+				w('### #' + n + ' — в поиске не нашёлся');
+				continue;
+			}
+			w('### #' + n + ' ' + b.title + (b.state === 'open' ? '' : b.merged ? ' (смёржен)' : ' (закрыт)'));
+			w();
+			// Описание — как есть, в блоке кода: его заголовки и списки не ломают отчёт
+			const fence = '`'.repeat(Math.max(3, ...(b.body.match(/`+/g) || []).map((x) => x.length + 1)));
+			w(fence + 'markdown');
+			w(b.body.replace(/\r\n/g, '\n').trim() || '(описания нет)');
+			w(fence);
 		}
 	}
 	console.log(out.join('\n'));
