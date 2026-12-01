@@ -58,7 +58,7 @@
 			[(derivativeAsc[0][1].abs() - derivativeAsc[1][1].abs()).abs(), (derivativeDesc[0][1].abs() - derivativeDesc[1][
 				1
 			].abs()).abs()],
-			['наибольшая', [derivativeAsc[1][0], derivativeAsc[0][0]].maxE()],
+			['наибольшее', [derivativeAsc[1][0], derivativeAsc[0][0]].maxE()],
 			['наименьшее', [derivativeDesc[1][0], derivativeDesc[0][0]].maxE()]
 		];
 		genAssert(condition[0].maxE() < 1.5, 'Разница слишком маленькая');
