@@ -28,7 +28,8 @@
  *  - что меняет каждый PR (по папкам), общие файлы, конфликты с базой и попарно (PR, слитых с базой);
  *  - раздел «Потребители»: на каждый PR в devel, который меняет lib/ или src/, — готовая
  *    команда dev/consumers-diff.js с --after-src N (шаблоны «после» — из PR): функции из диффа —
- *    --grep с --from-prs, слова словарей lx и массивы om.* с ними — --list <кеш>/consumers/N.list;
+ *    --grep с --from-prs, слова словарей lx и массивы om.* с ними — --list <кеш>/consumers/N.list
+ *    (шаблоны devel) и --grep с --from-prs (шаблоны открытых PR, которых в devel ещё нет);
  *  - собирает базу и каждый открытый PR, слитый с базой (без push и без рабочей
  *    копии), и прогоняет npm test: тестов, прибавка к базе, «Не удалось загрузить», новые файлы тестов,
  *    имена упавших тестов и лог npm test (<кеш>/logs/<дерево>.test.log);
@@ -149,10 +150,11 @@ function consumerHints(root, from, to) {
 }
 
 /**
- * Шаблоны devel со словами words: слово в кавычках и слово, которое кончается им (новый ключ lx —
- * ещё и окончание несловарных слов: lx['ёж'] и «чертёж», md/vocabulary.md), и с массивами om.*
+ * Регулярные выражения (git grep -E) для шаблонов со словами words: слово в кавычках и слово,
+ * которое кончается им (новый ключ lx — ещё и окончание несловарных слов: lx['ёж'] и «чертёж»,
+ * md/vocabulary.md), и с массивами om.*, decor.* (из ref), где слово есть
  */
-function wordTemplates(root, ref, words, om) {
+function wordPatterns(root, ref, words, om) {
 	const pats = [];
 	words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 		.forEach((w) => pats.push('[\'"]' + w + '[\'"]', '[^ \'"]' + w + '[\'"]'));
@@ -173,6 +175,11 @@ function wordTemplates(root, ref, words, om) {
 			}
 		}
 	}
+	return [...new Set(pats)];
+}
+
+/** Шаблоны ref, где есть хоть одно из выражений pats (wordPatterns) */
+function wordTemplates(root, ref, pats) {
 	if (!pats.length) return [];
 	let r = '';
 	try {
@@ -180,6 +187,11 @@ function wordTemplates(root, ref, words, om) {
 	} catch (e) { /* ничего не найдено */ }
 	return [...new Set(r.split('\n').filter(Boolean).map((l) => l.slice(ref.length + 1)))]
 		.filter((f) => f.endsWith('.js') && !/\/(main|fipi)\.js$/.test(f)).sort();
+}
+
+/** Строка для bash в одинарных кавычках: в выражениях со словами есть и ', и " */
+function shellQuote(s) {
+	return '\'' + s.replace(/'/g, '\'\\\'\'') + '\'';
 }
 
 const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--forks a,b] [--worktrees DIR | --no-worktrees] [--dist] [--prune]';
@@ -528,7 +540,8 @@ async function main() {
 			const p = pr[n];
 			const to = p.merge && !p.merge.conflict ? p.merge.commit : p.head;
 			const h = consumerHints(root, U + '/devel', to);
-			const tpl = wordTemplates(root, U + '/devel', h.words, h.om);
+			const pats = wordPatterns(root, U + '/devel', h.words, h.om);
+			const tpl = wordTemplates(root, U + '/devel', pats);
 			const what = [];
 			if (h.functions.length) what.push('функции ' + h.functions.map((f) => '`' + f + '`').join(', '));
 			if (h.words.length) what.push('слова ' + h.words.map((x) => '`' + x + '`').join(', '));
@@ -536,14 +549,18 @@ async function main() {
 			w();
 			w('- #' + n + ': ' + (what.length ? what.join('; ') : 'ни функций, ни слов в диффе не нашлось — смотреть дифф') +
 				(tpl.length ? '; шаблонов со словами и массивами — ' + tpl.length : ''));
-			if (!h.functions.length && !tpl.length) continue;
+			if (!h.functions.length && !pats.length) continue;
 			const args = ['--before', 'devel', '--after', String(n), '--after-src', String(n)];
 			if (tpl.length) {
 				const listFile = path.join(listDir, n + '.list');
 				fs.writeFileSync(listFile, tpl.join('\n') + '\n');
 				args.push('--list', listFile);
 			}
-			if (h.functions.length) args.push('--grep', '\'\\b(' + h.functions.join('|') + ')\\(\'', '--from-prs');
+			if (h.functions.length) args.push('--grep', '\'\\b(' + h.functions.join('|') + ')\\(\'');
+			// Слова — ещё и в шаблонах открытых PR: шаблона, которому нужна новая статья словаря
+			// (27085 из #1047 и lxsoch из #3885), в devel ещё нет, и --list его не находит
+			if (pats.length) args.push('--grep', shellQuote(pats.join('|')));
+			if (h.functions.length || pats.length) args.push('--from-prs');
 			const outBase = path.join(os.tmpdir(), 'cd-' + n);
 			w();
 			w('  ```bash');
