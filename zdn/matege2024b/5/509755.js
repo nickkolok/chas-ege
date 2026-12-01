@@ -52,7 +52,7 @@
 // 509755 510110 511866 527387 527430 527451
 // 510109 510111 510113
 // 510896 511923 511943
-// FBF164, 0A894E, C546FE
-// FA27E6, 1D5F8F
-// C3E952, 823297, DA4C41, AE9FFC, 6A58FE, 7E2FC1, E406E3, 634E6B, BEB1D7, 1901C5, A00C8C
-// D257B9, EE68AE, 9B2F60
+// ФИПИ, чайные пакетики, вопрос о меньшей части (preference tea, minority): FBF164 0A894E C546FE
+// ФИПИ, шары в коробке, вопрос о большей части (preference balls, majority): FA27E6 1D5F8F
+// ФИПИ, шары в ящике, вопрос о меньшей части (preference balls, minority): D257B9 EE68AE 9B2F60
+// ФИПИ, куры и гуси, вопрос о меньшей части (preference birds, minority): C3E952 823297 DA4C41 AE9FFC 6A58FE 7E2FC1 E406E3 634E6B BEB1D7 1901C5 A00C8C
