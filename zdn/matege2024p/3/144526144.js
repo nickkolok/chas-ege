@@ -95,15 +95,20 @@
 			ctx.signSegmentInMiddle(point2D[1].x, point2D[1].y, point2D[2].x, point2D[2].y, par1.depth, 18, 20);
 		};
 
+		let answer = [par1.surfaceArea - deltaWidth * (par2.height + par2.depth) + 2 * par2.height * par2.depth + 2 *
+			diagonal * par2.depth,
+			par1.volume - par2.height * deltaWidth * par2.depth / 2
+		][rand];
+		// В площадь диагональ наклонной грани входит слагаемым: если она иррациональна, ответ
+		// не исправить ни умножением, ни делением на корень — такие данные отбрасываются.
+		// Проходят только пифагоровы тройки (половина разности ширин, высота выемки, диагональ)
+		genAssertZ1000(answer, 'Площадь поверхности с иррациональной диагональю наклонной грани');
+
 		NAtask.setTask({
 			text: 'Найдите ' + ['площадь поверхности', 'объём'][rand] + ' многогранника, изображённого на рисунке.',
-			answers: [par1.surfaceArea - deltaWidth * (par2.height + par2.depth) + 2 * par2.height * par2.depth + 2 *
-				diagonal * par2.depth,
-				par1.volume - par2.height * deltaWidth * par2.depth / 2
-			][rand],
+			answers: answer,
 			authors: ['Суматохина Александра'],
 		});
-		NAtask.modifiers.multiplyAnswerBySqrt(13);
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
 			height: 400,
