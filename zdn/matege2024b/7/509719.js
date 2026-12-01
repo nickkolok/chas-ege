@@ -103,7 +103,7 @@
         }
 
         function answAboutDecreasingDroppedBelowN(intervals, answ, belowN) {
-            let wasDecreasing = intervals.map(interval => isDecreasing(interval) && interval.some(value => value <= belowN + 1e-7));
+            let wasDecreasing = intervals.map(interval => isDecreasing(interval) && Math.abs(interval[interval.length - 1] - belowN) < 1e-7);
             addUniqueAnsw(wasDecreasing, answ, 'частота пульса упала до ' + convert(belowN));
         }
 
