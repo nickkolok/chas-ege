@@ -637,13 +637,26 @@ a.forEach((x, i) => {
   на паузу через инспектор и печатает стек с переменными верхних кадров; код возврата 3 — завис,
   иначе вывод и код — как у раннера. Своя обёртка через `--before-eval` для этого не нужна:
 
+  Пример — `inf/A4/1` на библиотеке `devel` до мержа #3827 (`0daabbafe`, 01.12.2026): там `genMask`
+  ещё выдавал маски без букв, и `genWrongWordForMask` на них не заканчивался. После #3827 шаблон
+  не зависает, поэтому — сборка старого `devel` в отдельной копии, а шаблон — из своей:
+
   ```bash
-  node dev/hang-probe.js --timeout 15 --locals 5 -- --filepath zdn/inf/A4/1.js --iterations 500 --seed 1 --json --quiet > /dev/null
-  # #3 genWrongWordForMask  chas-uijs.js:2113:7
-  #     rmask = "*****?", reg = "[a-z]*[a-z]*[a-z]*[a-z]*[a-z]*[a-z]", mask = "*****py", …
-  # #4 (анонимная)  zdn/inf/A4/1.js:8:23
+  git worktree add --detach ../before-3827 0daabbafe && ln -s "$PWD/node_modules" ../before-3827/
+  (cd ../before-3827 && ./node_modules/.bin/grunt)   # около 100 с
+  node dev/hang-probe.js --timeout 15 --locals 5 --runner ../before-3827/build/dev/run-node-template.js \
+  	-- --filepath zdn/inf/A4/1.js --iterations 500 --seed 1 --json --quiet > /dev/null; echo "код $?"
+  #   #0 String.isLetter  chas-uijs.js:5431:36
+  #   #1 genWrongWordForMask  chas-uijs.js:2171:20
+  #       rmask = "***??*", reg = "[a-z]*[a-z]*[a-z]*[a-z][a-z][a-z]*", mask = "?*", d = 0, l = 2
+  #   #2 (анонимная)  zdn/inf/A4/1.js:8:29
+  #       mask = "***??*"
+  # код 3
   ```
 
   Здесь видно, что висит не шаблон, а библиотека, и на какой маске: в ней нет ни одной буквы
-  (ревью 01.12.2026, #3825 и #3827). `--locals N` — у скольких верхних кадров печатать переменные
+  (ревью 01.12.2026, #3825 и #3827). Верхние кадры зависят от того, на какой строке раннер
+  поставлен на паузу: в другой раз сверху будет `sluchch` или `genWordForMask`, а `genWrongWordForMask`
+  уйдёт ниже. Смотрят на первый кадр шаблона и кадр библиотеки над ним, а не на номер `#N`.
+  `--locals N` — у скольких верхних кадров печатать переменные
   (по умолчанию 3), `--runner` — раннер другой сборки (`../wt-N/build/dev/run-node-template.js`).
