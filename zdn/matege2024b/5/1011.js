@@ -30,8 +30,6 @@
 		let move = transport.pop();
 		transport = sklonlxkand(transport[0]);
 
-		transport.rm = transport.rm.replace('ёжей', 'ежей').replace('метл', 'метёл');
-
 		// Цвет в роде транспорта: «синий» — мягкий вариант, остальные (-ый, -ой) — твёрдый
 		let colorForRod = (color) => color.slice(0, -2) +
 			(color === 'синий' ? ['ий', 'яя', 'ее'] : [color.slice(-2), 'ая', 'ое'])[transport.rod];
