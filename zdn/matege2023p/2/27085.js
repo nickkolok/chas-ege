@@ -16,13 +16,13 @@
 
 		lx_declareClarifiedPhrase('площадь', 'боковой поверхности');
 		lx_declareClarifiedPhrase('площадь', 'грани');
-		lx_declareClarifiedPhrase('полная площадь', 'поверхности');
+		lx_declareClarifiedPhrase('площадь', 'полной поверхности');
 		let measurements = [
 			{ name: 'ребро', power: 1 },
 			{ name: 'высота', power: 1 },
 			{ name: 'площадь боковой поверхности', power: 2 },
 			{ name: 'площадь грани', power: 2 },
-			{ name: 'полная площадь поверхности', power: 2 },
+			{ name: 'площадь полной поверхности', power: 2 },
 			{ name: 'объём', power: 3 },
 		].iz(2);
 		measurements[1].primary = true;
