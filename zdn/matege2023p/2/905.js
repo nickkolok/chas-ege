@@ -75,9 +75,9 @@
 			ctx.drawFigure(point2DPyr, matrixPyr);
 		};
 		NAtask.setTask({
-			text: 'В правильном тетраэдре ' + question[0] + ' ' + ['равен', 'равна'][sklonlxkand(question[0]).rod] + ' $' +
+			text: 'В правильном тетраэдре ' + question[0] + ' ' + selectParticipleGender('равен', question[0]) + ' $' +
 				numbers[0].pow(2).texsqrt(sl1()) +
-				'$. Чему ' + ['равен', 'равна'][sklonlxkand(question[1]).rod] + ' ' + question[1] + ' тетраэдра?',
+				'$. Чему ' + selectParticipleGender('равен', question[1]) + ' ' + question[1] + ' тетраэдра?',
 			answers: numbers[1],
 		});
 		NAtask.modifiers.multiplyAnswerBySqrt(6);
