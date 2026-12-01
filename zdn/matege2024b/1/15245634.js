@@ -3,23 +3,40 @@
     retryWhileError(function () {
         NAinfo.requireApiVersion(0, 2);
 
-        let price = sl(20, 60);
-        let budget = sl(200, 1000);
+        // Формулировки ФИПИ (группа «печенье, сырки», ЕГЭ-база, задание 1): пачка — цена 20–60
+        // и сумма 200–1000, как раньше; сырок — как у ФИПИ: цена 12–19, сумма 90–250, кратная 5,
+        // и четыре формулировки вопроса: «число» или «количество», «сырков» или «таких сырков»
+        let key = '15245634';
+        let preference = ['pack', 'curd: число', 'curd: количество', 'curd: число таких', 'curd: количество таких'];
+        let variant = preference[getSelectedPreferenceFromList(key, preference)];
+        let isCurd = variant !== 'pack';
+
+        let price = isCurd ? sl(12, 19) : sl(20, 60);
+        let budget = isCurd ? sl(90, 250, 5) : sl(200, 1000);
 
         let maxPacks = (budget / price).floor();
 
         genAssert(maxPacks > 2, "Слишком мало пачек задачи");
 
         genAssert(budget % price != 0, "бюджет на цену не должен делится нацело");
-        
-        let pack = sklonlxkand(['печенье', 'чай', 'ряженка', 'молоко', 'мука', 'вермишель'].iz());
+
+        let text;
+        if (isCurd) {
+            text = 'Сырок стоит ' + chislitlx(price, 'рубль', 'v$') + '. Какое наибольшее ' +
+                (/количество/.test(variant) ? 'количество' : 'число') + ' ' +
+                (/таких/.test(variant) ? 'таких ' : '') + 'сырков можно купить на ' +
+                chislitlx(budget, 'рубль', 'v$') + '?';
+        } else {
+            let pack = sklonlxkand(['печенье', 'чай', 'ряженка', 'молоко', 'мука', 'вермишель'].iz());
+            text = 'Пачка ' + pack.re + ' стоит ' + chislitlx(price, 'рубль', 'v$') +
+                '. Какое наибольшее количество пачек ' + pack.re + ' можно купить на ' +
+                chislitlx(budget, 'рубль', 'v$') + '?';
+        }
 
         NAtask.setTask({
-            text:
-                'Пачка ' + pack.re + ' стоит ' + chislitlx(price, 'рубль', 'v$') +
-                '. Какое наибольшее количество пачек ' + pack.re + ' можно купить на ' +
-                chislitlx(budget, 'рубль', 'v$') + '?',
+            text: text,
             answers: maxPacks,
+            preference: [preference],
         });
 
         NAtask.modifiers.allDecimalsToStandard();
@@ -27,9 +44,9 @@
 })();
 //15245634
 //Открытый банк заданий E8A142
-// ФИПИ, пачка печенья: E8A142 A48CB5
-// Не выдаёт 20 заданий группы про сырки («Сырок стоит 13 рублей. Какое наибольшее число сырков…»,
-// C9524D, 0CD03F и др.): другая формулировка и цена 12–19 рублей вместо 20–60
+// ФИПИ, пачка печенья (preference pack): E8A142 A48CB5
+// ФИПИ, сырок, «наибольшее число сырков» (preference curd: число): 0CD03F 0ED488 19C852 1A75C8 22B212 2EDDFF 436C39 518D33 61D715 7149DB 919F66 95557C A01CCD
+// ФИПИ, сырок, «наибольшее количество сырков» (preference curd: количество): B053D2 BD02E8 C9524D
+// ФИПИ, сырок, «наибольшее число таких сырков» (preference curd: число таких): 2C9ADB 4CBA3C EA36BD
+// ФИПИ, сырок, «наибольшее количество таких сырков» (preference curd: количество таких): DF12FD
 //zer00player
-
-
