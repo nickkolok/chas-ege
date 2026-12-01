@@ -516,9 +516,34 @@ function outsideTopLevelFunction(lines, name, hunk) {
 	return last < begin + 1 || first > end + 1;
 }
 
+/**
+ * Метод объекта, внутри которого правка ханка: «name: function (…) {» или «name(…) {» с отступом
+ * (как setDilationTask внутри «chas2.task = {» в src/chas2/task.js). Заголовок ханка у такой
+ * правки — строка объекта («chas2.task = {»), и функции в нём нет. Ищется ближайшее определение
+ * метода выше правки, которое её содержит; конец метода — строка «}», «},» или «};» с тем же
+ * отступом. Если правка не внутри метода — null.
+ */
+function enclosingMethod(lines, hunk) {
+	const first = hunk.count ? hunk.start : hunk.start + 0.5;
+	const last = hunk.count ? hunk.start + hunk.count - 1 : hunk.start + 0.5;
+	const keywords = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'with', 'return']);
+	// Строки — с 1, как в ханке: i — индекс в lines, строка i + 1
+	for (let i = Math.min(Math.floor(first) - 1, lines.length - 1); i >= 0; i--) {
+		const m = /^(\s+)([A-Za-z_$][\w$]*)\s*(?::\s*(?:async\s+)?function\b[^(]*\(|\([^)]*\)\s*\{\s*$)/.exec(lines[i]);
+		if (!m || keywords.has(m[2])) continue;
+		const indent = m[1];
+		const end = lines.findIndex((l, j) => j > i && l.startsWith(indent + '}') && /^\s*\}[,;]?\s*(\/\/.*)?$/.test(l) &&
+			l.length - l.trimStart().length === indent.length);
+		// Правка внутри — этот метод; иначе метод выше (вложенный объект с методами внутри большого метода)
+		if (end >= 0 && last <= end + 1) return m[2];
+	}
+	return null;
+}
+
 module.exports = {
 	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH, outsideTopLevelFunction,
 	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, forkBranches, prBase,
 	mergeCommit, tryMerge, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls, cacheUsage, pruneCache,
 	recordConsumersRun, consumersRuns,
 };
+module.exports.enclosingMethod = enclosingMethod;
