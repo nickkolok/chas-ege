@@ -397,9 +397,13 @@ async function main() {
 	// Шаблоны по умолчанию — из базы и для «после». Если сборка «после» — PR, который сам правит
 	// часть этих шаблонов, без --after-src «после» гоняет старый шаблон на новой библиотеке
 	// и показывает поломку, которую PR как раз чинит (514110 в #3847: «18 человек сдал»)
-	const staleAfter = !o.afterSrc && after.commit && after.commit !== srcRef
+	// Меняет ли PR шаблон, смотрится от сборки «до», а не от srcRef: с --src шаблоны берутся
+	// из третьего коммита (например, из открытого PR с новым шаблоном), и сравнение с ним
+	// показало бы «PR меняет шаблон», которого PR не трогает (--after 3885 --src 1047, ревью 01.12.2026)
+	const changeBase = before.commit || srcRef;
+	const staleAfter = !o.afterSrc && after.commit && after.commit !== changeBase
 		? items.filter((it) => !o.afterDir || !fs.existsSync(path.join(o.afterDir, it.file)))
-			.map((it) => it.file).filter((f) => showResolved(root, srcRef, f) !== showResolved(root, after.commit, f))
+			.map((it) => it.file).filter((f) => showResolved(root, changeBase, f) !== showResolved(root, after.commit, f))
 		: [];
 	if (staleAfter.length) {
 		say('⚠️  ' + o.after + ' меняет ' + staleAfter.length + ' ' + plural(staleAfter.length, 'шаблон', 'шаблона', 'шаблонов') +
