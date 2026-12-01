@@ -83,26 +83,6 @@ const LX_FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxchisl.js'
 const DICT_READERS = { 'lib/lxskl.js': 'sklonlxkand', 'lib/lxglagol.js': 'selectVerbGender', 'lib/lxkratk.js': 'selectParticipleGender' };
 
 /**
- * Правка ханка (строки start … start + count − 1 нового файла; count = 0 — удаление после строки
- * start) не задевает тело функции верхнего уровня name: от «function name(» в начале строки
- * до первой «}» в начале строки после неё. Если такой функции нет (метод, вложенная функция,
- * имя не из «function name(»), — false: заголовок остаётся подсказкой, как раньше
- */
-function outsideTopLevelFunction(lines, name, hunk) {
-	if (!name) return false;
-	const begin = lines.findIndex((l) => l.startsWith('function ') &&
-		l.slice('function '.length).trimStart().startsWith(name) &&
-		/^\s*\(/.test(l.slice('function '.length).trimStart().slice(name.length)));
-	if (begin < 0) return false;
-	const end = lines.findIndex((l, i) => i > begin && l.startsWith('}'));
-	if (end < 0) return false;
-	// Строки — с 1: функция занимает строки begin + 1 … end + 1
-	const first = hunk.count ? hunk.start : hunk.start + 0.5;
-	const last = hunk.count ? hunk.start + hunk.count - 1 : hunk.start + 0.5;
-	return last < begin + 1 || first > end + 1;
-}
-
-/**
  * Синонимы функций из lib/namealias.js: пары [синоним, имя] из строк «var sl=sluchch;»
  * и «String.prototype.ts=String.prototype.toStandart;»
  */
@@ -167,7 +147,7 @@ function consumerHints(root, from, to) {
 			(hunk.lines.concat(hunk.header).join('\n').match(/\bom\.([A-Za-z_]\w*)/g) || []).forEach((m) => om.add(m.slice(3)));
 		} else {
 			const h = /(?:function\s+([A-Za-z_$][\w$]*)\s*\(|([A-Za-z_$][\w$]*)\s*[:=]\s*function\b|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(hunk.header);
-			if (h && !outsideTopLevelFunction(newLines(file), h[1], hunk)) functions.add(h[1] || h[2] || h[3]);
+			if (h && !L.outsideTopLevelFunction(newLines(file), h[1], hunk)) functions.add(h[1] || h[2] || h[3]);
 			hunk.lines.filter((l) => l.startsWith('+')).forEach((l) => {
 				const m = /(?:\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(l);
 				if (m) functions.add(m[1] || m[2]);
