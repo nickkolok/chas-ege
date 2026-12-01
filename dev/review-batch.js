@@ -75,19 +75,6 @@ const os = require('os');
 const path = require('path');
 const L = require('./review-lib.js');
 
-/**
- * git merge-tree, но сбой (нет коммита, несвязанные истории у silentpr) не роняет весь отчёт:
- * в ячейку — текст ошибки, а дальше PR идёт как с конфликтом (голова PR, без сборки)
- */
-function tryMerge(root, a, b) {
-	try {
-		return L.mergeCommit(root, a, b);
-	} catch (e) {
-		const failed = String(e.message || e).split('\n')[0].slice(0, 200);
-		return { conflict: [failed], failed };
-	}
-}
-
 // Словари: правка в них — не правка функции, потребители ищутся иначе (md/vocabulary.md)
 const LX_FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxchisl.js'];
 // Словари, которые читает одна функция: их потребители — вызовы этой функции
@@ -380,7 +367,7 @@ async function main() {
 				const pending = count('--no-merges');
 				const merges = count('--merges');
 				// Непринятые коммиты могли устареть: сольётся ли silentpr с нынешней головой PR
-				const m = pending ? tryMerge(root, p.head, local) : null;
+				const m = pending ? L.tryMerge(root, p.head, local) : null;
 				p.silentpr.push({ fork: f, branch: name, pending, merges, clean: !m || !m.conflict, failed: m && m.failed });
 			}
 		}
@@ -390,7 +377,7 @@ async function main() {
 	// общий коммит, уже влитый в базу другим PR, сюда не попадает. При конфликте — база...PR.
 	for (const n of o.prs) {
 		const p = pr[n];
-		if (live.includes(n)) p.merge = tryMerge(root, p.head, U + '/' + p.base);
+		if (live.includes(n)) p.merge = L.tryMerge(root, p.head, U + '/' + p.base);
 		const range = p.merge && !p.merge.conflict ? [U + '/' + p.base, p.merge.commit] : [U + '/' + p.base + '...' + p.head];
 		const files = L.git(['diff', '--name-only'].concat(range), root).split('\n').filter(Boolean);
 		p.files = files;
@@ -414,7 +401,7 @@ async function main() {
 			// голова может конфликтовать с другим PR в том, что база уже свела
 			// (так было у #3717 и #3806 в lib/rectilinearSolid.js после мержа #3798)
 			const side = (n) => (pr[n].merge.conflict ? pr[n].head : pr[n].merge.commit);
-			const m = tryMerge(root, side(a), side(b));
+			const m = L.tryMerge(root, side(a), side(b));
 			if (m.conflict) pairConflicts.push([a, b, m.conflict]);
 		}
 	}

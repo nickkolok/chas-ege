@@ -69,10 +69,19 @@ function files(root, range) {
 	return L.git(['diff', '--name-only', range], root).split('\n').filter(Boolean);
 }
 
-/** Есть ли конфликт при слиянии a и b (без рабочей копии) */
+/**
+ * Конфликт при слиянии a и b (без рабочей копии): null — конфликта нет, иначе {files, failed}.
+ * Служебные копии, которые merge-tree называет при конфликте переименования («файл~ветка»),
+ * в files не попадают — у обеих сторон сравнения, иначе «ветка добавляет» показала бы
+ * и копии, которых в конфликте с базой нет. failed — сбой самого merge-tree (несвязанные
+ * истории и т. п.): такой PR не роняет отчёт, а получает «слияние не проверено»
+ */
 function conflictFiles(root, a, b) {
-	const r = L.mergeCommit(root, a, b);
-	return r.conflict || null;
+	const r = L.tryMerge(root, a, b);
+	if (!r.conflict) return null;
+	if (r.failed) return { files: [], failed: r.failed };
+	const files = r.conflict.filter((f) => !/~[^/]*$/.test(f));
+	return { files: files.length ? files : r.conflict, failed: null };
 }
 
 function main() {
@@ -126,17 +135,18 @@ function main() {
 		if (!common.length && !opt.all) continue;
 		let status = 'не проверялось: ветка не отличается от базы';
 		if (!branchIsBase) {
-			// merge-tree называет и служебные копии при конфликте переименования («файл~ветка») — их не показываем
-			const withBranch = (conflictFiles(root, branch, head) || []).filter((f) => !/~[^/]*$/.test(f));
+			const withBranch = conflictFiles(root, branch, head);
 			const withBase = conflictFiles(root, baseRef, head);
-			if (!withBranch.length && !withBase) status = 'чисто';
+			const failed = (withBranch && withBranch.failed) || (withBase && withBase.failed);
+			if (failed) status = 'слияние не проверено: ' + failed;
+			else if (!withBranch && !withBase) status = 'чисто';
 			else if (withBase) {
-				const extra = withBranch.filter((f) => !withBase.includes(f));
-				status = 'конфликт был и без ветки (файлов: ' + withBase.length + ')' +
+				const extra = (withBranch ? withBranch.files : []).filter((f) => !withBase.files.includes(f));
+				status = 'конфликт был и без ветки (файлов: ' + withBase.files.length + ')' +
 					(extra.length ? '; ветка добавляет: ' + extra.join(', ') : '');
 				if (extra.length) newConflicts++;
 			} else {
-				status = '**новый конфликт**: ' + withBranch.join(', ');
+				status = '**новый конфликт**: ' + withBranch.files.join(', ');
 				newConflicts++;
 			}
 		}
