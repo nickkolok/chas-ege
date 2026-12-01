@@ -57,9 +57,9 @@
         }
 
         function answAboutDeltaMWOneMonth(differences, answ, delta) {
-            let deltas = differences.map(differences => {
-                let hasSignificant = differences.some(diff => math.larger(diff, delta));
-                let allSignificant = differences.every(diff => math.larger(diff, delta));
+            let deltas = differences.map(intervalDifferences => {
+                let hasSignificant = intervalDifferences.some(diff => math.larger(diff, delta));
+                let allSignificant = intervalDifferences.every(diff => math.larger(diff, delta));
 
                 return hasSignificant && !allSignificant;
             });
