@@ -73,8 +73,8 @@
 		let fractionalExpr = fractionalExprBase + ` ${isFractionalLess ? '<' : '>'} 0`;
 		let fractionalSolution = fractionalSolutions[holeFrac][isFractionalLess][randAnswer];
 		let fractional = { expr: fractionalExpr, solution: fractionalSolution };
-		
-		//дробное с квадратом 
+
+		//дробное с квадратом
 		let isSqRatGreater = sl1();
 		let swapNumDen = sl(0, 3);
 		let numPart = [`(x - ${b})^2`, `(x - ${b})`, `x - ${a}`, `(x - ${a})^2`][swapNumDen];
