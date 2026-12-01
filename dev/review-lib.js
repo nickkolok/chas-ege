@@ -493,8 +493,31 @@ function consumersRuns(cache) {
 	}).filter(Boolean);
 }
 
+/**
+ * Правка ханка (строки start … start + count − 1 нового файла; count = 0 — удаление после строки
+ * start) не задевает тело функции верхнего уровня name: от «function name(» в начале строки
+ * до строки из одной «}» (или «};»). Строка, которая лишь начинается с «}», — не конец:
+ * у многострочной сигнатуры с параметрами по умолчанию она есть уже в заголовке
+ * («}, vertex2D = [], {» у autoScale, «}) {» у verticesInGivenRange), и правки тела
+ * такой функции считались бы правками снаружи. Если функции нет (метод, вложенная функция,
+ * имя не из «function name(»), — false: заголовок остаётся подсказкой, как раньше
+ */
+function outsideTopLevelFunction(lines, name, hunk) {
+	if (!name) return false;
+	const begin = lines.findIndex((l) => l.startsWith('function ') &&
+		l.slice('function '.length).trimStart().startsWith(name) &&
+		/^\s*\(/.test(l.slice('function '.length).trimStart().slice(name.length)));
+	if (begin < 0) return false;
+	const end = lines.findIndex((l, i) => i > begin && /^\};?\s*(\/\/.*)?$/.test(l));
+	if (end < 0) return false;
+	// Строки — с 1: функция занимает строки begin + 1 … end + 1
+	const first = hunk.count ? hunk.start : hunk.start + 0.5;
+	const last = hunk.count ? hunk.start + hunk.count - 1 : hunk.start + 0.5;
+	return last < begin + 1 || first > end + 1;
+}
+
 module.exports = {
-	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH,
+	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH, outsideTopLevelFunction,
 	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, forkBranches, prBase,
 	mergeCommit, tryMerge, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls, cacheUsage, pruneCache,
 	recordConsumersRun, consumersRuns,
