@@ -10,7 +10,9 @@
 		let variant = getSelectedPreferenceFromList(key, preference1);
 		let majority = getSelectedPreferenceFromList(key, preference2);
 		let answers = (majority ? relation - 1 : 1) / relation;
-		genAssertZ1000(answers * 10);
+		// Ответ — не больше четырёх знаков после запятой (1/16 = 0,0625 — да, 1/32 = 0,03125 — нет):
+		// genAssertZ1000 пропускает не больше трёх, поэтому проверяется ответ, умноженный на 10
+		genAssertZ1000(answers * 10, 'Ответ должен иметь не более четырёх знаков после запятой');
 		relation--;
 
 		let objects = sklonlxkand([
