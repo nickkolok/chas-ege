@@ -3,6 +3,7 @@
 	lx_declareClarifiedPhrase('диаметр', 'основания');
 	lx_declareClarifiedPhrase('радиус', 'основания');
 	lx_declareClarifiedPhrase('площадь', 'боковой поверхности');
+	lx_declareClarifiedPhrase('площадь', 'основания');
 
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
