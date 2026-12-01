@@ -1,7 +1,7 @@
 'use strict';
 // Покадровый лоадер тестов: сканирует test/ и подключает файлы тестов
 // вида test/<Модуль>/<метод>.js. Каждый файл экспортирует функцию регистрации
-// module.exports = function(QUnit){ ... } (та же конвенция, что у node-unit-tests*.js).
+// module.exports = function(QUnit){ ... }.
 // Любая ошибка загрузки (в т.ч. синтаксическая) фатальна: прогон падает, а не «ворчит».
 const fs = require('fs');
 const path = require('path');
@@ -12,15 +12,9 @@ const SKIP_FILES = new Set(['run-node-tests.js', 'load-tests.js']);
 // old/ — старые браузерные QUnit-тесты, их собирает grunt;
 // helpers/ — вспомогательные модули тестов: они не регистрируют тестов, их подключают через require()
 const SKIP_DIRS = new Set(['old', 'helpers']);
-// Легаси-файлы, которые раннер подключает явно (run-node-tests.js). Список явный:
-// новый файл в корне test/, которого раннер не подключил, лоадер подключит сам,
-// а не пропустит молча.
-const LEGACY_FILES = new Set([
-]);
-// Раннер, лоадер и легаси-файлы пропускаются только в корне test/:
+// Раннер и лоадер пропускаются только в корне test/:
 // в test/<Модуль>/ файл с таким именем — обычный тест.
-const isRootSkipped = (full) => path.dirname(full) === TEST_DIR &&
-    (SKIP_FILES.has(path.basename(full)) || LEGACY_FILES.has(path.basename(full)));
+const isRootSkipped = (full) => path.dirname(full) === TEST_DIR && SKIP_FILES.has(path.basename(full));
 
 function collect(dir, out) {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
