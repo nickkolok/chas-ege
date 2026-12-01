@@ -180,27 +180,34 @@ function searchOpenPulls() {
 }
 
 /**
- * Описания PR поиском GitHub: Map номер → {title, body, state, merged}. Номера — в самом запросе,
+ * PR поиском GitHub: Map номер → {title, body, state, merged, author}. Номера — в самом запросе,
  * по 30 (запрос не длиннее 256 знаков; md/review_batch.md, «Отсев»), — так находятся и закрытые,
- * и старые PR. Поиск полнотекстовый: лишние (где число лишь упомянуто) отсекаются по номеру.
+ * и старые PR. Поиск полнотекстовый: лишние (где число лишь упомянуто) отсекаются по номеру,
+ * а если выдача длиннее страницы (total_count больше, чем пришло), берутся и следующие страницы.
  * Без gh или при сбое поиска — null.
  */
 function searchPullBodies(numbers) {
 	const out = new Map();
 	for (let i = 0; i < numbers.length; i += 30) {
 		const chunk = numbers.slice(i, i + 30);
-		let text;
-		try {
-			text = execFileSync('gh', ['api', '-X', 'GET', 'search/issues', '-f', 'per_page=100',
-				'-f', 'q=repo:' + UPSTREAM_REPO + ' is:pr ' + chunk.join(' ')],
-			{ encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
-		} catch (e) {
-			return null;
-		}
-		for (const it of JSON.parse(text).items || []) {
-			if (!chunk.includes(it.number)) continue;
-			out.set(it.number, { title: it.title, body: it.body || '', state: it.state,
-				merged: !!(it.pull_request && it.pull_request.merged_at) });
+		// Страницы — пока не пришла вся выдача (поиск отдаёт не больше 1000, это 10 страниц)
+		for (let page = 1, seen = 0; page <= 10; page++) {
+			let result;
+			try {
+				result = JSON.parse(execFileSync('gh', ['api', '-X', 'GET', 'search/issues', '-f', 'per_page=100',
+					'-f', 'page=' + page, '-f', 'q=repo:' + UPSTREAM_REPO + ' is:pr ' + chunk.join(' ')],
+				{ encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }));
+			} catch (e) {
+				return null;
+			}
+			const items = result.items || [];
+			for (const it of items) {
+				if (!chunk.includes(it.number)) continue;
+				out.set(it.number, { title: it.title, body: it.body || '', state: it.state,
+					merged: !!(it.pull_request && it.pull_request.merged_at), author: it.user ? it.user.login : null });
+			}
+			seen += items.length;
+			if (!items.length || seen >= (result.total_count || 0) || chunk.every((n) => out.has(n))) break;
 		}
 	}
 	return out;
