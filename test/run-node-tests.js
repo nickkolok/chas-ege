@@ -125,15 +125,6 @@ QUnit.test('Базовые расширения (iz, sl)', function (assert) {
     assert.ok(typeof sl === 'function', "Функция sl() доступна");
 });
 
-try {
-    const registerTaskCorrespondenceTests = require('./node-unit-tests-task-correspondence.js');
-    registerTaskCorrespondenceTests(QUnit);
-    console.log('✅ Тесты setCorrespondenceTask (node-unit-tests-task-correspondence.js) подключены.');
-} catch (err) {
-    console.error('❌ Не удалось загрузить тест node-unit-tests-task-correspondence.js:', err);
-    process.exit(1);
-}
-
 QUnit.test('Triangle', function(assert) {
     assert.ok(typeof Triangle !== 'undefined', "Triangle определён в глобальной области");
     
@@ -159,24 +150,6 @@ QUnit.test('Triangle', function(assert) {
     }
 });
 
-
-try {
-    const registerTaskGraphDerivativeTests = require('./node-unit-tests-task-graph-derivative.js');
-    registerTaskGraphDerivativeTests(QUnit);
-    console.log('✅ Тесты setTaskWithGraphOfFunctionDerivative (node-unit-tests-task-graph-derivative.js) подключены.');
-} catch (err) {
-    console.error('❌ Не удалось загрузить тест node-unit-tests-task-graph-derivative.js:', err);
-    process.exit(1);
-}
-
-try {
-    const registerSeedrandomTests = require('./node-unit-tests-seedrandom.js');
-    registerSeedrandomTests(QUnit);
-    console.log('✅ Тесты seedrandom в бандле (node-unit-tests-seedrandom.js) подключены.');
-} catch (err) {
-    console.error('❌ Не удалось загрузить тест node-unit-tests-seedrandom.js:', err);
-    process.exit(1);
-}
 
 // Покадровые тесты test/<Модуль>/<метод>.js — сканируются лоадером (fail-fast).
 require('./load-tests.js')(QUnit);

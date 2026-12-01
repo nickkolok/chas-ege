@@ -2,7 +2,7 @@
 
 /**
  * Тесты для NAtask.setCorrespondenceTask (src/chas2/task.js)
- * Подключаются через require() в run-node-tests.js
+ * Файл подключает лоадер test/load-tests.js.
  *
  * Функция опирается на всю сборку (NAtask.setTask, проверки задания), поэтому
  * здесь поднимается отдельное окно jsdom и в него загружается
@@ -14,7 +14,7 @@ const path = require('path');
 const vm = require('vm');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
-const projectRoot = path.join(__dirname, '..');
+const projectRoot = path.join(__dirname, '..', '..');
 
 function createTaskWindow() {
     const dom = new JSDOM('<!DOCTYPE html><html><body>' +
