@@ -1,3 +1,7 @@
+'use strict';
+// Тест: autoScale (lib/func.js) — 2D, 3D и окружности (Circle из @flatten-js/core).
+// Раннер уже загрузил бандл (build/lib/chas-lib.js): autoScale и isCircleObj — глобальные.
+
 const Flatten = require('@flatten-js/core');
 const {Circle, Point} = Flatten;
 
@@ -6,7 +10,7 @@ module.exports = function registerAutoScaleTests(QUnit) {
 	// ============================================================
 	// autoScale (lib/func.js)
 	// ============================================================
-	QUnit.module('autoScale');
+	QUnit.module('func: autoScale (lib/func.js)');
 
 	QUnit.test('2D: масштабирование до выхода за диапазон', function (assert) {
 		const vertex = [{x: 1, y: 1}];
@@ -152,7 +156,7 @@ module.exports = function registerAutoScaleTests(QUnit) {
 	// ============================================================
 	// autoScale + Circle
 	// ============================================================
-	QUnit.module('autoScale + Circle');
+	QUnit.module('func: autoScale + Circle (lib/func.js)');
 
 	QUnit.test('isCircleObj: распознаёт Circle из @flatten-js/core', function (assert) {
 		const c = new Circle(new Point(1, 2), 3);
