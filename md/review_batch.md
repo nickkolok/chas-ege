@@ -235,6 +235,9 @@ for n in $PRS; do echo "$n: $(git diff --name-only upstream/devel...upstream/pr/
 for n in $PRS; do git diff --name-only upstream/devel...upstream/pr/$n; done | sort | uniq -d
 ```
 
+Один и тот же новый шаблон (тот же путь в `zdn/`) у двух PR — сначала проверить, не дубликаты ли это:
+одна задача, сделанная дважды. Тогда ревьюят один PR, а второй закрывают.
+
 Конфликты — каждого PR с `devel` и всех пар между собой:
 
 ```bash
