@@ -14,11 +14,10 @@
         let side = (rand == 0) ? sl(20, 160, 2) : sl(10, 50, 2);
 
         let exteriorAngle = 150;
-        let baseAngle = (180 - exteriorAngle) * Math.PI / 180;
 
         let triangle = new Triangle({
             lengths: {
-                lengthAB: 2 * side * Math.cos(baseAngle),
+                lengthAB: 2 * side * cosdeg(180 - exteriorAngle),
                 lengthBC: side,
                 lengthCA: side,
             },
