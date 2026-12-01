@@ -164,4 +164,4 @@ node dev/pr-overlap.js --branch my-branch --prs 3563,3660  # другая вет
   его можно снять заранее, переставив свою строку, или указать в описании PR, как его разрешить.
 - Попарные конфликты внутри пачки PR при ревью — [`review_batch.md`](review_batch.md), п. 3,
   и `dev/review-batch.js`. Автоматически разрешить конфликт списков номеров в `main.js`
-  и `fipi.js` в ветке PR — `dev/merge-main.sh` (PR 3214, пока не смёржен).
+  и `fipi.js` в ветке PR — `dev/merge-main.sh` из [#3214](https://github.com/nickkolok/chas-ege/pull/3214) (на 01.12.2026 не смёржен: скрипт есть только в ветке этого PR).
