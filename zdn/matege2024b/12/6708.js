@@ -16,7 +16,7 @@
 				calculateHeights: true,
 			}
 		});
-		genAssert(trp.lengthHeightACD.isAlmostInteger(), 'Высота не целая');
+		genAssertAlmostInteger(trp.lengthHeightACD, 'Высота не целая');
 
 		let rand = trp.lengthAB < trp.lengthCD ? 1 : 0;
 
