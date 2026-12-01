@@ -157,7 +157,14 @@ echo ">>> merge upstream/devel"
 if git -c merge.conflictStyle=merge merge --no-commit --no-ff upstream/devel; then
     git merge --abort
     echo ""
-    echo "Конфликтов нет — скрипт не нужен. Жмите кнопку на GitHub."
+    if [ "${MERGE_RETRY:-0}" -eq 1 ]; then
+        # Конфликт снят самой правкой отступов: без неё на GitHub он остался бы
+        echo "После правки отступов конфликтов нет — отправляю её в PR."
+        echo ">>> push → $REMOTE (${HEAD_BRANCH:-$BRANCH})"
+        git push "$REMOTE" "HEAD:${HEAD_BRANCH:-$BRANCH}"
+    else
+        echo "Конфликтов нет — скрипт не нужен. Жмите кнопку на GitHub."
+    fi
     echo "${PR_HEAD} ${DEVEL_HEAD}" >> "$CACHE_FILE"
     git checkout -q "$ORIG_REF"
     git branch -D "$BRANCH"
@@ -312,52 +319,65 @@ while IFS= read -r file; do
     fi
 done <<< "$GOOD_FILES"
 
+# Отказ: ветку PR — к голове PR (без коммитов слияния и правки отступов), логи конфликтов
+report_failure() {
+    git reset --hard "${PR_HEAD_BEFORE_FIX:-$PR_HEAD}"
+
+    echo ""
+    echo ">>> Вывожу логи конфликтов..."
+    for f in $GOOD_FILES; do
+        echo "========================================"
+        echo "===== LOG: $f ====="
+        echo "========================================"
+        safe_name="${f//\//_}"
+        if [ -f "/tmp/merge_ours_${safe_name}" ]; then
+            echo "--- In PR branch (ours) ---"
+            cat "/tmp/merge_ours_${safe_name}"
+        fi
+        if [ -f "/tmp/merge_theirs_${safe_name}" ]; then
+            echo "--- In devel (theirs) ---"
+            cat "/tmp/merge_theirs_${safe_name}"
+        fi
+        echo "--- After merge ---"
+        cat "/tmp/merge_result_${safe_name}"
+    done
+
+    echo ""
+    echo "Ветка «$BRANCH» оставлена на голове PR — посмотри руками:"
+    echo "  git merge upstream/devel"
+    echo "Вернуться:"
+    echo "  git checkout $ORIG_REF && git branch -D $BRANCH"
+    exit 1
+}
+
 if [ "$SAFEGUARD_OK" -ne 1 ]; then
     if [ "${MERGE_RETRY:-0}" -eq 1 ]; then
         echo ""
         echo "ОШИБКА: повторный сбой safeguard после фикса отступов."
         echo "Откатываю коммит '[codestyle] Fix indent' и попытку мёржа, чтобы не засорять PR."
-        git reset --hard "${PR_HEAD_BEFORE_FIX:-$PR_HEAD}"
-        
-        echo ""
-        echo ">>> Вывожу логи конфликтов..."
-        for f in $GOOD_FILES; do
-            echo "========================================"
-            echo "===== LOG: $f ====="
-            echo "========================================"
-            safe_name="${f//\//_}"
-            if [ -f "/tmp/merge_ours_${safe_name}" ]; then
-                echo "--- In PR branch (ours) ---"
-                cat "/tmp/merge_ours_${safe_name}"
-            fi
-            if [ -f "/tmp/merge_theirs_${safe_name}" ]; then
-                echo "--- In devel (theirs) ---"
-                cat "/tmp/merge_theirs_${safe_name}"
-            fi
-            echo "--- After merge ---"
-            cat "/tmp/merge_result_${safe_name}"
-        done
-        
-        echo ""
-        echo "Ветка «$BRANCH» оставлена — посмотри руками:"
-        echo "  git diff upstream/devel HEAD -- zdn/"
-        echo "Откат:"
-        echo "  git reset --hard HEAD~1 && git checkout $ORIG_REF && git branch -D $BRANCH"
-        exit 1
+        report_failure
     fi
 
     echo ""
     echo "ОШИБКА: мёрж привёл к подозрительному результату. Пробую починить отступы (локально)..."
-    
+
     git reset --hard "$PR_HEAD"
-    
+
     for f in $GOOD_FILES; do
-        sed -i 's/    /\t/g' "$f"
+        # Только отступ строк с номерами («    12345,» → табуляция): раньше четыре пробела
+        # заменялись везде, в том числе внутри комментариев
+        sed -i -E 's/^[[:space:]]+([0-9]+,?)[[:space:]]*$/\t\1/' "$f"
     done
-    
+
+    if git diff --quiet -- $GOOD_FILES; then
+        # Чинить нечего: повтор дал бы тот же результат, а git commit упал бы на «nothing to commit»
+        echo "Отступы в порядке — повтор не поможет."
+        report_failure
+    fi
+
     git add $GOOD_FILES
     git commit -m '[codestyle] Fix indent'
-    
+
     echo ">>> Запускаю мёрж заново (dry run)..."
     export MERGE_RETRY=1
     export PR_HEAD_BEFORE_FIX="$PR_HEAD"
