@@ -234,3 +234,102 @@ text += 'Из пункта $A$ ' + selectVerbGender('выехал', rod) + ' п�
 
 Глагол не нужно выбирать через `['выехал', 'выехала', 'выехало'][rod]`: это и есть то,
 что делает `selectVerbGender`. Живые примеры — `zdn/matege2024p/10/99602.js`, `99591.js`.
+
+
+## Кто читает словари: потребители правки `lx.js`, `lxskl.js`, `lxglagol.js`, `osnmas.js`, `decorations.js`
+
+Словарь — не функция: при его правке «прогнать потребителей» значит найти шаблоны,
+до которых изменённые слова доходят через функции `lib/` или напрямую
+(как прогонять — [ревью PR](how_to_review_PR.md), «Прогнать потребителей»).
+
+| Словарь | Кто его читает в `lib/`, `src/` | Что искать в шаблонах |
+|---|---|---|
+| `lx` — один объект из `lib/lx.js`, `lxnar.js`, `lxsoch.js`, `lxchisl.js` (ключи не повторяются) | `sklonlxkand` (`lib/sklon.js`), а через неё: `new Word('строка')`, `chislitlx` и `Number.prototype.chislitlx`, `.toChMin`, `.randToChMin`, `.rub`, `multiplierPhrase`, `declensionOfAdjectives`, `selectVerbGender` и `selectParticipleGender` (род — `sklonlxkand(…).rod`), `lx_declareClarifiedPhrase`; напрямую `lx[…]` — `mt_imen4ug` (`array_mt.js`), `fn_na`, `fn_formul` (`dvig_fn.js`), `voprVel` (`dvig_rz.js`), `perevodVelichin` (`func.js`); в `src/chas2/task.js` — `sklonlxkand`, `chislitlx` | изменённое слово в кавычках; массивы `om.*`, где оно есть (ниже) |
+| `lxskl` — окончания (`lib/lxskl.js`) | `sklonlxkand` и `autosklon` — для слов, которых нет в `lx` | правка окончания меняет **все** несловарные слова с ним: все вызовы функций из строки выше |
+| `lxglagol` — глаголы (`lib/lxglagol.js`) | `selectVerbGender` | `selectVerbGender\(` |
+| `om.*` (`lib/osnmas.js`) | `ordinalNumber` ← `om.porchisl`, `multiplierPhrase` ← `om.multiplierWords`, `getAdequateVehicles` ← `om.adequateSpeed`, `genPifag` ← `om.pifagtr`, `dvig_fn.js` и `dvig_rz.js` ← `om.otvnaydite`, `om.utochn`, `om.utochn2`; `nazvVel` и `voprVel` (`dvig_rz.js`) ← `om.ravno`, `om.sostavl` (по роду) | `om\.<массив>\b` и вызовы этих функций |
+| `decor.*` (`lib/decorations.js`) | никто: слова из них шаблоны склоняют сами (`sklonlxkand(decor.pedestrianOnRoad.iz())`) | `decor\.<массив>\b` |
+
+Список в таблице — на ноябрь 2026; заново он собирается так:
+
+```bash
+git grep -n -E 'sklonlxkand\(|lx\[' -- lib src ':!lib/lx*.js'     # кто читает lx
+git grep -n -E 'om\.porchisl\b' -- lib src ':!lib/osnmas.js'      # кто читает массив om
+```
+
+Поля слова шаблоны читают и сами: не только падежи (`.ve`, `.rm`), но и `.rod`, `.odu`, `.sbs`.
+Например, `zdn/matege2024b/15/12696305.js` пишет `'заказал' + ['', 'а'][name.rod]`, и когда
+у «Никиты» появилась словарная статья с мужским родом (#3845), «Никита заказала» стало «заказал».
+
+**Шаблоны с изменёнными словами `lx`.** Готовая команда `dev/consumers-diff.js` для PR, который
+правит словари, есть в отчёте `dev/review-batch.js`, раздел «Потребители» (#3891): ключи `lx` там берутся
+из диффа, шаблоны — со словом в кавычках и со словом, которое им кончается, и с массивами `om.*`, `decor.*`,
+где слово стоит в тексте `osnmas.js` и `decorations.js`. Ниже — то же вручную и точнее:
+изменённые ключи — сравнением словаря до и после, шаблоны — по слову в кавычках (`'Иван'`, а не «Иванов» и не автор «Суматохина Александра»)
+и по массивам `om.*` и `decor.*`, где оно есть (`lib/osnmas.js` и `lib/decorations.js` загружаются
+в изолированный контекст, как в `test/osnmas/porchisl.js`):
+
+```bash
+N=3847; NEW=upstream/pr/$N; OLD=$(git merge-base upstream/devel $NEW)   # у смёрженного PR: OLD=<мерж>^1, NEW=<мерж>
+TPL=upstream/devel   # где искать шаблоны и массивы om.*, decor.*: нынешний devel, а не база PR
+git show $OLD:lib/lx.js > /tmp/lx-old.js; git show $NEW:lib/lx.js > /tmp/lx-new.js
+node -e '
+const vm = require("vm"), fs = require("fs");
+const load = (f) => { const c = {}; vm.runInNewContext(fs.readFileSync(f, "utf8") + ";this.lx = lx;", c); return c.lx; };
+const a = load(process.argv[1]), b = load(process.argv[2]);
+for (const k of new Set([...Object.keys(a), ...Object.keys(b)]))
+	if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) console.log(k);
+' /tmp/lx-old.js /tmp/lx-new.js > /tmp/lx-keys.txt
+sed "s/.*/'&'/" /tmp/lx-keys.txt > /tmp/lx-quoted.txt
+# массивы om.* и decor.* с этими словами — по значениям, а не по тексту: так находятся и геттеры,
+# и массивы в несколько строк; геттер выбирает вариант имени при обращении, поэтому — 50 обращений
+git show $TPL:lib/osnmas.js > /tmp/osnmas.js; git show $TPL:lib/decorations.js > /tmp/decorations.js
+node -e '
+const vm = require("vm"), fs = require("fs");
+const words = fs.readFileSync("/tmp/lx-keys.txt", "utf8").split("\n").filter(Boolean).map((w) => JSON.stringify(w));
+const c = { window: {} }; vm.createContext(c);
+vm.runInContext("Array.prototype.iz = function () { return this[Math.floor(Math.random() * this.length)]; };", c);
+vm.runInContext(fs.readFileSync("/tmp/osnmas.js", "utf8"), c);
+vm.runInContext(fs.readFileSync("/tmp/decorations.js", "utf8") + ";this.decor = decor;", c);
+for (const [name, obj] of [["om", c.om], ["decor", c.decor]]) for (const k of Object.keys(obj)) {
+	let text = "";
+	for (let i = 0; i < 50; i++) text += JSON.stringify(obj[k]);
+	if (words.some((w) => text.includes(w))) console.log(name + "." + k);
+}' > /tmp/lx-om.txt
+{
+	git grep -l -F -f /tmp/lx-quoted.txt $TPL -- zdn
+	sed "s/'/\"/g" /tmp/lx-quoted.txt | git grep -l -F -f - $TPL -- zdn
+	sed 's/\./\\./; s/$/\\b/' /tmp/lx-om.txt | git grep -l -E -f - $TPL -- zdn
+} | sed "s|^$TPL:||" | grep '\.js$' | grep -v -e '/main\.js$' -e '/fipi\.js$' | sort -u > /tmp/lx-templates.txt
+wc -l /tmp/lx-keys.txt /tmp/lx-templates.txt; cat /tmp/lx-om.txt
+# у #3847: 1 ключ, 20 шаблонов, массивы om.adequateSpeed и decor.pedestrianOnRoad
+# у #3845 (смёржен, OLD=e83569ae0^1 NEW=e83569ae0): 45 ключей, 29 шаблонов, om.maleNames и om.childMaleNames
+```
+
+- `OLD` — база PR (`git merge-base`), а не `upstream/devel`: у PR со старой базой иначе «изменёнными»
+  окажутся и слова, которые `devel` получил позже. У #3847 (база до мержа #3845) с `OLD=upstream/devel`
+  выходило 46 ключей и 47 шаблонов — 45 мужских имён из #3845 — вместо 1 ключа и 20 шаблонов.
+- Шаблоны и массивы `om.*`, `decor.*` — из `TPL`, нынешнего `devel`: в базе PR со старой базой нет шаблонов,
+  появившихся в `devel` позже, а прогоняют потребителей на `devel` (`dev/consumers-diff.js --before devel`).
+  Ключи же сравниваются от `OLD` (пункт выше).
+- Сравнивается только `lib/lx.js`. Если PR правит `lxnar.js`, `lxsoch.js` или `lxchisl.js`,
+  те же две команды повторяют для этого файла (имя файла — вместо `lib/lx.js`).
+- Шаблоны открытых PR сюда не попадают: их ищут тем же `git grep` по головам PR
+  (`dev/consumers-diff.js --from-prs` делает это сам, если задать `--grep`).
+- Правка `lxskl.js` (окончания) — не по словам: потребители все, кто склоняет несловарные слова.
+- **Новый ключ `lx` — ещё и окончание:** он меняет и все несловарные слова, которые им кончаются
+  (как `sklonlxkand` выбирает окончание — «[Какие ещё слова кончаются так же](#какие-ещё-слова-кончаются-так-же-обратный-словарь)»).
+  После `lx['ёж']` (одушевлённое) «чертёж», «платёж», «грабёж» стали склоняться как «ёж»:
+  `sklonlxkand('чертёж').ve` — «чертежа», `.vm` — «чертежей» («вижу чертежа», а не «вижу чертёж») (#3872).
+  Поиск по слову в кавычках таких шаблонов не находит; их ищут по окончанию — слово длиннее ключа
+  и кончается им:
+
+  ```bash
+  sed "s/.*/[^ '\"]&['\"]/" /tmp/lx-keys.txt | git grep -n -E -f - $TPL -- zdn lib/osnmas.js lib/decorations.js
+  # у #3872 (ёж, метла): 5 строк — «плохой чертёж» в сообщениях genAssert, склонять их некому
+  ```
+
+  Диапазон `[а-яё]` вместо `[^ '"]` не годится: в локали `C` (так в облачной песочнице) `git grep`
+  его не понимает и молча ничего не находит. Если нашлось слово, которое склоняют, его формы
+  до и после сравнивают `--eval` на обеих сборках; сломались — нужна своя статья в `lx`
+  или окончание в `lxskl` (у #3872 — окончания `-бёж`, `-тёж` и др. для неодушевлённых на -ёж).
