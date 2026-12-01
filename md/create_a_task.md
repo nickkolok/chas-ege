@@ -89,17 +89,18 @@ printf '%d\n' 0x02024F   # 131663 → zdn/infoge2026/10/131663.js, key = '131663
 // ФИПИ, наибольшее (preference findMax): 02024F A8EDD0 61EFA0 1A81CD 83983E BCDE70 9CA824 A0E788 0824B9 56F9C8 3226D8 575DA2 506490 F3BBC6 1FADAC 0CDA02 2E64D0 9E6303 DF6C8C
 ```
 
-- В строке должно быть слово «ФИПИ» (или FIPI), а ID — шесть шестнадцатеричных знаков в верхнем регистре,
-  через пробел: так их находят `git grep -n 02024F -- zdn` (задание ФИПИ → шаблон) и проверка
-  `--ids-from` в fipi-watch — все ли задания прототипа названы:
+- В строке должно быть слово «ФИПИ» (или FIPI), а ID — шесть шестнадцатеричных знаков через пробел,
+  **в том же регистре, что в банке**: у ФИПИ бывают и строчные буквы (`e75506`, `c105B9` в `oge-inf`).
+  Так их находят поиск без учёта регистра `git grep -n -i 02024F -- zdn` (задание ФИПИ → шаблон)
+  и проверка `--ids-from` в fipi-watch (она тоже сравнивает без учёта регистра) — все ли задания
+  прототипа названы. Шаблон из ещё не смёрженного PR (здесь — #3296) сначала берут из его головы,
+  из шаблона в рабочей копии — тот же запуск с путём `../chas-ege/zdn/…`:
 
   ```bash
-  node dev/dump-tasks.js oge-inf --group --ids-from ../chas-ege/zdn/infoge2026/10/131663.js 2>&1 >/dev/null | tail -1
-  # …: IDs 31; groups 17 with tasks 31, not in the template 0; outside the groups 0; not among the tasks 0
+  git -C ../chas-ege show upstream/pr/3296:zdn/infoge2026/10/131663.js > /tmp/131663.js
+  node dev/dump-tasks.js oge-inf --group --ids-from /tmp/131663.js 2>&1 >/dev/null | tail -1
+  # /tmp/131663.js: IDs 31; groups 17 with tasks 31, not in the template 0; outside the groups 0; not among the tasks 0
   ```
-
-  Путь — к шаблону в рабочей копии chas-ege рядом; шаблон из ещё не смёрженного PR (здесь — #3296)
-  сначала берут из его головы: `git show upstream/pr/3296:zdn/infoge2026/10/131663.js > /tmp/131663.js`.
 
 - Задание прототипа, которое шаблон намеренно не выдаёт (другие числа, неверная формулировка), — не в эту
   строку, а в комментарий рядом, с ID и причиной.
