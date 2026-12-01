@@ -4,10 +4,10 @@
 
 		let key = String(window.nomer) === '10954' ? '10954' : '10952';
 		let preference = ['nonagon', 'decagon'];
-		let selected = getSelectedPreferenceFromList(key, preference);
-		// Старый прямой вход 10954 без настроек сохраняет десятиугольник.
-		if (key === '10954' && !nabor.preferences?.[key]?.length)
-			selected = 1;
+		let selected = getListedPreference(key, preference.map((name, index) => ({
+			preference: name,
+			preferenceValue: index,
+		})), key === '10952' ? sl(preference.length - 1) : 1);
 		let count = 9 + selected;
 		let letters = latbukv.slice(0, count);
 		let rotate = sl(0, count - 1, 2);
@@ -75,3 +75,4 @@
 })();
 // https://base.mathege.ru/clones/?position=&parent=10952
 
+// https://base.mathege.ru/clones/?position=&parent=10954
