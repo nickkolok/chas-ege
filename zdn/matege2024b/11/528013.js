@@ -6,7 +6,10 @@
 		let preference = ['cube', 'parallelepiped'];
 		let variant = getSelectedPreferenceFromList(key, preference);
 
-		let a, b, c, volumeLiters;
+		let a;
+		let b;
+		let c;
+		let volumeLiters;
 
 		if (variant === 0) {
 			// Куб: сторона кратна 10, чтобы объём в литрах был целым числом
@@ -19,7 +22,7 @@
 			// Прямоугольный параллелепипед: размеры кратны 10
 			let x = sl(2, 10, 1);
 			let y = sl(2, 10, 1);
-			let z = x === y ? slKrome(x, 2, 10) : sl(2, 10);
+			let z = x === y ? slKrome(x, 2, 10) : sl(2, 10, 1);
 			a = 10 * x;
 			b = 10 * y;
 			c = 10 * z;
@@ -28,9 +31,11 @@
 
 		let paint1 = function (ct) {
 			let angle = Math.PI / 6;
-			let size = parallelepipedSize({width: a, height: b, depth: c, angle: angle});
+			let size = parallelepipedSize({ width: a, height: b, depth: c, angle: angle });
 			let scale = Math.min((ct.canvas.width - 60) / size.width, (ct.canvas.height - 60) / size.height);
-			let w = a * scale, h = b * scale, d = c * scale;
+			let w = a * scale;
+			let h = b * scale;
+			let d = c * scale;
 			ct.translate(30, ct.canvas.height - 30);
 			ct.scale(1, -1);
 			ct.lineWidth = 2;
