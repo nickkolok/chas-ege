@@ -99,7 +99,7 @@
 		while (value.length <= time.length) {
 			let interI = (time.length / sl(2, 8)).floor();
 			for (let j = 0; j < interI; j++) {
-				value.push([sl(0, pressureMaxK, 0.5), value[value.length - 1]][Number([0, 0, 0, 1].iz() && value[value.length - 1] != 0)]);
+				value.push([sl(0, pressureMaxK, 0.5), value[value.length - 1]][Number([0, 0, 0, 1].iz() && value[value.length - 1] !== 0)]);
 			}
 		}
 
@@ -127,10 +127,10 @@
 			};
 		});
 
-		let LessP1 = sl(0, pressureMaxK);
-		let LessP2 = sl(0, pressureMaxK);
-		let MoreP1 = sl(0, pressureMaxK);
-		let MoreP2 = sl(0, pressureMaxK);
+		let lessP1 = sl(0, pressureMaxK);
+		let lessP2 = sl(0, pressureMaxK);
+		let moreP1 = sl(0, pressureMaxK);
+		let moreP2 = sl(0, pressureMaxK);
 
 		if (sl1()) {
 			// добавляем ответ про повышение давления
@@ -142,18 +142,18 @@
 
 		if (sl1()) {
 			// добавляем ответ про повышение давления но меньше
-			answAboutIncreasingNonMore(intervals, listOfIntervals, MoreP1);
+			answAboutIncreasingNonMore(intervals, listOfIntervals, moreP1);
 		} else {
 			// добавляем ответ про понижение давления но больше
-			answAboutDecreasingMore(intervals, listOfIntervals, LessP1);
+			answAboutDecreasingMore(intervals, listOfIntervals, lessP1);
 		}
 
 		if (sl1()) {
 			// добавляем ответ про давление было не более
-			answAboutNonMore(intervals, listOfIntervals, MoreP2);
+			answAboutNonMore(intervals, listOfIntervals, moreP2);
 		} else {
 			// добавляем ответ про давление было не менее
-			answAboutNonLess(intervals, listOfIntervals, LessP2);
+			answAboutNonLess(intervals, listOfIntervals, lessP2);
 		}
 
 		if (sl1()) {
@@ -161,9 +161,9 @@
 			answAboutConstP(intervals, listOfIntervals);
 		} else {
 			// давление не изменилось и было ниже
-			answAboutConstLess(intervals, listOfIntervals, MoreP1);
+			answAboutConstLess(intervals, listOfIntervals, moreP1);
 			// давление не изменилось и было выше
-			answAboutConstMore(intervals, listOfIntervals, LessP1);
+			answAboutConstMore(intervals, listOfIntervals, lessP1);
 		}
 
 		// добавляем ответ про максимальное давление
