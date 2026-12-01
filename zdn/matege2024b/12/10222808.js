@@ -22,6 +22,7 @@
 		paint: function (ctx) {
 			let circle = new Circle(new Point(0, 0), 132);
 			ctx.translateToCenter();
+			ctx.scale(1, -1);
 			let radians = angles.map(angle => angle * Math.PI / 180);
 			let points = angles.map(angle => circle.pointOnCircle(angle, {angleInDegrees: true}));
 			ctx.strokeStyle = '#333';
@@ -32,13 +33,7 @@
 			ctx.lineWidth = 4;
 			ctx.drawArc(circle.pc.x, circle.pc.y, circle.r, radians[0], radians[1]);
 			ctx.drawArc(circle.pc.x, circle.pc.y, circle.r, radians[2], radians[3]);
-			ctx.font = '17px liberation_sans';
-			ctx.textAlign = 'center';
-			ctx.textBaseline = 'middle';
-			points.forEach((point, i) => {
-				let label = labelPositionAwayFrom(point, circle.pc, 16);
-				ctx.fillText(['A', 'K', 'B', 'M'][i], label.x, label.y);
-			});
+			ctx.signVertices(points, ['A', 'K', 'B', 'M'], {awayFrom: circle.pc, distance: 16, font: '17px liberation_sans'});
 		},
 	});
 })();
