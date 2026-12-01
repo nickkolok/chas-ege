@@ -161,6 +161,36 @@ gh api -X GET search/issues --paginate -f per_page=100 \
 - Так ловится и PR в ветку документации: по git он не предок `devel`,
   а здесь виден как смёрженный.
 
+**Пачка со старыми PR** (открытыми год назад и раньше: #1047 открыт 16.04.2023). Сузить выдачу
+датой тогда нельзя, а поиск по номеру — полнотекстовый: на `is:pr 1047` он отдаёт и 3734, 3885, 993,
+3524, где число просто упомянуто, — по запросу на каждый PR пачки.
+Список **всех открытых** PR поиск отдаёт целиком (их меньше 1000: 466 на 01.12.2026),
+а остальное говорит git:
+
+```bash
+OPEN=$(mktemp)
+gh api -X GET search/issues --paginate -f per_page=100 \
+	-f q='repo:nickkolok/chas-ege is:pr is:open' --jq '.items[].number' > $OPEN
+for n in $PRS; do
+	if grep -qx "$n" $OPEN; then echo "$n открыт"
+	elif ! git rev-parse -q --verify "upstream/pr/$n^{commit}" >/dev/null; then echo "$n головы нет: не PR или головы не скачаны"
+	elif git merge-base --is-ancestor upstream/pr/$n upstream/devel; then echo "$n смёржен в devel"
+	elif git merge-base --is-ancestor upstream/pr/$n upstream/md-qwen-repo-structure; then echo "$n смёржен в md-qwen-repo-structure"
+	else echo "$n закрыт без мержа"
+	fi
+done
+rm $OPEN
+# 1047 открыт
+# 3134 закрыт без мержа
+# 3814 смёржен в md-qwen-repo-structure
+# 3891 смёржен в devel
+```
+
+- Около 6 с на пачку любого размера: пять страниц поиска и по три `git merge-base` на PR.
+- «Смёржен» здесь — «голова PR уже в ветке». Так же выглядит закрытый PR, чьи коммиты
+  влиты другим PR (общий коммит серии); дата мержа — только из поиска (запрос выше).
+- Так же состояние считает `dev/review-batch.js`: открытые — поиском, смёржен ли — по git.
+
 Смёрженный или закрытый PR — одна строка в протоколе, дальше он не рассматривается.
 
 Правки, которые другие ревьюеры уже прислали к PR пачки и которые ещё не приняты, —
