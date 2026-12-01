@@ -89,7 +89,12 @@ if [ -z "$REMOTE" ]; then
     if [ -z "$REMOTE" ]; then
         echo "Remote для $HEAD_OWNER не найден — добавляю временный."
         REMOTE="_tmp_${HEAD_OWNER,,}"
-        git remote add "$REMOTE" "git@github.com:${HEAD_OWNER}/chas-ege.git"
+        # Протокол — как у upstream: ssh-ключа может и не быть
+        case "$(git remote get-url upstream)" in
+            git@*|ssh://*) FORK_URL="git@github.com:${HEAD_OWNER}/chas-ege.git" ;;
+            *)             FORK_URL="https://github.com/${HEAD_OWNER}/chas-ege.git" ;;
+        esac
+        git remote add "$REMOTE" "$FORK_URL"
         ADDED_REMOTE="$REMOTE"
     fi
 else
