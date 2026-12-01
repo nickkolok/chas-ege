@@ -93,6 +93,46 @@ const LX_FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxchisl.js'
 const DICT_READERS = { 'lib/lxskl.js': 'sklonlxkand', 'lib/lxglagol.js': 'selectVerbGender', 'lib/lxkratk.js': 'selectParticipleGender' };
 
 /**
+ * Правка ханка (строки start … start + count − 1 нового файла; count = 0 — удаление после строки
+ * start) не задевает тело функции верхнего уровня name: от «function name(» в начале строки
+ * до первой «}» в начале строки после неё. Если такой функции нет (метод, вложенная функция,
+ * имя не из «function name(»), — false: заголовок остаётся подсказкой, как раньше
+ */
+function outsideTopLevelFunction(lines, name, hunk) {
+	if (!name) return false;
+	const begin = lines.findIndex((l) => l.startsWith('function ') &&
+		l.slice('function '.length).trimStart().startsWith(name) &&
+		/^\s*\(/.test(l.slice('function '.length).trimStart().slice(name.length)));
+	if (begin < 0) return false;
+	const end = lines.findIndex((l, i) => i > begin && l.startsWith('}'));
+	if (end < 0) return false;
+	// Строки — с 1: функция занимает строки begin + 1 … end + 1
+	const first = hunk.count ? hunk.start : hunk.start + 0.5;
+	const last = hunk.count ? hunk.start + hunk.count - 1 : hunk.start + 0.5;
+	return last < begin + 1 || first > end + 1;
+}
+
+/**
+ * Синонимы функций из lib/namealias.js: пары [синоним, имя] из строк «var sl=sluchch;»
+ * и «String.prototype.ts=String.prototype.toStandart;»
+ */
+function functionAliases(root, ref) {
+	let text = '';
+	try {
+		text = L.git(['show', ref + ':lib/namealias.js'], root);
+	} catch (e) {
+		return [];
+	}
+	const pairs = [];
+	for (const line of text.split('\n')) {
+		const m = /^\s*var\s+([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*;/.exec(line) ||
+			/^\s*[\w$.]+\.prototype\.([A-Za-z_$][\w$]*)\s*=\s*[\w$.]+\.prototype\.([A-Za-z_$][\w$]*)\s*;/.exec(line);
+		if (m) pairs.push([m[1], m[2]]);
+	}
+	return pairs;
+}
+
+/**
  * Что искать у потребителей правки lib/ и src/ (база..слияние PR с базой), по диффу:
  * - functions — изменённые и новые функции: заголовки ханков (git пишет там функцию, внутри
  *   которой правка) и строки «function f(» и «X.prototype.f =» среди добавленных;
@@ -100,7 +140,11 @@ const DICT_READERS = { 'lib/lxskl.js': 'sklonlxkand', 'lib/lxglagol.js': 'select
  *   а если там ключа нет — ключ статьи из заголовка ханка);
  * - om — массивы om.* из lib/osnmas.js.
  * Заголовки — подсказка, а не список: правка сразу после функции попадает в заголовок
- * с её именем (md/review_batch.md, «Порядок работы»)
+ * с её именем (md/review_batch.md, «Порядок работы»). Поэтому функция верхнего уровня
+ * («function f(» в начале строки, до первой «}» в начале строки) из заголовка берётся,
+ * только если правка задевает её тело: у #3862 строки после selectVerbGender давали
+ * в заголовке selectVerbGender. К функциям добавляются их синонимы из lib/namealias.js:
+ * шаблоны зовут sluchch как sl (908 шаблонов devel против 348, ноябрь 2026)
  */
 function consumerHints(root, from, to) {
 	const functions = new Set();
@@ -109,6 +153,18 @@ function consumerHints(root, from, to) {
 	const diff = L.git(['diff', '-U0', from, to, '--', 'lib', 'src'], root);
 	let file = '';
 	let hunk = null;
+	// Файлы lib/, src/ в to — по строкам: где начинается и кончается функция из заголовка
+	const texts = new Map();
+	const newLines = (name) => {
+		if (!texts.has(name)) {
+			let text = '';
+			try {
+				text = L.git(['show', to + ':' + name], root);
+			} catch (e) { /* файла в to нет */ }
+			texts.set(name, text.split('\n'));
+		}
+		return texts.get(name);
+	};
 	const flush = () => {
 		if (!hunk) return;
 		if (LX_FILES.includes(file)) {
@@ -121,7 +177,7 @@ function consumerHints(root, from, to) {
 			(hunk.lines.concat(hunk.header).join('\n').match(/\bom\.([A-Za-z_]\w*)/g) || []).forEach((m) => om.add(m.slice(3)));
 		} else {
 			const h = /(?:function\s+([A-Za-z_$][\w$]*)\s*\(|([A-Za-z_$][\w$]*)\s*[:=]\s*function\b|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(hunk.header);
-			if (h) functions.add(h[1] || h[2] || h[3]);
+			if (h && !outsideTopLevelFunction(newLines(file), h[1], hunk)) functions.add(h[1] || h[2] || h[3]);
 			hunk.lines.filter((l) => l.startsWith('+')).forEach((l) => {
 				const m = /(?:\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(l);
 				if (m) functions.add(m[1] || m[2]);
@@ -136,15 +192,19 @@ function consumerHints(root, from, to) {
 			file = f[1];
 			continue;
 		}
-		const h = /^@@ [^@]* @@ ?(.*)$/.exec(line);
+		const h = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@ ?(.*)$/.exec(line);
 		if (h) {
 			flush();
-			hunk = { header: h[1], lines: [] };
+			hunk = { header: h[3], start: Number(h[1]), count: h[2] === undefined ? 1 : Number(h[2]), lines: [] };
 			continue;
 		}
 		if (hunk && /^[+-]/.test(line) && !/^(\+\+\+|---) /.test(line)) hunk.lines.push(line);
 	}
 	flush();
+	for (const [alias, name] of functionAliases(root, to)) {
+		if (functions.has(name)) functions.add(alias);
+		else if (functions.has(alias)) functions.add(name);
+	}
 	return { functions: [...functions].sort(), words: [...words].sort(), om: [...om].sort() };
 }
 
