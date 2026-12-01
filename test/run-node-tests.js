@@ -161,15 +161,6 @@ QUnit.test('Triangle', function(assert) {
 
 
 try {
-    const registerNodeTests = require('./node-unit-tests.js');
-    registerNodeTests(QUnit);
-    console.log('✅ Дополнительные тесты (node-unit-tests.js) подключены.');
-} catch (err) {
-    console.error('❌ Не удалось загрузить тест node-unit-tests.js:', err);
-    process.exit(1);
-}
-
-try {
     const registerTaskGraphDerivativeTests = require('./node-unit-tests-task-graph-derivative.js');
     registerTaskGraphDerivativeTests(QUnit);
     console.log('✅ Тесты setTaskWithGraphOfFunctionDerivative (node-unit-tests-task-graph-derivative.js) подключены.');

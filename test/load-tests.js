@@ -16,7 +16,6 @@ const SKIP_DIRS = new Set(['old', 'helpers']);
 // новый файл в корне test/, которого раннер не подключил, лоадер подключит сам,
 // а не пропустит молча.
 const LEGACY_FILES = new Set([
-    'node-unit-tests.js',
     'node-unit-tests-seedrandom.js',
     'node-unit-tests-task-correspondence.js',
     'node-unit-tests-task-graph-derivative.js',
