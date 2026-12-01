@@ -17,7 +17,7 @@
 		lx_declareClarifiedPhrase('площадь', 'грани');
 		lx_declareClarifiedPhrase('площадь', 'полной поверхности');
 		let measurements = [
-			{ name: 'ребро', power: 1 },
+			{ name: 'ребро', power: 1, all: true }, // «если все его рёбра увеличить», как в 27085
 			{ name: 'высота', power: 1 },
 			{ name: 'площадь грани', power: 2 },
 			{ name: 'площадь полной поверхности', power: 2 },
