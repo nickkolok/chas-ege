@@ -88,7 +88,7 @@
 
         for (; valueW.length !== time.length;) {
             let baseValue = valueM[valueW.length];
-            let newValue = [0, 0, 1].iz() ? baseValue : baseValue + sl(1, 2, 0.3).pm();
+            let newValue = baseValue + sl(1, 2, 0.3).pm();
             if (newValue.mzhd(1, 8, true) && (newValue - baseValue).abs() > 0.5)
                 valueW.push(newValue);
         }
