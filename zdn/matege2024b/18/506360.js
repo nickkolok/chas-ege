@@ -51,6 +51,7 @@
 		if (variant === 0) {
 			values = Array.from({length: 4}, () => {
 				let a = sl(2, 15), b = sl(2, 15);
+				genAssert(!Number.isInteger(Math.sqrt(a)) && !Number.isInteger(Math.sqrt(b)), 'Корни не должны извлекаться нацело');
 				let c = sl(1, 4), d = sl(1, 4);
 				let v = Math.sqrt(a), w = Math.sqrt(b);
 				let sign = (1).pm();
@@ -67,6 +68,7 @@
 		} else if (variant === 1) {
 			let base = sl(2, 5), arg = sl(1, 5000) / 100;
 			let numerator = sl(1, 50), denominator = sl(2, 15);
+			genAssert(numerator % denominator !== 0, 'Дробь не должна быть целой');
 			let radicand = sl(1, 3000) / 100;
 			let powerBase = sl(1, 300) / 100, power = sl(1, 3);
 			values = [
