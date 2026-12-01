@@ -79,6 +79,7 @@
 			if (variant === 2) {
 				let base = sl(2, 5), arg = sl(2, 6);
 				m = varlog(base, arg);
+				genAssert(!Number.isInteger(m), 'Заданный логарифм не должен быть целым');
 				introduction = 'Число $m$ равно $\\log_{' + base + '}{' + arg + '}$. ';
 			} else if (variant === 4) {
 				let radicand = sl(1, 600) / 100;
