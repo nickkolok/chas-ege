@@ -102,6 +102,10 @@ function main() {
 	}
 	if (!bases.includes(base)) throw new Error('--base: devel или ' + L.DOC_BRANCH);
 	const baseRef = U + '/' + base;
+	if (!opt.paths.length && !L.gitOk(['merge-base', baseRef, branch], root)) {
+		throw new Error('У ветки ' + opt.branch + ' нет общего предка с ' + base +
+			' (несвязанная история или неполный клон): её файлы от базы не посчитать. Задайте --path');
+	}
 	const mine = opt.paths.length ? [] : files(root, baseRef + '...' + branch);
 	const branchIsBase = L.gitOk(['merge-base', '--is-ancestor', branch, baseRef], root);
 	if (!opt.paths.length && !mine.length) {
@@ -129,6 +133,15 @@ function main() {
 		const head = L.prRef(U, n);
 		if (!L.gitOk(['rev-parse', '-q', '--verify', head + '^{commit}'], root)) {
 			rows.push({ n, common: [], status: 'нет головы PR (скачайте без --no-fetch)' });
+			continue;
+		}
+		// Без общего предка с devel и с веткой документации (несвязанная история, неполный клон)
+		// у PR нет «своих» файлов: git diff база...голова падает с «no merge base» и ронял
+		// весь отчёт. Такой PR — в таблицу всегда (и без --all): что он трогает, неизвестно
+		if (![U + '/devel', U + '/' + L.DOC_BRANCH].some((b) => L.gitOk(['merge-base', b, head], root))) {
+			rows.push({ n, common: [], status: 'слияние не проверено: нет общего предка с devel и с ' + L.DOC_BRANCH +
+				' — файлы PR неизвестны' });
+			unchecked++;
 			continue;
 		}
 		const prBase = L.prBase(root, U, n, null);
