@@ -25,7 +25,7 @@
 		let x = (rightConstant - constant) / (slope - rightSlope);
 		genAssertZ1000(x);
 		chas2.task.setEquationTask({
-			parts: [left, [rightSlope ? rightSlope + 'x' : 0, rightConstant].slag0() || '0'],
+			parts: [left, [rightSlope + 'x', rightConstant].slag0()],
 			roots: x,
 			enablePartsExchange: 0,
 			enablePartsDivision: 0,
