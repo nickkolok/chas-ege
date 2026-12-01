@@ -56,7 +56,7 @@
  *   --cache DIR       каталог кеша сборок и состояния
  *   --no-build        без сборок и тестов (только карта пачки)
  *   --no-silentpr     не искать ветки PR и silentpr в форках
- *   --no-bodies       без раздела «Описания PR» (описания — поиском GitHub через gh)
+ *   --no-bodies       без раздела «Описания PR» (описания — из того же запроса, что и состояние PR)
  *   --forks a,b       дополнительные форки для поиска silentpr
  *   --worktrees DIR   где заводить рабочие копии wt-<N> (по умолчанию — рядом с репозиторием)
  *   --no-worktrees    не заводить рабочие копии
@@ -665,22 +665,23 @@ async function main() {
 	}
 	// Описания — последним разделом: они длинные, а нужны с самого начала ревью (что PR обещает,
 	// с чем связан). Описание — утверждения о первых коммитах: сверять с нынешним диффом
+	// Описания — из того же запроса, что и состояние (githubInfo: REST или поиск с номерами)
 	if (o.bodies) {
-		const bodies = L.searchPullBodies(o.prs);
+		const known = o.prs.filter((n) => gh[n] && gh[n].body !== undefined);
 		w();
 		w('## Описания PR');
-		if (!bodies) {
+		if (!known.length) {
 			w();
-			w('Поиск GitHub недоступен (нужен `gh`): описаний нет.');
+			w('Ни REST, ни поиск GitHub недоступны (нужен `gh`): описаний нет.');
 		}
-		for (const n of bodies ? o.prs : []) {
-			const b = bodies.get(n);
+		for (const n of known.length ? o.prs : []) {
+			const b = gh[n];
 			w();
-			if (!b) {
+			if (!b || b.body === undefined) {
 				w('### #' + n + ' — в поиске не нашёлся');
 				continue;
 			}
-			w('### #' + n + ' ' + b.title + (b.state === 'open' ? '' : b.merged ? ' (смёржен)' : ' (закрыт)'));
+			w('### #' + n + ' ' + b.title + (b.state === 'open' ? '' : b.state === 'merged' ? ' (смёржен)' : ' (закрыт)'));
 			w();
 			// Описание — как есть, в блоке кода: его заголовки и списки не ломают отчёт
 			const fence = '`'.repeat(Math.max(3, ...(b.body.match(/`+/g) || []).map((x) => x.length + 1)));

@@ -134,7 +134,7 @@ function githubInfo(numbers) {
 		try {
 			const p = JSON.parse(gh(['api', 'repos/' + UPSTREAM_REPO + '/pulls/' + n]));
 			info[n] = {
-				state: p.merged_at ? 'merged' : p.state, author: p.user.login, title: p.title,
+				state: p.merged_at ? 'merged' : p.state, author: p.user.login, title: p.title, body: p.body || '',
 				base: p.base.ref, branch: p.head.ref, headOwner: p.head.repo ? p.head.repo.owner.login : null,
 				source: 'rest',
 			};
@@ -144,12 +144,14 @@ function githubInfo(numbers) {
 	}
 	const missing = numbers.filter((n) => !info[n]);
 	if (!missing.length) return info;
-	const found = searchOpenPulls();
+	// Без REST — поиском с номерами в запросе (searchPullBodies): тот же запрос даёт и описания,
+	// и закрытые, и старые PR. Номера, которого нет в выдаче, нет и среди PR: состояние неизвестно
+	const found = searchPullBodies(missing);
 	if (!found) return info; // gh нет или поиск недоступен: остаются сведения из git
 	for (const n of missing) {
-		// Выдача неполная — «нет в выдаче» ещё не значит «закрыт»: состояние неизвестно
-		info[n] = found.open.has(n) ? Object.assign({ state: 'open', source: 'search' }, found.open.get(n))
-			: { state: found.complete ? 'not-open' : 'unknown', source: 'search' };
+		const it = found.get(n);
+		info[n] = it ? { state: it.merged ? 'merged' : it.state, author: it.author, title: it.title, body: it.body, source: 'search' }
+			: { state: 'unknown', source: 'search' };
 	}
 	return info;
 }
