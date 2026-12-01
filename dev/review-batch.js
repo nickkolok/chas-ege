@@ -45,7 +45,9 @@
  * или состояние. Так пачку удобно пересматривать после каждого мержа: смёржённые
  * PR уходят в одну строку, остальные пересобираются уже поверх нового devel.
  *
- * Отчёт — Markdown в stdout, ход работы — в stderr.
+ * Отчёт — Markdown в stdout, ход работы — в stderr. В ходе работы у каждой готовой сборки —
+ * её каталог и итог тестов: её раннер (<каталог>/dev/run-node-template.js) можно запускать,
+ * не дожидаясь отчёта по всей пачке.
  *
  * Ключи:
  *   --jobs N          параллельных сборок (по умолчанию половина ядер)
@@ -419,7 +421,11 @@ async function main() {
 			const t0 = Date.now();
 			builds[j.key] = Object.assign({ unmerged: !!j.unmerged }, await L.buildCommit(root, j.commit, { cache, dist: o.dist }));
 			const b = builds[j.key];
-			say('  ' + (j.key === 'devel' ? 'devel' : '#' + j.key) + ': ' + (b.error ? b.error : b.cached ? 'из кеша' : 'собрано за ' + Math.round((Date.now() - t0) / 1000) + ' с'));
+			// Каталог — сразу: пока собираются остальные, этот PR уже можно гонять раннером сборки
+			const done = b.error ? b.error : (b.cached ? 'из кеша' : 'собрано за ' + Math.round((Date.now() - t0) / 1000) + ' с') +
+				(b.tests ? ', тестов ' + b.tests.total + (b.tests.failed ? ', упало ' + b.tests.failed : '') : '') + ' — ' + b.dir;
+			say('  ' + (j.key === 'devel' ? 'devel' : '#' + j.key) +
+				(j.unmerged ? ' (голова как есть: слияние с базой даёт конфликт)' : '') + ': ' + done);
 		});
 	}
 
