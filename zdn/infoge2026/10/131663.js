@@ -5,9 +5,12 @@
 		let preference = ['findMin', 'findMax'];
 		let rand = getSelectedPreferenceFromList(key, preference);
 
-		let n1 = sl(50, 500);
-		let n2 = slKrome(n1, 50, 500);
-		let n3 = slKrome([n1, n2], 50, 500);
+		// Как у всех 31 задания ФИПИ: каждое из трёх чисел — от 200 до 499
+		// (двоичное — 8–9 цифр, восьмеричное — 3, шестнадцатеричное — 2–3), поэтому
+		// по длине записи ответ не угадать, нужно переводить
+		let n1 = sl(200, 499);
+		let n2 = slKrome(n1, 200, 499);
+		let n3 = slKrome([n1, n2], 200, 499);
 
 		let isMin = (rand === 0);
 		let target = isMin ? Math.min(n1, n2, n3) : Math.max(n1, n2, n3);
