@@ -100,9 +100,9 @@
 				ct.font = "17px liberation_sans";
 
 				if (f(points[i][0]) < 0) {
-					ct.fillText(pointsView[i].replace('{,}', ','), points[i][0] * 20, -3);
+					ct.fillText(points[i][0].ts(), points[i][0] * 20, -3);
 				} else {
-					ct.fillText(pointsView[i].replace('{,}', ','), points[i][0] * 20, 15);
+					ct.fillText(points[i][0].ts(), points[i][0] * 20, 15);
 				}
 
 				ct.setLineDash([4, 2]);
