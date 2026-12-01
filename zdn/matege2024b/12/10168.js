@@ -12,7 +12,7 @@
 				lengthCA: sl(2, 10),
 			},
 			supplementary: {
-				calculateMedians: true
+				calculateMedians: true,
 			}
 		});
 
@@ -36,7 +36,6 @@
 		let points = autoScale(triangle.vertices);
 
 		let paint1 = function(ctx) {
-
 			ctx.translateToCenter();
 
 			ctx.scale(1, -1);
@@ -53,8 +52,7 @@
 		};
 
 		NAtask.setTask({
-			text: `В треугольнике $ABC$ проведена медиана $CM$, на стороне $AC$ взята точка $K$ так, что $${[`A`,`C`][rand]}K = ${relation[rand].texfrac(relation.sum())} AC$.
-			Площадь треугольника $AMK$ равна $${triangleSmall.area()}$. Найдите площадь треугольника $ABC$.`,
+			text: `В треугольнике $ABC$ проведена медиана $CM$, на стороне $AC$ взята точка $K$ так, что $${['A', 'C'][rand]}K = ${relation[rand].texfrac(relation.sum())} AC$. Площадь треугольника $AMK$ равна $${triangleSmall.area()}$. Найдите площадь треугольника $ABC$.`,
 			answers: triangle.area(),
 			authors: ['Александра Суматохина'],
 		});
