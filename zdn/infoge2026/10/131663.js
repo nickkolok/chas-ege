@@ -23,7 +23,7 @@
 		NAtask.setTask({
 			text: text,
 			answers: target,
-			preference: preference,
+			preference: [preference],
 		});
 	}, 100);
 })();
