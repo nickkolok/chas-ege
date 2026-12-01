@@ -58,6 +58,29 @@ module.exports = function (QUnit) {
 		assert.ok(/, если площадь его поверхности (увелич|уменьш)ить в 25 раз\?/.test(surface.text), surface.text);
 	});
 
+	QUnit.test('Притяжательное — перед последним существительным названия с его прилагательными', function (assert) {
+		window.eval("lx_declareClarifiedPhrase('радиус', 'основания');" +
+			"lx_declareClarifiedPhrase('длина', 'окружности основания');" +
+			"lx_declareClarifiedPhrase('площадь', 'боковой поверхности');" +
+			"lx_declareClarifiedPhrase('площадь', 'большого круга');");
+		const cone = (name, power) => makeTask("{ measurements: [{ name: 'объём', power: 3 }, { name: '" + name + "', power: " + power +
+			", primary: true }], figureName: 'конус', dilationCoefficient: 2, choosePhrase: 2 }").text;
+		assert.ok(/, если радиус его основания (увелич|уменьш)ить в 2 раза\?/.test(cone('радиус основания', 1)), 'радиус его основания');
+		assert.ok(/, если длину окружности его основания (увелич|уменьш)ить в 2 раза\?/.test(cone('длина окружности основания', 1)),
+			'длину окружности его основания: «окружность основания» — не прилагательное');
+		assert.ok(/, если площадь его боковой поверхности (увелич|уменьш)ить в 4 раза\?/.test(cone('площадь боковой поверхности', 2)),
+			'площадь его боковой поверхности: прилагательное — вместе с существительным');
+		const ball = makeTask("{ measurements: [{ name: 'объём', power: 3 }, { name: 'площадь большого круга', power: 2, primary: true }]," +
+			" figureName: 'шар', dilationCoefficient: 2, choosePhrase: 2 }").text;
+		assert.ok(/, если площадь его большого круга (увелич|уменьш)ить в 4 раза\?/.test(ball), ball);
+	});
+
+	QUnit.test('Название из одного слова — притяжательное перед ним: «его площадь»', function (assert) {
+		const text = makeTask("{ measurements: [{ name: 'сторона', power: 1 }, { name: 'площадь', power: 2, primary: true }]," +
+			" figureName: 'квадрат', dilationCoefficient: 3, choosePhrase: 2 }").text;
+		assert.ok(/, если его площадь (увелич|уменьш)ить в 9 раз\?/.test(text), text);
+	});
+
 	QUnit.test('forbidDirectReplacements — слова не переставляются', function (assert) {
 		const task = makeTask("{ measurements: [{ name: 'объём', power: 3 }, { name: 'площадь грани', power: 2, primary: true }]," +
 			" figureName: 'правильный тетраэдр', dilationCoefficient: 2, choosePhrase: 2, forbidDirectReplacements: true }");
