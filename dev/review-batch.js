@@ -404,7 +404,17 @@ async function main() {
 			// (так было у #3717 и #3806 в lib/rectilinearSolid.js после мержа #3798)
 			const side = (n) => (pr[n].merge.conflict ? pr[n].head : pr[n].merge.commit);
 			const m = L.tryMerge(root, side(a), side(b));
-			if (m.conflict) pairConflicts.push([a, b, m.conflict]);
+			if (!m.conflict) continue;
+			// Конфликт пары — только в файлах, которые меняют оба PR. У PR, слитых с базой, других
+			// и не бывает; а голова PR, который с базой не сливается, конфликтует со слиянием
+			// другого PR во всём, что база поменяла после ответвления, — и «конфликт» выходил
+			// у пар, где второй PR этих файлов вовсе не трогает (#3563 и #3913: main.js при
+			// правке одного dev/review-batch.js; ревью 01.12.2026). Сбой merge-tree — как есть
+			const files = m.failed ? m.conflict :
+				m.conflict.filter((f) => pr[a].files.includes(f) && pr[b].files.includes(f));
+			if (!files.length) continue;
+			const stale = [a, b].filter((n) => pr[n].merge.conflict);
+			pairConflicts.push([a, b, files, stale]);
 		}
 	}
 
@@ -573,7 +583,9 @@ async function main() {
 	shared.forEach(([f, ns]) => w('- `' + f + '`: ' + ns.map((x) => '#' + x).join(', ')));
 	w();
 	w('Конфликты между PR: ' + (pairConflicts.length ? '' : 'нет'));
-	pairConflicts.forEach(([a, b, files]) => w('- #' + a + ' и #' + b + ': ' + files.map((f) => '`' + f + '`').join(', ')));
+	pairConflicts.forEach(([a, b, files, stale]) => w('- #' + a + ' и #' + b + ': ' + files.map((f) => '`' + f + '`').join(', ') +
+		(stale.length ? ' (' + stale.map((x) => '#' + x).join(', ') + ' с базой не сливается — по ' +
+			(stale.length > 1 ? 'головам' : 'голове') + ': конфликт может быть и с тем, что база уже свела)' : '')));
 
 	// Потребители: готовая команда dev/consumers-diff.js на каждый PR в devel, который меняет lib/ или src/.
 	// Всегда с --after-src N: иначе «после» — шаблоны из базы, и шаблон, который PR сам чинит,
