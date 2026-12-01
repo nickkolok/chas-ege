@@ -50,9 +50,23 @@ ADDED_REMOTE=""
 cleanup() {
     # Удаляем временный remote, если добавляли
     [ -n "$ADDED_REMOTE" ] && git remote remove "$ADDED_REMOTE" 2>/dev/null || true
-    rm -f /tmp/merge_ours_* /tmp/merge_theirs_*
+    rm -f /tmp/merge_ours_* /tmp/merge_theirs_* /tmp/merge_base_* /tmp/merge_result_*
 }
 trap cleanup EXIT
+
+# ─── Рабочая копия и исходная ветка ─────────────────────────────────
+# Скрипт переключает ветки и при сбое делает git reset --hard: незакоммиченные правки
+# ушли бы в ветку PR и пропали. Возвращаемся туда, откуда пришли, а не на devel
+# (локальной devel может и не быть)
+if [ "${MERGE_RETRY:-0}" -ne 1 ]; then
+    if ! git diff --quiet || ! git diff --cached --quiet; then
+        echo "ОШИБКА: в рабочей копии есть незакоммиченные изменения — скрипт переключает ветки"
+        echo "и при сбое делает git reset --hard, они бы пропали. Закоммитьте их или уберите."
+        exit 1
+    fi
+    ORIG_REF=$(git symbolic-ref -q --short HEAD || git rev-parse HEAD)
+    export ORIG_REF
+fi
 
 # ─── Определяем, куда пушить ───────────────────────────────────────
 if [ -z "$REMOTE" ]; then
@@ -75,7 +89,12 @@ if [ -z "$REMOTE" ]; then
     if [ -z "$REMOTE" ]; then
         echo "Remote для $HEAD_OWNER не найден — добавляю временный."
         REMOTE="_tmp_${HEAD_OWNER,,}"
-        git remote add "$REMOTE" "git@github.com:${HEAD_OWNER}/chas-ege.git"
+        # Протокол — как у upstream: ssh-ключа может и не быть
+        case "$(git remote get-url upstream)" in
+            git@*|ssh://*) FORK_URL="git@github.com:${HEAD_OWNER}/chas-ege.git" ;;
+            *)             FORK_URL="https://github.com/${HEAD_OWNER}/chas-ege.git" ;;
+        esac
+        git remote add "$REMOTE" "$FORK_URL"
         ADDED_REMOTE="$REMOTE"
     fi
 else
@@ -139,11 +158,21 @@ fi
 
 # ─── Merge ──────────────────────────────────────────────────────────
 echo ">>> merge upstream/devel"
-if git merge --no-commit --no-ff upstream/devel; then
+# Стиль маркеров — обычный: при diff3/zdiff3 в настройках в зоне есть ещё и «|||||||»
+if git -c merge.conflictStyle=merge merge --no-commit --no-ff upstream/devel; then
     git merge --abort
     echo ""
-    echo "Конфликтов нет — скрипт не нужен. Жмите кнопку на GitHub."
+    if [ "${MERGE_RETRY:-0}" -eq 1 ]; then
+        # Конфликт снят самой правкой отступов: без неё на GitHub он остался бы
+        echo "После правки отступов конфликтов нет — отправляю её в PR."
+        echo ">>> push → $REMOTE (${HEAD_BRANCH:-$BRANCH})"
+        git push "$REMOTE" "HEAD:${HEAD_BRANCH:-$BRANCH}"
+    else
+        echo "Конфликтов нет — скрипт не нужен. Жмите кнопку на GitHub."
+    fi
     echo "${PR_HEAD} ${DEVEL_HEAD}" >> "$CACHE_FILE"
+    git checkout -q "$ORIG_REF"
+    git branch -D "$BRANCH"
     exit 0
 fi
 
@@ -156,7 +185,7 @@ CONFLICTED=$(git diff --name-only --diff-filter=U)
 if [ -z "$CONFLICTED" ]; then
     echo "Странно: merge вернул ошибку, но unmerged-файлов нет. Aborting."
     git merge --abort
-    git checkout devel
+    git checkout "$ORIG_REF"
     git branch -D "$BRANCH"
     exit 1
 fi
@@ -176,7 +205,7 @@ if [ -n "$BAD_FILES" ]; then
     echo "$BAD_FILES"
     echo "Aborting. Разруливай вручную."
     git merge --abort
-    git checkout devel
+    git checkout "$ORIG_REF"
     git branch -D "$BRANCH"
     exit 1
 fi
@@ -195,17 +224,33 @@ while IFS= read -r file; do
     safe_name="${file//\//_}"
     git show ":2:$file" > "/tmp/merge_ours_${safe_name}"
     git show ":3:$file" > "/tmp/merge_theirs_${safe_name}"
+    # База (общий предок): по ней видно, какие номера сторона удалила. У add/add её нет
+    git show ":1:$file" > "/tmp/merge_base_${safe_name}" 2>/dev/null || : > "/tmp/merge_base_${safe_name}"
 
     # Обрабатываем зоны конфликта в файле через Python
     python3 -c '
 import sys, re
 
-file_path = sys.argv[1]
+file_path, base_path, ours_path, theirs_path = sys.argv[1:5]
 with open(file_path, "r", encoding="utf-8") as f:
     content = f.read()
 
+num_regex = re.compile(r"^\s*([0-9]+)\s*,?\s*$")
+
+def numbers(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return {int(m.group(1)) for m in map(num_regex.search, f.read().splitlines()) if m}
+
+# Номер, который одна из сторон удалила (был в базе, а у неё нет), не возвращается:
+# иначе объединение зон воскрешало номер, нарочно убранный из devel
+base = numbers(base_path)
+removed = (base - numbers(ours_path)) | (base - numbers(theirs_path))
+
+# Стороны — вместе с концом строки: у пустой стороны (devel или PR удалил строки) между
+# маркерами ничего нет, и шаблон с «\n» перед маркером такую зону не находил — маркеры
+# конфликта уходили в коммит
 pattern = re.compile(
-    r"<<<<<<<[^\n]*\n(.*?)\n=======\n(.*?)\n>>>>>>>[^\n]*\n",
+    r"<<<<<<<[^\n]*\n(.*?)=======\n(.*?)>>>>>>>[^\n]*\n",
     re.DOTALL
 )
 
@@ -213,24 +258,20 @@ def resolve_conflict(match):
     ours = match.group(1)
     theirs = match.group(2)
     
-    num_regex = re.compile(r"^\s*([0-9]+)\s*,?\s*$")
-    
     nums = set()
     for line in ours.splitlines() + theirs.splitlines():
         m = num_regex.search(line)
         if m:
             nums.add(int(m.group(1)))
-    sorted_nums = sorted(list(nums))
+    sorted_nums = sorted(nums - removed)
     
-    resolved = []
-    for n in sorted_nums:
-        resolved.append(f"\t{n},")
-    return "\n".join(resolved) + "\n"
+    # Пустая зона — без строки: иначе в списке оставалась пустая строка
+    return "".join(f"\t{n},\n" for n in sorted_nums)
 
 new_content = pattern.sub(resolve_conflict, content)
 with open(file_path, "w", encoding="utf-8") as f:
     f.write(new_content)
-' "$file"
+' "$file" "/tmp/merge_base_${safe_name}" "/tmp/merge_ours_${safe_name}" "/tmp/merge_theirs_${safe_name}"
 
     git add "$file"
 done <<< "$GOOD_FILES"
@@ -243,75 +284,105 @@ git commit -m '[auto] Merge task list to avoid conflicts with the devel branch'
 # ─── Safeguard: результат мёржа vs devel ────────────────────────────
 echo ">>> Проверяю результат мёржа..."
 
+# Номера списка (строки «  12345,»), по одному в строке, по порядку — для comm
+list_numbers() {
+    { grep -oE '^[[:space:]]*[0-9]+[[:space:]]*,?[[:space:]]*$' || true; } | tr -dc '0-9\n' | sort -u
+}
+
+# Сравниваются номера, а не строки: от devel результат может отличаться только номерами,
+# которые добавил (или убрал) сам PR относительно своей базы. Правило «не больше одной
+# добавленной строки» отвергало PR с двумя шаблонами в одной папке и пропускало
+# воскрешённый номер; отступы, которые PR поменял в своих строках, сюда не влияют
 SAFEGUARD_OK=1
 while IFS= read -r file; do
     [ -z "$file" ] && continue
+    safe_name="${file//\//_}"
+    cp "$file" "/tmp/merge_result_${safe_name}"
 
-    STAT=$(git diff --numstat upstream/devel HEAD -- "$file")
-    if [ -z "$STAT" ]; then
-        # Файл идентичен devel — тоже ок (номер мог уже быть в devel)
+    if grep -qE '^(<<<<<<<|=======|>>>>>>>)' "$file"; then
+        echo "  ✗ $file: остались маркеры конфликта"
+        SAFEGUARD_OK=0
         continue
     fi
 
-    ADDED=$(echo "$STAT" | awk '{print $1}')
-    REMOVED=$(echo "$STAT" | awk '{print $2}')
+    DEVEL_NUMS=$(git show "upstream/devel:$file" 2>/dev/null | list_numbers)
+    MERGED_NUMS=$(list_numbers < "$file")
+    BASE_NUMS=$(list_numbers < "/tmp/merge_base_${safe_name}")
+    PR_NUMS=$(list_numbers < "/tmp/merge_ours_${safe_name}")
+    PR_ADDED=$(comm -13 <(echo "$BASE_NUMS") <(echo "$PR_NUMS"))
+    PR_REMOVED=$(comm -23 <(echo "$BASE_NUMS") <(echo "$PR_NUMS"))
+    EXTRA=$(comm -23 <(comm -13 <(echo "$DEVEL_NUMS") <(echo "$MERGED_NUMS")) <(echo "$PR_ADDED") | { grep . || true; } | tr '\n' ' ')
+    LOST=$(comm -23 <(comm -23 <(echo "$DEVEL_NUMS") <(echo "$MERGED_NUMS")) <(echo "$PR_REMOVED") | { grep . || true; } | tr '\n' ' ')
 
-    if [ "$REMOVED" -gt 0 ]; then
-        echo "  ✗ $file: удалено $REMOVED стр. (ожидалось 0)"
+    if [ -n "$EXTRA" ]; then
+        echo "  ✗ $file: появились номера, которых PR не добавлял: $EXTRA"
         SAFEGUARD_OK=0
     fi
-    if [ "$ADDED" -gt 1 ]; then
-        echo "  ✗ $file: добавлено $ADDED стр. (ожидалось ≤1)"
+    if [ -n "$LOST" ]; then
+        echo "  ✗ $file: пропали номера devel, которых PR не удалял: $LOST"
         SAFEGUARD_OK=0
     fi
 done <<< "$GOOD_FILES"
+
+# Отказ: ветку PR — к голове PR (без коммитов слияния и правки отступов), логи конфликтов
+report_failure() {
+    git reset --hard "${PR_HEAD_BEFORE_FIX:-$PR_HEAD}"
+
+    echo ""
+    echo ">>> Вывожу логи конфликтов..."
+    for f in $GOOD_FILES; do
+        echo "========================================"
+        echo "===== LOG: $f ====="
+        echo "========================================"
+        safe_name="${f//\//_}"
+        if [ -f "/tmp/merge_ours_${safe_name}" ]; then
+            echo "--- In PR branch (ours) ---"
+            cat "/tmp/merge_ours_${safe_name}"
+        fi
+        if [ -f "/tmp/merge_theirs_${safe_name}" ]; then
+            echo "--- In devel (theirs) ---"
+            cat "/tmp/merge_theirs_${safe_name}"
+        fi
+        echo "--- After merge ---"
+        cat "/tmp/merge_result_${safe_name}"
+    done
+
+    echo ""
+    echo "Ветка «$BRANCH» оставлена на голове PR — посмотри руками:"
+    echo "  git merge upstream/devel"
+    echo "Вернуться:"
+    echo "  git checkout $ORIG_REF && git branch -D $BRANCH"
+    exit 1
+}
 
 if [ "$SAFEGUARD_OK" -ne 1 ]; then
     if [ "${MERGE_RETRY:-0}" -eq 1 ]; then
         echo ""
         echo "ОШИБКА: повторный сбой safeguard после фикса отступов."
         echo "Откатываю коммит '[codestyle] Fix indent' и попытку мёржа, чтобы не засорять PR."
-        git reset --hard "${PR_HEAD_BEFORE_FIX:-$PR_HEAD}"
-        
-        echo ""
-        echo ">>> Вывожу логи конфликтов..."
-        for f in $GOOD_FILES; do
-            echo "========================================"
-            echo "===== LOG: $f ====="
-            echo "========================================"
-            safe_name="${f//\//_}"
-            if [ -f "/tmp/merge_ours_${safe_name}" ]; then
-                echo "--- In PR branch (ours) ---"
-                cat "/tmp/merge_ours_${safe_name}"
-            fi
-            if [ -f "/tmp/merge_theirs_${safe_name}" ]; then
-                echo "--- In devel (theirs) ---"
-                cat "/tmp/merge_theirs_${safe_name}"
-            fi
-            echo "--- After merge (HEAD) ---"
-            cat "$f"
-        done
-        
-        echo ""
-        echo "Ветка «$BRANCH» оставлена — посмотри руками:"
-        echo "  git diff upstream/devel HEAD -- zdn/"
-        echo "Откат:"
-        echo "  git reset --hard HEAD~1 && git checkout devel && git branch -D $BRANCH"
-        exit 1
+        report_failure
     fi
 
     echo ""
     echo "ОШИБКА: мёрж привёл к подозрительному результату. Пробую починить отступы (локально)..."
-    
+
     git reset --hard "$PR_HEAD"
-    
+
     for f in $GOOD_FILES; do
-        sed -i 's/    /\t/g' "$f"
+        # Только отступ строк с номерами («    12345,» → табуляция): раньше четыре пробела
+        # заменялись везде, в том числе внутри комментариев
+        sed -i -E 's/^[[:space:]]+([0-9]+,?)[[:space:]]*$/\t\1/' "$f"
     done
-    
+
+    if git diff --quiet -- $GOOD_FILES; then
+        # Чинить нечего: повтор дал бы тот же результат, а git commit упал бы на «nothing to commit»
+        echo "Отступы в порядке — повтор не поможет."
+        report_failure
+    fi
+
     git add $GOOD_FILES
     git commit -m '[codestyle] Fix indent'
-    
+
     echo ">>> Запускаю мёрж заново (dry run)..."
     export MERGE_RETRY=1
     export PR_HEAD_BEFORE_FIX="$PR_HEAD"
@@ -319,7 +390,7 @@ if [ "$SAFEGUARD_OK" -ne 1 ]; then
     exit $?
 fi
 
-echo "  ✓ ОК: только добавления, ≤1 строки на файл."
+echo "  ✓ ОК: от devel результат отличается только номерами самого PR."
 
 # ─── Пуш ────────────────────────────────────────────────────────────
 echo ">>> push → $REMOTE (${HEAD_BRANCH:-$BRANCH})"
@@ -330,7 +401,7 @@ echo "${PR_HEAD} ${DEVEL_HEAD}" >> "$CACHE_FILE"
 
 # ─── Уборка ─────────────────────────────────────────────────────────
 echo ">>> уборка"
-git checkout devel
+git checkout "$ORIG_REF"
 git branch -D "$BRANCH"
 
 echo ""

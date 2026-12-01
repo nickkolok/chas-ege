@@ -86,26 +86,6 @@ const LX_FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxchisl.js'
 const DICT_READERS = { 'lib/lxskl.js': 'sklonlxkand', 'lib/lxglagol.js': 'selectVerbGender', 'lib/lxkratk.js': 'selectParticipleGender' };
 
 /**
- * Правка ханка (строки start … start + count − 1 нового файла; count = 0 — удаление после строки
- * start) не задевает тело функции верхнего уровня name: от «function name(» в начале строки
- * до первой «}» в начале строки после неё. Если такой функции нет (метод, вложенная функция,
- * имя не из «function name(»), — false: заголовок остаётся подсказкой, как раньше
- */
-function outsideTopLevelFunction(lines, name, hunk) {
-	if (!name) return false;
-	const begin = lines.findIndex((l) => l.startsWith('function ') &&
-		l.slice('function '.length).trimStart().startsWith(name) &&
-		/^\s*\(/.test(l.slice('function '.length).trimStart().slice(name.length)));
-	if (begin < 0) return false;
-	const end = lines.findIndex((l, i) => i > begin && l.startsWith('}'));
-	if (end < 0) return false;
-	// Строки — с 1: функция занимает строки begin + 1 … end + 1
-	const first = hunk.count ? hunk.start : hunk.start + 0.5;
-	const last = hunk.count ? hunk.start + hunk.count - 1 : hunk.start + 0.5;
-	return last < begin + 1 || first > end + 1;
-}
-
-/**
  * Синонимы функций из lib/namealias.js: пары [синоним, имя] из строк «var sl=sluchch;»
  * и «String.prototype.ts=String.prototype.toStandart;»
  */
@@ -170,7 +150,7 @@ function consumerHints(root, from, to) {
 			(hunk.lines.concat(hunk.header).join('\n').match(/\bom\.([A-Za-z_]\w*)/g) || []).forEach((m) => om.add(m.slice(3)));
 		} else {
 			const h = /(?:function\s+([A-Za-z_$][\w$]*)\s*\(|([A-Za-z_$][\w$]*)\s*[:=]\s*function\b|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(hunk.header);
-			if (h && !outsideTopLevelFunction(newLines(file), h[1], hunk)) functions.add(h[1] || h[2] || h[3]);
+			if (h && !L.outsideTopLevelFunction(newLines(file), h[1], hunk)) functions.add(h[1] || h[2] || h[3]);
 			hunk.lines.filter((l) => l.startsWith('+')).forEach((l) => {
 				const m = /(?:\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(l);
 				if (m) functions.add(m[1] || m[2]);
@@ -408,7 +388,17 @@ async function main() {
 			// (так было у #3717 и #3806 в lib/rectilinearSolid.js после мержа #3798)
 			const side = (n) => (pr[n].merge.conflict ? pr[n].head : pr[n].merge.commit);
 			const m = L.tryMerge(root, side(a), side(b));
-			if (m.conflict) pairConflicts.push([a, b, m.conflict]);
+			if (!m.conflict) continue;
+			// Конфликт пары — только в файлах, которые меняют оба PR. У PR, слитых с базой, других
+			// и не бывает; а голова PR, который с базой не сливается, конфликтует со слиянием
+			// другого PR во всём, что база поменяла после ответвления, — и «конфликт» выходил
+			// у пар, где второй PR этих файлов вовсе не трогает (#3563 и #3913: main.js при
+			// правке одного dev/review-batch.js; ревью 01.12.2026). Сбой merge-tree — как есть
+			const files = m.failed ? m.conflict :
+				m.conflict.filter((f) => pr[a].files.includes(f) && pr[b].files.includes(f));
+			if (!files.length) continue;
+			const stale = [a, b].filter((n) => pr[n].merge.conflict);
+			pairConflicts.push([a, b, files, stale]);
 		}
 	}
 
@@ -577,7 +567,9 @@ async function main() {
 	shared.forEach(([f, ns]) => w('- `' + f + '`: ' + ns.map((x) => '#' + x).join(', ')));
 	w();
 	w('Конфликты между PR: ' + (pairConflicts.length ? '' : 'нет'));
-	pairConflicts.forEach(([a, b, files]) => w('- #' + a + ' и #' + b + ': ' + files.map((f) => '`' + f + '`').join(', ')));
+	pairConflicts.forEach(([a, b, files, stale]) => w('- #' + a + ' и #' + b + ': ' + files.map((f) => '`' + f + '`').join(', ') +
+		(stale.length ? ' (' + stale.map((x) => '#' + x).join(', ') + ' с базой не сливается — по ' +
+			(stale.length > 1 ? 'головам' : 'голове') + ': конфликт может быть и с тем, что база уже свела)' : '')));
 
 	// Потребители: готовая команда dev/consumers-diff.js на каждый PR в devel, который меняет lib/ или src/.
 	// Всегда с --after-src N: иначе «после» — шаблоны из базы, и шаблон, который PR сам чинит,
