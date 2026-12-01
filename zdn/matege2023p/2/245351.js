@@ -58,7 +58,7 @@
 				nameCone[0].toZagl() + ' конуса ' + ['равен', 'равна'][sklonlxkand(nameCone[0]).rod] + ' $' +
 				givenTex + '$. Найдите ' + sklonlxkand(nameSphere[0]).ve + ' шара',
 				nameSphere[0].toZagl() + ' шара ' + ['равен', 'равна'][sklonlxkand(nameSphere[0]).rod] + ' $' +
-				givenTex + '$. Найдите ' + sklonlxkand(nameCone[0]).ve.replace('образующаю', 'образующую') +
+				givenTex + '$. Найдите ' + sklonlxkand(nameCone[0]).ve +
 				' конуса'
 			][rand] + '.' + ps,
 			answers: answer,
