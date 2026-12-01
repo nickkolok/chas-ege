@@ -151,6 +151,11 @@ function consumerHints(root, from, to) {
 		} else {
 			const h = /(?:function\s+([A-Za-z_$][\w$]*)\s*\(|([A-Za-z_$][\w$]*)\s*[:=]\s*function\b|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(hunk.header);
 			if (h && !L.outsideTopLevelFunction(newLines(file), h[1], hunk)) functions.add(h[1] || h[2] || h[3]);
+			// Метод объекта («setDilationTask: function» внутри «chas2.task = {»): в заголовке ханка его нет
+			else if (!h) {
+				const method = L.enclosingMethod(newLines(file), hunk);
+				if (method) functions.add(method);
+			}
 			hunk.lines.filter((l) => l.startsWith('+')).forEach((l) => {
 				const m = /(?:\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(l);
 				if (m) functions.add(m[1] || m[2]);
