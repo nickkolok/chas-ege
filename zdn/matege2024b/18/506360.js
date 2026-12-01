@@ -117,6 +117,8 @@
 			if (lower === upper) {
 				upper++;
 			}
+			let margin = 0.05 * (upper - lower);
+			genAssert(low >= lower + margin && high <= upper - margin, 'Число слишком близко к границе отрезка');
 			return [lower, upper];
 		});
 		checksList.forEach((checks, i) => {
