@@ -8,7 +8,7 @@
 		let b = slKrome(0, -10, 10);
 		let c = sl(-10, 10);
 		let d = slKrome(0, -10, 10);
-		let rightSlope = slKrome(0, -10, 10);
+		let rightSlope = variant === 0 ? slKrome(0, -10, 10) : sl(-10, 10);
 		let rightConstant = sl(-10, 10);
 		let left, slope, constant;
 		if (variant === 0) {
@@ -25,7 +25,7 @@
 		let x = (rightConstant - constant) / (slope - rightSlope);
 		genAssertZ1000(x);
 		chas2.task.setEquationTask({
-			parts: [left, [rightSlope + 'x', rightConstant].slag0()],
+			parts: [left, [rightSlope ? rightSlope + 'x' : 0, rightConstant].slag0() || '0'],
 			roots: x,
 			enablePartsExchange: 0,
 			enablePartsDivision: 0,
