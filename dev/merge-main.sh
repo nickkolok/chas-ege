@@ -50,7 +50,7 @@ ADDED_REMOTE=""
 cleanup() {
     # Удаляем временный remote, если добавляли
     [ -n "$ADDED_REMOTE" ] && git remote remove "$ADDED_REMOTE" 2>/dev/null || true
-    rm -f /tmp/merge_ours_* /tmp/merge_theirs_*
+    rm -f /tmp/merge_ours_* /tmp/merge_theirs_* /tmp/merge_base_*
 }
 trap cleanup EXIT
 
@@ -212,14 +212,27 @@ while IFS= read -r file; do
     safe_name="${file//\//_}"
     git show ":2:$file" > "/tmp/merge_ours_${safe_name}"
     git show ":3:$file" > "/tmp/merge_theirs_${safe_name}"
+    # База (общий предок): по ней видно, какие номера сторона удалила. У add/add её нет
+    git show ":1:$file" > "/tmp/merge_base_${safe_name}" 2>/dev/null || : > "/tmp/merge_base_${safe_name}"
 
     # Обрабатываем зоны конфликта в файле через Python
     python3 -c '
 import sys, re
 
-file_path = sys.argv[1]
+file_path, base_path, ours_path, theirs_path = sys.argv[1:5]
 with open(file_path, "r", encoding="utf-8") as f:
     content = f.read()
+
+num_regex = re.compile(r"^\s*([0-9]+)\s*,?\s*$")
+
+def numbers(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return {int(m.group(1)) for m in map(num_regex.search, f.read().splitlines()) if m}
+
+# Номер, который одна из сторон удалила (был в базе, а у неё нет), не возвращается:
+# иначе объединение зон воскрешало номер, нарочно убранный из devel
+base = numbers(base_path)
+removed = (base - numbers(ours_path)) | (base - numbers(theirs_path))
 
 # Стороны — вместе с концом строки: у пустой стороны (devel или PR удалил строки) между
 # маркерами ничего нет, и шаблон с «\n» перед маркером такую зону не находил — маркеры
@@ -233,24 +246,20 @@ def resolve_conflict(match):
     ours = match.group(1)
     theirs = match.group(2)
     
-    num_regex = re.compile(r"^\s*([0-9]+)\s*,?\s*$")
-    
     nums = set()
     for line in ours.splitlines() + theirs.splitlines():
         m = num_regex.search(line)
         if m:
             nums.add(int(m.group(1)))
-    sorted_nums = sorted(list(nums))
+    sorted_nums = sorted(nums - removed)
     
-    resolved = []
-    for n in sorted_nums:
-        resolved.append(f"\t{n},")
-    return "\n".join(resolved) + "\n"
+    # Пустая зона — без строки: иначе в списке оставалась пустая строка
+    return "".join(f"\t{n},\n" for n in sorted_nums)
 
 new_content = pattern.sub(resolve_conflict, content)
 with open(file_path, "w", encoding="utf-8") as f:
     f.write(new_content)
-' "$file"
+' "$file" "/tmp/merge_base_${safe_name}" "/tmp/merge_ours_${safe_name}" "/tmp/merge_theirs_${safe_name}"
 
     git add "$file"
 done <<< "$GOOD_FILES"
