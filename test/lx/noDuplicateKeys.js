@@ -1,5 +1,5 @@
 'use strict';
-// Тест: в словаре lx (lib/lx.js, lxnar.js, lxsoch.js, lxchisl.js — один объект) у каждого слова одна статья.
+// Тест: в словаре lx (lib/lx.js, lxnar.js, lxsoch.js, lxskl.js, lxchisl.js — один объект) у каждого слова одна статья.
 // Повторная статья молча перезаписывает первую: так было при слиянии #3577 с devel, где «синий»,
 // «голубой» и «льняной» уже влил #3883, — со вторыми статьями менялись ve, vm и odu (ревью 01.12.2026).
 // Файлы словаря грузятся в изолированный контекст (vm), lx — Proxy, который запоминает повторные ключи;
@@ -9,8 +9,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-// Порядок — как в бандле (lib/load-chas-lib.js)
-const FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxchisl.js'];
+// Все файлы, где задаются статьи lx[…], в порядке бандла (lib/load-chas-lib.js). lxskl.js — словарь
+// окончаний lxskl[…], но и в нём есть статья lx[…] («йка»), поэтому он тоже здесь
+const FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxskl.js', 'lib/lxchisl.js'];
 
 module.exports = function (QUnit) {
 	QUnit.module('lx: одна статья на слово (lib/lx*.js)');
