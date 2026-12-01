@@ -10,7 +10,6 @@
 		let eventMatrix = generateBinaryMatrix(numberOfDevices);
 
 		let zeroCounts = eventMatrix.map(event => event[event.length - 1]);
-		let lampDescriptions = ['двумя', 'тремя', 'четырьмя', 'пятью', 'шестью'];
 		let failureProbability = sl(10, 50, numberOfDevices >= 5 ? 10 : 1) / 100;
 		let requiredFailures = sl(1, numberOfDevices);
 
@@ -28,7 +27,7 @@
 
 		genAssertZ1000(probabilitySum * 100, 'Кривой ответ');
 		NAtask.setTask({
-			text: (device === 1 ? `В магазине установлены платёжные автоматы, всего ${chislitlx(numberOfDevices, 'автомат', '$')}. Вероятность неисправности каждого из них равна $${failureProbability.ts()}$. Неисправности независимы. Найдите вероятность того, что ${chislit(requiredFailures, 'неисправен', 'неисправны', 'неисправны')} ${requiredDescription}.` : `Помещение освещается ${lampDescriptions[numberOfDevices - 2]} лампами. ` +
+			text: (device === 1 ? `В магазине установлены платёжные автоматы, всего ${chislitlx(numberOfDevices, 'автомат', '$')}. Вероятность неисправности каждого из них равна $${failureProbability.ts()}$. Неисправности независимы. Найдите вероятность того, что ${chislit(requiredFailures, 'неисправен', 'неисправны', 'неисправны')} ${requiredDescription}.` : `Помещение освещается ${chislitlx(numberOfDevices, 'лампа', 't')}. ` +
 				  `Вероятность перегорания каждой лампы в течение года равна $${failureProbability.ts()}$. ` +
 				  `Лампы перегорают независимо друг от друга. Найдите вероятность того, ` +
 				  `что в течение года ${requiredDescription} ${verb}.`),
