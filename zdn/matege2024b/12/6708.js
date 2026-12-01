@@ -39,7 +39,7 @@
 
 			ctx.strokeStyle = om.primaryBrandColors.iz();
 			if (rand) {
-				ctx.arcBetweenSegments([points[4], points[3], points[0]], 15);
+				ctx.arcBetweenSegments([points[2], points[3], points[0]], 15);
 			} else {
 				ctx.arcBetweenSegments([points[1], points[0], points[3]], 15);
 			}
