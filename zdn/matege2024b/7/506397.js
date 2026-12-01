@@ -1,7 +1,7 @@
 (function () {
     'use strict';
     retryWhileError(function () {
-        /* На графике изображена зависимость скорости движения легкового автомобиля от времени. На вертикальной оси отмечена скорость легкового автомобиля в км/ч, на горизонтальной – время в секундах, прошедшее с начала движения автомобиля. */
+        /* На графике изображена зависимость скорости движения легкового автомобиля от времени. На вертикальной оси отмечена скорость легкового автомобиля в км/ч, на горизонтальной — время в секундах, прошедшее с начала движения автомобиля. */
 
         let secondsPerUnit = 15, speedPerUnit = 20;
 
@@ -114,14 +114,14 @@
             }
         }
         genAssert(value[time.length - 2] != 0, 'Предпоследняя точка 0');
-        value = value.slice(0, time.length);
+        // Циклы заполнения уже ограничены длиной time.
 
         let beginTime = sl1();
         let intervalStarts = Array.from({length: 4}, (_, i) => beginTime + i * 2);
 
         let intervals = intervalStarts.map(start => value.slice(start, start + 3));
 
-        let listOfIntervals = intervals.map((interval, i) => {
+        let listOfIntervals = intervals.map((_, i) => {
             return {
                 expr: intervalStarts[i] * secondsPerUnit + '–' + (intervalStarts[i] + 2) * secondsPerUnit + ' с',
                 solution: []
@@ -148,24 +148,24 @@
             answAboutDecreasing(intervals, listOfIntervals);
         }
         if (aAboutNonIncr) {
-            // добавляем ответ про не повышение скорости
+            // добавляем ответ про неповышение скорости
             answAboutNonIncreasing(intervals, listOfIntervals);
         } else {
-            // добавляем ответ про не повышение скорости и сохранении скорости некоторое время
+            // добавляем ответ про неповышение скорости и сохранение скорости некоторое время
             answAboutNonIncreasingAndWasConst(intervals, listOfIntervals);
         }
         if (aAboutNonDecr) {
-            // добавляем ответ про не понижение скорости
+            // добавляем ответ про непонижение скорости
             answAboutNonDecreasing(intervals, listOfIntervals);
         } else {
-            // добавляем ответ про не понижение скорости и сохранении скорости некоторое время
+            // добавляем ответ про непонижение скорости и сохранение скорости некоторое время
             answAboutNonDecreasingAndWasConst(intervals, listOfIntervals);
         }
         if (aIncrAfterDecr) {
-            // добавляем ответ про понижение скорости а потом увеличение
+            // добавляем ответ про понижение скорости, а потом увеличение
             answAboutDecreasingAfterIncreasing(intervals, listOfIntervals);
         } else {
-            // добавляем ответ про увеличение скорости а потом понижение
+            // добавляем ответ про увеличение скорости, а потом понижение
             answAboutIncreasingAfterDecreasing(intervals, listOfIntervals);
         }
         if (aLessVMoreV) {
@@ -220,7 +220,7 @@
         NAtask.setCorrespondenceTask({
             text: 'На графике изображена зависимость скорости движения легкового автомобиля от времени. ' +
                 'На вертикальной оси отмечена скорость легкового автомобиля в км/ч, ' +
-                'на горизонтальной – время в секундах, ' +
+                'на горизонтальной — время в секундах, ' +
                 'прошедшее с начала движения автомобиля.',
             leftHeader: 'ИНТЕРВАЛЫ',
             left: listOfIntervals,
