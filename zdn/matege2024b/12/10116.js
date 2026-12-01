@@ -13,9 +13,12 @@
         // и медиана тоже целая
         let side = (rand == 0) ? sl(20, 160, 2) : sl(10, 50, 2);
 
+        let exteriorAngle = 150;
+        let baseAngle = (180 - exteriorAngle) * Math.PI / 180;
+
         let triangle = new Triangle({
             lengths: {
-                lengthAB: side * (3).sqrt(),
+                lengthAB: 2 * side * Math.cos(baseAngle),
                 lengthBC: side,
                 lengthCA: side,
             },
@@ -57,13 +60,12 @@
         NAtask.setTask({
             text: ``,
             questions: [[{
-                text: `В равнобедренном треугольнике $ABC$ внешний угол при основании равен $150^\\circ$, а медиана $CM$, проведённая к основанию, равна $${triangle.heightCLength}$. Найдите боковую сторону треугольника $ABC$.`,
+                text: `В равнобедренном треугольнике $ABC$ внешний угол при основании равен ${exteriorAngle}^\\circ$, а медиана $CM$, проведённая к основанию, равна $${triangle.heightCLength}$. Найдите боковую сторону треугольника $ABC$.`,
                 answers: triangle.lengthCA,
             }, {
-                text: `В треугольнике $ABC$ известно, что $AC=BC=${triangle.lengthCA}$, внешний угол при вершине $B$ равен $150^\\circ$. Найдите длину медианы $CM$.`,
+                text: `В треугольнике $ABC$ известно, что $AC=BC=${triangle.lengthCA}$, внешний угол при вершине $B$ равен ${exteriorAngle}^\\circ$. Найдите длину медианы $CM$.`,
                 answers: triangle.heightCLength,
-            }
-            ][rand]],
+            }][rand]],
             preference: [preference],
             authors: ['Александра Суматохина'],
         });
