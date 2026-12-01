@@ -16,7 +16,7 @@
 		const measurement9 = {name: 'объём', power: 1};
 		const measurement10 = {name: 'площадь боковой поверхности', power: 1};
 		const measurement11 = {name: 'образующие', wordToClarify: true};
-		const measurement12 = {name: 'длины окружностей основания', wordToClarify: true};
+		const measurement12 = {name: 'длины окружностей оснований', wordToClarify: true};
 		let measurements = [
 			[
 				[measurement0, measurement1, ].iz(), measurement2, measurement3,
