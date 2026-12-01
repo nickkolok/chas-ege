@@ -39,8 +39,8 @@
 			ctx.strokeStyle = om.secondaryBrandColors;
 
 			ctx.lineWidth = 2;
-			ctx.drawFigure(points, connectionMatrix);
 			circle.drawOnto(ctx);
+			ctx.drawFigure(points, connectionMatrix);
 
 			ctx.signVertices(points, letters, {awayFrom: circle.pc, distance: 16});
 		};
