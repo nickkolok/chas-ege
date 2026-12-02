@@ -103,7 +103,6 @@
 			preference: [preference, directionPreference, wordingPreference],
 			text: text,
 			answers: [number * ratio, number / ratio][rand2],
-			analys: '',
 		});
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
