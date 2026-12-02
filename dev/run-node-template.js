@@ -23,6 +23,12 @@
  *   --no-tex            не печатать LaTeX-блок
  *   --json              машинный вывод: JSON-массив результатов; у задачи, чей чертёж
  *                       бросил исключение, есть поле drawError (и строка в stderr)
+ *   --text              тексты и ответы без разметки, по строке на задачу (для ревью: прочитать
+ *                       сотни задач подряд, grep, sort | uniq -c), через табуляцию:
+ *                         #<номер>  <сочетание preference>  <текст>  <ответ>
+ *                       номер — с нуля, сквозной по сочетаниям preference, как на листе картинок
+ *                       dev/contact-sheet.js; картинка — «[рис.]», <br> и ячейки таблицы — пробел;
+ *                       перед задачами шаблона — строка «== <путь>»; с --json и --eval не сочетается
  *   --quiet             не транслировать console.log из недр библиотек; одинаковые
  *                       console.warn — один раз, а в конце — сколько раз повторились (и с --json)
  *   --eval <выражение>  вычислить выражение в окружении бандла (как в консоли
@@ -55,14 +61,14 @@ const projectRoot = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const opts = {
 	filepaths: [], batchStdin: false, iterations: 1,
-	seed: null, tex: true, json: false, quiet: false, evals: [], beforeEvals: [],
+	seed: null, tex: true, json: false, text: false, quiet: false, evals: [], beforeEvals: [],
 };
 // Ошибка в ключах — сразу выход с кодом 1: молча пропущенный ключ
 // (опечатка --iteration, забытое значение у --seed) даёт не те задачи,
 // и заметить это по выводу трудно
 const argError = function (message) {
 	console.error(message);
-	console.error('Ключи: --filepath <путь> --iterations N --seed S --eval <выражение> --before-eval <код> --batch-stdin --no-tex --json --quiet');
+	console.error('Ключи: --filepath <путь> --iterations N --seed S --eval <выражение> --before-eval <код> --batch-stdin --no-tex --json --text --quiet');
 	process.exit(1);
 };
 // Значение ключа — следующий аргумент. Значение, начинающееся с «--», —
@@ -93,6 +99,9 @@ for (let i = 0; i < args.length; i++) {
 	} else if (args[i] === '--json') {
 		opts.json = true;
 		opts.quiet = true;
+	} else if (args[i] === '--text') {
+		opts.text = true;
+		opts.quiet = true; // в stdout — только строки задач
 	} else if (args[i] === '--quiet') {
 		opts.quiet = true;
 	} else if (args[i] === '--eval') {
@@ -113,13 +122,16 @@ if (opts.batchStdin) {
 }
 
 if (!opts.filepaths.length && !opts.evals.length) {
-	console.error('Использование: node dev/run-node-template.js --filepath <путь> [--iterations N] [--seed S] [--before-eval <код>] [--no-tex] [--json] [--quiet] [--batch-stdin]');
+	console.error('Использование: node dev/run-node-template.js --filepath <путь> [--iterations N] [--seed S] [--before-eval <код>] [--no-tex] [--json | --text] [--quiet] [--batch-stdin]');
 	console.error('         или: node dev/run-node-template.js --eval <выражение> [--eval …] [--seed S] [--before-eval <код>] [--json]');
 	process.exit(1);
 }
 if (opts.filepaths.length && opts.evals.length) {
 	console.error('--eval не сочетается с --filepath: запустите их отдельными командами.');
 	process.exit(1);
+}
+if (opts.text && (opts.json || opts.evals.length)) {
+	argError('--text не сочетается с ' + (opts.json ? '--json' : '--eval') + ': это разные виды вывода.');
 }
 if (opts.evals.length) {
 	opts.quiet = true; // в stdout — только результаты выражений
@@ -236,7 +248,8 @@ evalInWindow(`
 		},
 		Ajax: { loadComplete: function () {}, Require: function () {} },
 	};
-	window.alert = function (msg) { console.log('[alert] ' + msg); };
+	// С --text alert — в stderr: в stdout он разорвал бы строки задач
+	window.alert = function (msg) { (opts.text ? console.error : console.log)('[alert] ' + msg); };
 	// lib/canvas.js расширяет CanvasRenderingContext2D.prototype при загрузке.
 	// С npm-пакетом «canvas» jsdom даёт настоящие 2D-контексты, но сам класс на
 	// window не выставляет — достаём его через пробный контекст, иначе
@@ -455,6 +468,41 @@ function toLatex(snapshot) {
 let hadFailures = false;
 const allResults = [];
 
+/**
+ * HTML задания — в одну строку обычного текста (для --text): картинка и холст — «[рис.]»,
+ * <br>, ячейки и строки таблицы — пробел, остальные теги убираются, сущности — символами.
+ * Формулы $…$ остаются как есть.
+ * @param {string} html - текст задания (vopr.txt)
+ * @returns {string}
+ */
+function plainText(html) {
+	return String(html)
+		.replace(/<(?:img|canvas)\b[^>]*>/gi, ' [рис.] ')
+		.replace(/<br\s*\/?>|<\/(?:td|th|tr|p|div|li)>/gi, ' ')
+		.replace(/<[^>]*>/g, '')
+		.replace(/&nbsp;/g, ' ')
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/&#(\d+);/g, (m, code) => String.fromCodePoint(Number(code)))
+		.replace(/&#x([0-9a-f]+);/gi, (m, code) => String.fromCodePoint(parseInt(code, 16)))
+		.replace(/&amp;/g, '&')
+		.replace(/\s+/g, ' ')
+		.trim();
+}
+
+/**
+ * Строка задачи для --text: «#номер», сочетание preference (или пусто), текст, ответ — через табуляцию
+ * @param {number} index - номер задачи в шаблоне, с нуля (как в JSON и на листе dev/contact-sheet.js)
+ * @param {Array|null} combination - сочетание preference
+ * @param {Object} snapshot - задача: txt, ver
+ * @returns {string}
+ */
+function textLine(index, combination, snapshot) {
+	return ['#' + index, combination ? JSON.stringify(combination) : '', plainText(snapshot.txt),
+		snapshot.ver.map(plainText).join(' ИЛИ ')].join('\t');
+}
+
 function processTemplate(filepath) {
 	const absoluteFilepath = path.resolve(process.cwd(), filepath);
 	if (!fs.existsSync(absoluteFilepath)) {
@@ -464,6 +512,7 @@ function processTemplate(filepath) {
 	}
 	const isCpp = /\.cpp$/i.test(absoluteFilepath);
 	const templateCode = fs.readFileSync(absoluteFilepath, 'utf8');
+	if (opts.text) console.log('== ' + filepath);
 
 	// Предупреждение: шаблон рисует на <canvas>, а бэкенда нет (фолбэка на
 	// данном этапе не предусмотрено) — иллюстрации в экспорт не попадут.
@@ -524,6 +573,10 @@ function processTemplate(filepath) {
 		reportDrawError(item);
 
 		if (opts.json) return;
+		if (opts.text) {
+			console.log(textLine(results.length - 1, combinations.length > 0 ? combinations[comboIdx] : null, snapshot));
+			return;
+		}
 
 		console.log('\n=== ' + filepath + ' :: ' + label + ' ===');
 		if (combinations.length > 0) {
@@ -563,7 +616,9 @@ function processTemplate(filepath) {
 		results.push(item);
 		allResults.push(item);
 		reportDrawError(item);
-		if (!opts.json) {
+		if (opts.text) {
+			console.log(textLine(0, null, first));
+		} else if (!opts.json) {
 			console.log('\n=== ' + filepath + ' :: Example 1/' + opts.iterations + ' ===');
 			console.log('--- Текст задания ---');
 			console.log(first.txt.replace(/<br\s*\/?>/g, '\n'));
