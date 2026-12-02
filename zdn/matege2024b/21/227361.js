@@ -30,3 +30,4 @@
     }, 2000);
 })();
 //https://mathb-ege.sdamgia.ru/test?likes=227361
+// ФИПИ 0BEACA 1473DA 4D1C22 5ED580 627B62 6F54A4 7A5A50 C2CABE E12630 ED5722 F9E556 FEF4DB
