@@ -6,7 +6,8 @@
 		let preference = ['first_worker', 'second_worker'];
 		let v = getSelectedPreferenceFromList(key, preference);
 		let A = sl(10,600);//кол-во деталей1
-		let B = sl([A/2,10].maxE(),[1.5*A,600].minE());//кол-во деталей2
+		// Границы — целые: sl(A/2, …) при нечётном A шагал бы от дробного A/2, и деталей было бы 535,5
+		let B = sl([Math.ceil(A/2),10].maxE(),[Math.floor(1.5*A),600].minE());//кол-во деталей2
 		genAssert(A!==B,'Заказ одинаковый: А: '+A+' B: '+B);
 		let k = sl(1,[A/4-1,30].minE(),0.01);//кол-во деталей (разница)
 		let x = sl(k+1,100,0.01);//кол-во деталей (ответ)
