@@ -3,6 +3,14 @@
 	let k = [1, 2, 3, 0.2, 0.4, 0.5, ].iz().pm();
 	let b = sluchch(0, 3).pm();
 	let chisl = sluchch(7, 20, 0.5).pm();
+	let find, answ;
+	if (sl1()) {
+		find = `$f(${chisl.ts()})$`;
+		answ = (chisl * k + b).ts();
+	} else {
+		answ = chisl.ts();
+		find = `значение $x$, при котором $f(x)=${(chisl * k+ b).ts() }$`;
+	}
 
 	let X = [],
 		Y = [];
@@ -20,19 +28,12 @@
 		}
 	b *= 20;
 	let paint1 = function(ct) {
-		let h = 400;
-		let w = 400;
+		h = 300;
 		//Оси координат
-		ct.drawCoordinatePlane (w, h, {
-			hor: 1,
-			ver: 1
-		}, {
-			x1: '1',
-			y1: '1',
-			sh1: 13,
-		}, 20);
+		graph9AdrawAxes_20_300(ct);
+		ct.translate(-10, -10);
 		//график
-		
+		ct.translate(h / 2, h / 2);
 		ct.scale(1, -1);
 		for (let i = -130; i < 130; i++)
 			if (Math.abs(k * (i - 1) + b) < 110)
@@ -41,24 +42,13 @@
 		graph9AmarkCircles(ct, [X,Y].T(), 2);
 	};
 	NAtask.setTask({
-		text: `На рисунке изображён график функции $f(x)=kx+b$. Найдите `,
-		questions: [
-			{
-				text: `$f(${chisl.ts()})$`,
-				answer: (chisl * k + b).ts(),
-			},
-			{
-				text: `значение $x$, при котором $f(x)=${(chisl * k+ b).ts() }$`,
-				answer: chisl.ts(),
-				analys: `, $x=\\frac{${chisl}-${b}}{${k}}$`.plusminus(),
-			},
-		],
-		postquestion: `.`,
+		text: `На рисунке изображён график функции $f(x)=kx+b$. Найдите ${find}. `,
+		answers: answ,
 		analys: `$f(x)=` + (k + `x+` + (b / 20)).replace('+0', '').plusminus() + `$`,
 	});
-	NAtask.modifiers.addCanvasIllustration({
-		width: 400,
-		height: 400,
+	chas2.task.modifiers.addCanvasIllustration({
+		width: 300,
+		height: 300,
 		paint: paint1,
 	});
 })();
