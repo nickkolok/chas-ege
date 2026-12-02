@@ -4,7 +4,7 @@
         NAinfo.requireApiVersion(0, 2);
 
         // Противоположные прямоугольники имеют равные суммы периметров,
-        // поэтому P_нл = P_вл + P_вр - P_вп (см. чертёж).
+        // поэтому P_нл = P_вл + P_нп - P_вп (см. чертёж).
         let leftWidth = sl(2, 12, 1);
         let rightWidth = sl(2, 12, 1);
         let topHeight = sl(1, 10, 1);
@@ -18,7 +18,6 @@
         genAssert(isDistinctByTolerance([topLeftPerimeter, topRightPerimeter, bottomRightPerimeter, bottomLeftPerimeter], 1),
             'Периметры всех четырёх прямоугольников должны различаться');
 
-        let ctx;
         NAtask.setTask({
             text: 'Прямоугольник разбит на четыре меньших прямоугольника двумя прямолинейными разрезами. ' +
                 'Периметры трёх из них (см. рис.) равны ' + topLeftPerimeter + ', ' + topRightPerimeter +
