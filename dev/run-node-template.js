@@ -254,8 +254,16 @@ evalInWindow(`
 	// подкладывают картинку через Blob (например, matege2024p/9/324467).
 	// Отдаём data: URL: содержимое Blob достаём синхронно из его jsdom-реализации.
 	// Buffer внутри окна нет, поэтому base64 собираем через btoa.
+	// Картинку по такому адресу шаблон грузит в onload (new Image()), а раннер снимает холст
+	// сразу после paint: задача генерируется, но чертёж пустой. Об этом — одна строка в stderr.
 	if (typeof window.URL.createObjectURL !== 'function') {
+		var objectUrlWarned = false;
 		window.URL.createObjectURL = function (blob) {
+			if (!objectUrlWarned) {
+				objectUrlWarned = true;
+				console.error('[run-node-template] URL.createObjectURL: картинка из Blob грузится в onload, '
+					+ 'после того как раннер снял холст, — на чертеже её не будет');
+			}
 			try {
 				var implSym = Object.getOwnPropertySymbols(blob).find(function (s) {
 					return String(s).indexOf('impl') !== -1;
