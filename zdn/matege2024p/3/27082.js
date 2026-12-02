@@ -1,6 +1,5 @@
 (function() {
 	lx_declareClarifiedPhrase('площадь', 'большей боковой грани');
-	lx_declareClarifiedPhrase('ребро', 'боковое');
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
 		let a = sl(1, 20);
