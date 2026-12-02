@@ -68,7 +68,7 @@
 		} else if (variant === 1) {
 			let base = sl(2, 5), arg = sl(1, 5000) / 100;
 			let numerator = sl(1, 50), denominator = sl(2, 15);
-			genAssert(numerator % denominator !== 0, 'Дробь не должна быть целой');
+			genAssert(!numerator.kratno(denominator), 'Дробь не должна быть целой');
 			let radicand = sl(1, 3000) / 100;
 			let powerBase = sl(1, 300) / 100, power = sl(1, 3);
 			values = [
