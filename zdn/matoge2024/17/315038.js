@@ -49,6 +49,9 @@
 			ctx.strokeStyle = om.primaryBrandColors.iz();
 			neighbours.forEach((j, i) => ctx.arcBetweenSegments([points[j], points[indexV], points[indexOpposite]], 25 + 6 * i));
 
+			// Подписи вершин — снаружи: от центра через вершину
+			ctx.signVertices(points, letters, {awayFrom: {x: 0, y: 0}, distance: 16});
+
 			ctx.scale(1, -1);
 			ctx.font = '20px liberation_sans';
 			ctx.textAlign = 'center';
@@ -67,11 +70,6 @@
 					ctx.fillText([alpha, beta][i] + '°', v.x + direction.x * radius, -(v.y + direction.y * radius));
 				});
 			}
-			// Подписи — снаружи: от центра через вершину
-			points.forEach((elem, i) => {
-				let label = labelPositionAwayFrom(elem, {x: 0, y: 0}, 16);
-				ctx.fillText(letters[i], label.x, -label.y);
-			});
 		};
 
 		let diagonal = preference1[randDiagonal];
