@@ -75,25 +75,27 @@ gh api repos/nickkolok/chas-ege/pulls/3845 --jq .state
 
 ### Описание и состояние PR — поиском
 
-Одна выдача на всю пачку, `body` — полное описание PR:
+Номера пачки — прямо в запросе, как в [ревью пачки](review_batch.md), «Отсев»: выдача — ровно
+эти PR, в том числе закрытые и старые (#1047 открыт в 2023 году), `body` — полное описание PR.
+Запрос — до 256 знаков, то есть до 30 номеров; больше — пачками по 30 (там же). Лишние PR
+(где упомянуто число) бывают, поэтому нужный ищут по номеру:
 
 ```bash
-gh api -X GET search/issues --paginate -f per_page=100 \
-	-f q='repo:nickkolok/chas-ege is:pr created:>=2026-11-01' > /tmp/prs.json
-```
-
-`--paginate` склеивает страницы в один файл **подряд, без разделителя**:
-`JSON.parse` на нём падает («Extra data»). Читать по объектам:
-
-```bash
+gh api -X GET search/issues -f per_page=100 \
+	-f q='repo:nickkolok/chas-ege is:pr 3711 3717 1047' > /tmp/prs.json
 node -e '
-const s = require("fs").readFileSync("/tmp/prs.json", "utf8");
-const items = JSON.parse("[" + s.replace(/}\s*{"total_count"/g, "},{\"total_count\"") + "]").flatMap((p) => p.items);
+const items = JSON.parse(require("fs").readFileSync("/tmp/prs.json", "utf8")).items;
 for (const n of process.argv.slice(1).map(Number)) {
 	const it = items.find((x) => x.number === n);
 	console.log("#" + n, it.state, it.pull_request.merged_at || "-", it.user.login, it.comments + " комм.", it.title);
-}' 3711 3717
+}' 3711 3717 1047
+# #3711 closed 2026-11-25T21:52:48Z chas-ege-selena 14 комм. [zdn][new] 506579 fix #2894: деталь-ступенька matege2024b/11
+# #3717 closed 2026-12-01T01:46:20Z chas-ege-selena 30 комм. [zdn][refactor] 27210: переписать на RectilinearSolid
+# #1047 closed 2026-12-02T11:39:50Z SugarHedgehog 28 комм. NewTask_27085
 ```
+
+Запрос по дате (`created:>=…`) старые PR пачки теряет, а с `--paginate` ещё и склеивает
+страницы в файл без разделителя (`JSON.parse` падает), поэтому для пачки — номера.
 
 Комментариев поиск не даёт, только их число (`comments`). Если комментариев нет —
 читать нечего; если есть и REST закрыт — см. «WebFetch» ниже или попросить
