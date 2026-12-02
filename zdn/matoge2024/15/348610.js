@@ -17,8 +17,8 @@
 		let angleC = 180 - angleA - angleB;
 		let triangle = new Triangle({
 			lengths: {
-				lengthAB: 10 * Math.sin(angleC * Math.PI / 180),
-				lengthBC: 10 * Math.sin(angleA * Math.PI / 180),
+				lengthAB: 10 * math.sindeg(angleC),
+				lengthBC: 10 * math.sindeg(angleA),
 			},
 			angles: {
 				angle: angleB,
