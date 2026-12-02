@@ -39,9 +39,7 @@
 
 			ctx.drawLine(points[1].x, points[1].y, pointExt.x, pointExt.y);
 
-			ctx.scale(1, -1);
-			ctx.font = '20px liberation_sans';
-			points.forEach((elem, i) => ctx.fillText(letters[i], elem.x, -elem.y + ((i < points.length / 2) ? 25 : -5)));
+			ctx.signVertices(points, letters);
 		};
 
 		NAtask.setTask({
