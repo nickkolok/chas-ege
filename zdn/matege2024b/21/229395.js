@@ -32,7 +32,8 @@
             paint: function (ctx) {
                 ctx.lineWidth = 2;
                 ctx.strokeStyle = 'black';
-                let x0 = 40, y0 = 30, w = 220, h = 140;
+                let x0 = 40, y0 = 30;
+                let w = ctx.canvas.width - 2 * x0, h = ctx.canvas.height - 2 * y0;
                 let vx = x0 + w * leftWidth / (leftWidth + rightWidth);
                 let hy = y0 + h * topHeight / (topHeight + bottomHeight);
                 ctx.strokeRect(x0, y0, w, h);
