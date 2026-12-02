@@ -78,7 +78,7 @@
 			preference: [preference, directionPreference],
 			text: 'Через среднюю линию основания треугольной призмы проведена плоскость, параллельная боковому ребру. ' +
 				question.ie.toZagl() +
-				' отсечённой'.esli(rand2) + ' призмы рав' + ['ен', 'на'][question.rod] + ' $' + number.ts() +
+				' отсечённой'.esli(rand2) + ' призмы ' + selectParticipleGender('равен', question.rod) + ' $' + number.ts() +
 				'$. Найдите ' + question.ve + ' ' + ['отсечённой', 'исходной'][rand2] + ' треугольной призмы.',
 			answers: [number * ratio, number / ratio][rand2],
 			analys: '',
