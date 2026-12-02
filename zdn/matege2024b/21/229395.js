@@ -15,7 +15,7 @@
         let bottomRightPerimeter = 2 * (rightWidth + bottomHeight);
         let bottomLeftPerimeter = 2 * (leftWidth + bottomHeight);
 
-        genAssert(new Set([topLeftPerimeter, topRightPerimeter, bottomRightPerimeter, bottomLeftPerimeter]).size == 4,
+        genAssert(isDistinctByTolerance([topLeftPerimeter, topRightPerimeter, bottomRightPerimeter, bottomLeftPerimeter], 1),
             'Периметры всех четырёх прямоугольников должны различаться');
 
         let ctx;
