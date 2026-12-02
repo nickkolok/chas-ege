@@ -40,6 +40,7 @@
 		let paint1 = function(ctx) {
 			ctx.translate(-50, 0);
 			ctx.lineWidth = 2;
+			let dash = [5, 5];
 			//конус побольше
 			//образующие
 			ctx.drawLine(60, 180, 150, 10);
@@ -47,7 +48,7 @@
 			//эллипс
 			ctx.drawEllipse(150, 180, 20, 90, Math.PI / 2, 1.5 * Math.PI, Math.PI / 2);
 
-			ctx.setLineDash([5, 5]);
+			ctx.setLineDash(dash);
 			ctx.drawEllipse(150, 180, 20, 90, Math.PI / 2, Math.PI / 2, 1.5 * Math.PI);
 
 			ctx.setLineDash([]);
@@ -69,7 +70,7 @@
 			//эллипс
 			ctx.drawEllipse(150, 180, 10, 90, Math.PI / 2, 1.5 * Math.PI, Math.PI / 2);
 
-			ctx.setLineDash([5, 5]);
+			ctx.setLineDash(dash);
 			ctx.drawEllipse(150, 180, 10, 90, Math.PI / 2, Math.PI / 2, 1.5 * Math.PI);
 
 			ctx.setLineDash([]);
