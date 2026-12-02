@@ -24,7 +24,7 @@
 		// Данное число — от 4 до 100, как у ФИПИ (5–84). Ответ от формы основания не зависит:
 		// призма со случайными сторонами — только для рисунка. Данное для исходной призмы кратно
 		// знаменателю ratio (2 или 4), и ответ целый, как во всех заданиях ФИПИ (24 → 12, 52 → 13)
-		let number = rand2 ? sl(4, 100) : sl(4, 100, 1 / ratio);
+		let number = sl(4, 100, rand2 ? 1 : 1 / ratio);
 
 		prism.verticesOfFigure.push(coordinatesMiddleOfSegment3D(prism.verticesOfFigure[0], prism.verticesOfFigure[2]),
 			coordinatesMiddleOfSegment3D(prism.verticesOfFigure[1], prism.verticesOfFigure[2]),
