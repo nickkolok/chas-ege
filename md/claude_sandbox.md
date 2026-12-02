@@ -154,6 +154,19 @@ for (const c of comments.filter((c) => c.path))   // без filter — все к
 
 - PR в зеркале не все: на 02.12.2026 — 345 файлов, последний — #3963; `curl -f` на отсутствующий
   выходит с кодом 22 (404). Тогда — WebFetch (выше).
+- Итоговых текстов ревью (одобрение или «Request changes» с текстом, ссылка `…#pullrequestreview-N`)
+  в зеркале нет: на 02.12.2026 во всех 345 файлах — только обычные комментарии (`#issuecomment-…`)
+  и замечания к строкам (`#discussion_r…`). Ассистенты-ревьюеры пишут итог обычным комментарием,
+  он в зеркале есть. Проверить, не появились ли такие тексты, — по ссылкам в клоне зеркала:
+
+  ```bash
+  git clone -q --depth 1 https://github.com/chas-ege-ellariya/chas-ege-comments /tmp/cm && cd /tmp/cm &&
+  node -e 'const fs = require("fs"); const n = {};
+  for (const f of fs.readdirSync("fullJSON")) for (const c of JSON.parse(fs.readFileSync("fullJSON/" + f)).comments) {
+  	const k = c.html_url.replace(/.*#/, "").replace(/[0-9]+$/, ""); n[k] = (n[k] || 0) + 1; }
+  console.log(n);'
+  # { 'issuecomment-': 11123, discussion_r: 665 }
+  ```
 - Зеркало обновляется не сразу: свежие комментарии (часы) могут ещё не дойти. Время последнего
   обновления — в сообщении последнего коммита зеркала
   (`git ls-remote https://github.com/chas-ege-ellariya/chas-ege-comments main` и `git fetch`, если оно нужно).
