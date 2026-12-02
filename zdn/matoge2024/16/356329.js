@@ -38,7 +38,7 @@
 		};
 
 		NAtask.setTask({
-			text: `Периметр треугольника равен $${triangle.perimeter}$, одна из сторон равна $${[triangle.lengthAB, triangle.lengthBC, triangle.lengthCA].iz()}$, а радиус вписанной в него окружности равен $${triangle.radiusOfInscribedCircle}$. Найдите площадь этого треугольника.`,
+			text: `Периметр треугольника равен $${triangle.perimeter}$, одна из сторон равна $${Object.values(triangle.lengths).iz()}$, а радиус вписанной в него окружности равен $${triangle.radiusOfInscribedCircle}$. Найдите площадь этого треугольника.`,
 			answers: triangle.area(),
 			authors: ['Александра Суматохина'],
 		});
