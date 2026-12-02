@@ -7,23 +7,33 @@
  *
  * Как пользоваться (в корне репозитория; нужен remote на основной репозиторий и gh для поиска):
  *   node dev/template-stats.js matege2024b                 # все открытые PR (поиском GitHub)
- *   node dev/template-stats.js matege2024b --prs 1890,3577 # только эти PR (gh не нужен)
+ *   node dev/template-stats.js matege2024b --prs 1890,3577 # только эти PR (gh нужен лишь для их состояния)
  *   node dev/template-stats.js matege2024b --no-fetch      # не скачивать devel и головы PR заново
+ *   node dev/template-stats.js inf                         # категории — любые папки набора: A1, B2, …
  *
  * Отчёт — Markdown в stdout, ход работы — в stderr. Код возврата: 0 — дублей нет, 1 — есть новый
- * шаблон, который уже в devel, в нескольких PR, или PR, все новые шаблоны которого уже в devel;
+ * шаблон, который уже в devel, в нескольких PR, тот же файл под другим именем или PR, все новые
+ * шаблоны которого уже в devel;
  * 2 — ошибка запуска.
  *
+ * Кто ещё трогает те же файлы и конфликтует ли с ними ветка — не здесь, а в dev/pr-overlap.js
+ * (--path zdn/<набор>): этот скрипт ищет дубли шаблонов, тот — общие файлы и конфликты.
+ *
  * Что делает:
- *  - шаблоны категории — файлы .js в zdn/<набор>/<номер>/ у upstream/devel (и симлинки), кроме
- *    main.js и fipi.js;
+ *  - шаблоны категории — файлы .js в zdn/<набор>/<папка>/ у upstream/devel (и симлинки), кроме
+ *    main.js и fipi.js; папка — номер задания (matege2024b/5) или любое другое имя (inf/A1);
+ *  - с --prs закрытые и смёрженные PR помечаются в отчёте (состояние — поиском GitHub с номерами
+ *    в запросе, searchPullBodies из review-lib.js); без gh состояние неизвестно и не пишется;
  *  - файлы PR — git diff <devel>...<голова PR> по zdn/<набор>/ (A — новый, M и R — изменён):
  *    REST к репозиторию не нужен, головы PR — refs/pull/N/head;
  *  - новый в PR шаблон, который в devel уже есть другим файлом (его влил другой PR), — дубль;
  *    тот же файл, что в devel (PR со старой базой несёт его общим коммитом), не считается новым;
  *  - новый шаблон, которого нет в devel и который добавляют два PR и больше, — «в нескольких PR»:
  *    одинаковые файлы — обычно общий коммит серии, разные — скорее одна задача, сделанная дважды;
- *  - PR, все новые шаблоны которого уже в devel тем же файлом, — его, скорее всего, влил другой PR.
+ *  - PR, все новые шаблоны которого уже в devel тем же файлом, — его, скорее всего, влил другой PR;
+ *  - один и тот же файл (тот же блоб, не симлинк) под разными именами: новый в PR — и в devel или
+ *    в другом PR под другим путём; так находится копия шаблона, переименованная или положенная
+ *    в другую папку. Задачу, сделанную дважды разными файлами под разными именами, этим не найти.
  */
 
 const L = require('./review-lib.js');
@@ -68,18 +78,31 @@ function main() {
 		return categories.get(name);
 	};
 	const develFiles = new Map(); // путь → хеш блоба
+	const develByBlob = new Map(); // хеш блоба обычного файла (не симлинка) → пути в devel
 	for (const line of L.git(['ls-tree', '-r', devel, '--', prefix], root).split('\n').filter(Boolean)) {
 		const [meta, path] = line.split('\t');
-		const [, , hash] = meta.split(' ');
+		const [mode, , hash] = meta.split(' ');
 		develFiles.set(path, hash);
 		const m = /^([^/]+)\/([^/]+\.js)$/.exec(path.slice(prefix.length));
-		if (!m || !/^\d+$/.test(m[1])) continue;
+		if (!m) continue;
+		if (mode !== '120000' && !SERVICE_FILES.has(m[2])) develByBlob.set(hash, (develByBlob.get(hash) || []).concat(path));
 		const c = category(m[1]);
 		if (!SERVICE_FILES.has(m[2])) c.templates++;
 	}
 
 	// 2. Открытые PR
 	let prs = o.prs;
+	// Состояние PR из --prs: номера могут быть и закрытых, и смёрженных; без gh — пусто
+	const closedMark = new Map(); // номер → « (закрыт)» или « (смёржен)»
+	if (prs) {
+		const found = L.searchPullBodies(prs);
+		if (!found) console.error('Поиск GitHub недоступен: состояние PR из --prs неизвестно.');
+		for (const n of prs) {
+			const it = found && found.get(n);
+			if (it && it.state !== 'open') closedMark.set(n, it.merged ? ' (смёржен)' : ' (закрыт)');
+		}
+	}
+	const pr = (n) => '#' + n + (closedMark.get(n) || '');
 	if (!prs) {
 		const found = L.searchOpenPulls();
 		if (!found) throw new Error('Поиск GitHub недоступен (нужен gh): задайте --prs');
@@ -91,6 +114,7 @@ function main() {
 	// 3. Файлы набора в каждом PR
 	const blobOf = (n, path) => L.git(['rev-parse', L.prRef(U, n) + ':' + path], root);
 	const added = new Map(); // путь шаблона → [PR]
+	const addedByBlob = new Map(); // хеш блоба нового обычного файла → Map(путь → [PR])
 	const alreadyIn = new Map(); // PR → новые шаблоны, которые уже в devel тем же файлом
 	const ownNew = new Map(); // PR → сколько новых шаблонов, которых в devel нет или они другие
 	const skipped = [];
@@ -110,7 +134,7 @@ function main() {
 			const status = parts[0][0];
 			const path = parts[parts.length - 1];
 			const m = /^([^/]+)\/([^/]+\.js)$/.exec(path.slice(prefix.length));
-			if (!m || !/^\d+$/.test(m[1])) continue;
+			if (!m) continue;
 			const c = category(m[1]);
 			if (SERVICE_FILES.has(m[2])) {
 				// main.js в новой категории — новая категория с первым шаблоном
@@ -127,6 +151,13 @@ function main() {
 				c.add.add(n);
 				if (!added.has(path)) added.set(path, []);
 				added.get(path).push(n);
+				// Блоб обычного файла (у симлинка блоб — текст ссылки, он ничего не говорит о шаблоне)
+				const [mode, , hash] = L.git(['ls-tree', head, '--', path], root).split('\t')[0].split(' ');
+				if (mode !== '120000') {
+					if (!addedByBlob.has(hash)) addedByBlob.set(hash, new Map());
+					const paths = addedByBlob.get(hash);
+					paths.set(path, (paths.get(path) || []).concat(n));
+				}
 			} else if (status === 'M' || status === 'R') {
 				c.modify.add(n);
 			}
@@ -136,7 +167,8 @@ function main() {
 	// 4. Отчёт
 	const out = [];
 	const w = (s = '') => out.push(s);
-	const rows = [...categories.values()].sort((a, b) => Number(a.name) - Number(b.name));
+	// Номера — по возрастанию числа (2 раньше 10), имена вроде A1, B2 — так же, с учётом чисел в них
+	const rows = [...categories.values()].sort((a, b) => a.name.localeCompare(b.name, 'ru', { numeric: true }));
 	w('# Набор ' + o.set + ': шаблоны и открытые PR');
 	w();
 	w('`' + devel + '` = `' + L.git(['rev-parse', '--short', devel], root) + '`; PR: ' + prs.length + '.');
@@ -153,14 +185,30 @@ function main() {
 	w('## Новый шаблон, а в devel уже есть другой с тем же путём: ' + (inDevel.length || 'нет'));
 	w();
 	w('Тот же файл, что в devel, сюда не попадает: его PR со старой базой несёт общим коммитом.');
-	for (const [path, ns] of inDevel) w('- `' + path + '`: ' + ns.map((n) => '#' + n).join(', '));
+	for (const [path, ns] of inDevel) w('- `' + path + '`: ' + ns.map(pr).join(', '));
 	w();
 	w('## Один новый шаблон — в нескольких PR: ' + (many.length || 'нет'));
 	w();
 	w('Одинаковые файлы — обычно общий коммит серии PR; разные — скорее одна задача, сделанная дважды.');
 	for (const [path, ns] of many) {
 		const same = new Set(ns.map((n) => blobOf(n, path))).size === 1;
-		w('- `' + path + '`: ' + ns.map((n) => '#' + n).join(', ') + (same ? ' (файлы одинаковые)' : ' (**файлы разные**)'));
+		w('- `' + path + '`: ' + ns.map(pr).join(', ') + (same ? ' (файлы одинаковые)' : ' (**файлы разные**)'));
+	}
+	// Тот же блоб под другим путём: в devel или в другом PR (переименованная или переложенная копия)
+	const renamed = [];
+	for (const [hash, paths] of addedByBlob) {
+		const develPaths = (develByBlob.get(hash) || []).filter((p) => !paths.has(p));
+		if (paths.size > 1 || develPaths.length) renamed.push({ paths, develPaths });
+	}
+	renamed.sort((a, b) => [...a.paths.keys()][0].localeCompare([...b.paths.keys()][0]));
+	w();
+	w('## Один и тот же файл под разными именами: ' + (renamed.length || 'нет'));
+	w();
+	w('Новый в PR файл, такой же байт в байт, как файл в devel или в другом PR под другим путём: копия шаблона.');
+	for (const { paths, develPaths } of renamed) {
+		const parts = [...paths].map(([path, ns]) => '`' + path + '` (' + ns.map(pr).join(', ') + ')')
+			.concat(develPaths.map((p) => '`' + p + '` (devel)'));
+		w('- ' + parts.join(' = '));
 	}
 	// Все новые шаблоны PR уже в devel тем же файлом — PR, скорее всего, влит другим PR
 	const merged = [...alreadyIn].filter(([n]) => !ownNew.has(n)).sort((a, b) => a[0] - b[0]);
@@ -168,13 +216,13 @@ function main() {
 	w('## PR, все новые шаблоны которых уже в devel тем же файлом: ' + (merged.length || 'нет'));
 	w();
 	w('Скорее всего, их влил другой PR: проверить, осталось ли в PR что-то кроме них.');
-	for (const [n, paths] of merged) w('- #' + n + ': ' + paths.map((p) => '`' + p + '`').join(', '));
+	for (const [n, paths] of merged) w('- ' + pr(n) + ': ' + paths.map((p) => '`' + p + '`').join(', '));
 	if (skipped.length) {
 		w();
 		w('Не проверены: ' + skipped.join('; ') + '.');
 	}
 	console.log(out.join('\n'));
-	process.exitCode = inDevel.length || many.length || merged.length ? 1 : 0;
+	process.exitCode = inDevel.length || many.length || merged.length || renamed.length ? 1 : 0;
 }
 
 try {
