@@ -26,11 +26,11 @@
         genAssert(chunks.length >= 2, 'Должен быть хотя бы один знак умножения');
         genAssert(chunks.every(x => x >= 2), 'Каждый множитель должен быть не меньше двух');
 
-        let product = chunks.reduce((a, b) => a * b, 1);
+        let product = chunks.production();
         genAssert(product >= 100, 'Произведение должно быть достаточно большим');
         genAssert(product <= 5000, 'Произведение должно быть обозримым');
 
-        let sum = marks.reduce((a, b) => a + b, 0);
+        let sum = marks.sum();
         let mark = Math.round(sum / count);
 
         let student = sl1() ? om.maleNames.iz() : om.femaleNames.iz();
