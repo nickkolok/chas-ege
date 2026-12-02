@@ -15,6 +15,10 @@
 		let rand1 = getSelectedPreferenceFromList(key, preference);
 		const directionPreference = ['findCutPrism', 'findOriginalPrism'];
 		let rand2 = getSelectedPreferenceFromList(key, directionPreference);
+		// fipi — формулировки ФИПИ дословно (у каждого сочетания вопроса и направления своя),
+		// template — общая формулировка шаблона: данное во втором предложении, вопрос — в третьем
+		const wordingPreference = ['fipi', 'template'];
+		let wording = wordingPreference[getSelectedPreferenceFromList(key, wordingPreference)];
 		let question = [
 			['площадь боковой поверхности', 0.5],
 			['объём', 0.25]
@@ -74,12 +78,30 @@
 			ctx.drawFigure(point2DPrism, figureMatrix);
 		};
 
+		let given = '$' + number.ts() + '$';
+		let text = wording === 'fipi' ? [
+			[
+				'Площадь боковой поверхности треугольной призмы равна ' + given + '. Через среднюю линию основания призмы ' +
+				'проведена плоскость, параллельная боковому ребру. Найдите площадь боковой поверхности отсечённой треугольной призмы.',
+				'Через среднюю линию основания треугольной призмы проведена плоскость, параллельная боковому ребру. ' +
+				'Площадь боковой поверхности отсечённой треугольной призмы равна ' + given + '. ' +
+				'Найдите площадь боковой поверхности исходной призмы.',
+			],
+			[
+				'Через среднюю линию основания треугольной призмы, объём которой равен ' + given + ', проведена плоскость, ' +
+				'параллельная боковому ребру. Найдите объём отсечённой треугольной призмы.',
+				'Через среднюю линию основания треугольной призмы проведена плоскость, параллельная боковому ребру. ' +
+				'Найдите объём этой призмы, если объём отсечённой треугольной призмы равен ' + given + '.',
+			],
+		][rand1][rand2] :
+			'Через среднюю линию основания треугольной призмы проведена плоскость, параллельная боковому ребру. ' +
+			question.ie.toZagl() +
+			' отсечённой'.esli(rand2) + ' призмы ' + selectParticipleGender('равен', question.rod) + ' ' + given +
+			'. Найдите ' + question.ve + ' ' + ['отсечённой', 'исходной'][rand2] + ' треугольной призмы.';
+
 		NAtask.setTask({
-			preference: [preference, directionPreference],
-			text: 'Через среднюю линию основания треугольной призмы проведена плоскость, параллельная боковому ребру. ' +
-				question.ie.toZagl() +
-				' отсечённой'.esli(rand2) + ' призмы ' + selectParticipleGender('равен', question.rod) + ' $' + number.ts() +
-				'$. Найдите ' + question.ve + ' ' + ['отсечённой', 'исходной'][rand2] + ' треугольной призмы.',
+			preference: [preference, directionPreference, wordingPreference],
+			text: text,
 			answers: [number * ratio, number / ratio][rand2],
 			analys: '',
 		});
@@ -92,9 +114,9 @@
 	}, 1000);
 })();
 //27068 73157 509838 73111 73113 73115 73117 73119 73121 73123 73125 73127 73129 73131 73133 73135 73137 73139 73141 73143 73145 73147 73149 73151 73153 73155
-// ФИПИ, площадь боковой поверхности отсечённой призмы (preference lateralArea, findCutPrism): 91Be4D 2F9BDB 1F4550
-// ФИПИ, площадь боковой поверхности исходной призмы (preference lateralArea, findOriginalPrism): e3e194 5C56EC
-// ФИПИ, объём отсечённой призмы (preference volume, findCutPrism): 5C9973 68cAA2 69588c
-// ФИПИ, объём исходной призмы (preference volume, findOriginalPrism): 817F71 0762B2 0989E5 843F31
+// ФИПИ, площадь боковой поверхности отсечённой призмы (preference lateralArea, findCutPrism, fipi): 91Be4D 2F9BDB 1F4550
+// ФИПИ, площадь боковой поверхности исходной призмы (preference lateralArea, findOriginalPrism, fipi): e3e194 5C56EC
+// ФИПИ, объём отсечённой призмы (preference volume, findCutPrism, fipi): 5C9973 68cAA2 69588c
+// ФИПИ, объём исходной призмы (preference volume, findOriginalPrism, fipi): 817F71 0762B2 0989E5 843F31
 // Не выдаёт 6F27B9 («Через среднюю линию основания правильной треугольной призмы…»):
 // в условии шаблона призма не правильная
