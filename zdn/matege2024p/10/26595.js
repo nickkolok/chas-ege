@@ -23,7 +23,8 @@
 		NAtask.setTask({
 			text: 'На '+izgot+' '+chislitlx(A, detail.ie,'r')+' первый '+rab.ie+' тратит на '+
 				chislitlx(n, 'час')+' меньше, чем второй '+rab.ie+' на '+izgot+' '+
-				chislitlx(B, detail, 'r', [' ', ' таких же '].iz())+
+				// «таких же» — только при множественном числе: «21 таких же детали» неверно, там — «21 детали»
+				chislitlx(B, detail, 'r', [' ', chislit(B, ' ', ' таких же ', ' таких же ')].iz())+
 				'. Известно, что первый '+rab.ie+' '+['в','за'].iz()+' час делает на '+chislitlx(k, detail.ie,'v')+' больше, чем второй.'+
 				' Сколько '+detail.rm+' '+['в','за'].iz()+' час делает '+rab_num[v]+' '+rab.ie+'?',
 			answers: v==1 ? x : x+k,
