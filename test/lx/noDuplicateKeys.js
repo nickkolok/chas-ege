@@ -10,9 +10,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-// Все файлы словаря в порядке бандла (lib/load-chas-lib.js). lxskl.js — словарь окончаний lxskl[…];
-// статья lx[…] в нём была одна («йка», до #3973), но файл в списке: новая такая статья тоже проверится
-const FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxskl.js', 'lib/lxchisl.js'];
+// Все файлы словарей в порядке бандла — из списка самого бандла (lib/load-chas-lib.js): новый файл
+// словаря проверится без правки теста. Статья lx[…] может оказаться в любом из них
+const FILES = require('../../lib/load-chas-lib.js').libList.filter((file) => /^lib\/lx[a-z]*\.js$/.test(file));
 
 // Словарь, который запоминает повторно заданные ключи
 function trackingDictionary(target, repeated) {
