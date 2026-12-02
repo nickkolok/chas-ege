@@ -5,7 +5,8 @@
 	// Поэтому сначала нижняя граница low, а размеры — от low до 5·low (не больше 20): отношение
 	// не больше 5 по построению. low выбирается до retryWhileError: проверки чертежа чаще проходят
 	// узкие диапазоны, и при повторе вместе с размерами наименьший размер 1 был в 5 задачах из 1200,
-	// а 16 — в 132
+	// а 16 — в 132. Верхний — не шире 0,8 нижнего: при ширинах 12 и 13 деталь на рисунке —
+	// брусок с трещиной, а не ступенька (у ФИПИ отношение не больше 1/2)
 	let low = sl(1, 16);
 	let high = Math.min(20, 5 * low);
 	retryWhileError(function() {
@@ -33,13 +34,13 @@
 		let par1 = new Parallelepiped({
 			depth: sl(low, high),
 			height: sl(low, high),
-			width: sl(low + 1, high),
+			width: sl(Math.ceil(1.25 * low), high),
 		});
 
 		let par2 = new Parallelepiped({
 			depth: par1.depth,
 			height: sl(low, high),
-			width: sl(low, par1.width - 1),
+			width: sl(low, Math.floor(0.8 * par1.width)),
 		});
 
 		let vertex3D = par1.verticesOfFigure.concat(par2.verticesOfFigure.map((elem) => shiftCoordinate3D(elem, {
