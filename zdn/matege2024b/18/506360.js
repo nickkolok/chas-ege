@@ -51,7 +51,7 @@
 		if (variant === 0) {
 			values = Array.from({length: 4}, () => {
 				let a = sl(2, 15), b = sl(2, 15);
-				genAssert(!Number.isInteger(Math.sqrt(a)) && !Number.isInteger(Math.sqrt(b)), 'Корни не должны извлекаться нацело');
+				genAssert(!a.isPolnKvadr() && !b.isPolnKvadr(), 'Корни не должны извлекаться нацело');
 				let c = sl(1, 4), d = sl(1, 4);
 				let v = Math.sqrt(a), w = Math.sqrt(b);
 				let sign = (1).pm();
