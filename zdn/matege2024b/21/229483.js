@@ -15,7 +15,7 @@
         let p3 = 2 * (rightWidth + bottomHeight);
         let p4 = 2 * (leftWidth + bottomHeight);
 
-        genAssert(new Set([p1, p2, p3, p4]).size == 4, 'Периметры должны различаться');
+        genAssert(![p1, p2, p3, p4].hasDubl(), 'Периметры должны различаться');
 
         NAtask.setTask({
             text: 'Прямоугольник разбит на четыре меньших прямоугольника двумя прямолинейными разрезами. ' +
