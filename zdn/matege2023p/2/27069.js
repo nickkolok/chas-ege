@@ -19,9 +19,7 @@
 		let name = question.T()[0];
 		let number = question.T()[1];
 
-		number.forEach(element => {
-			genAssert((element * 1000).isZ(), 'Значение не целое');
-		});
+		number.forEach(element => genAssertZ1000(element, 'Значение не целое'));
 		let paint1 = function(ct) {
 			ct.translate(10, 20);
 			ct.scale(10, -10);
