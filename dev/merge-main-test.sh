@@ -16,10 +16,13 @@
 #               слияние проходит, в форк уходит [1,2,3,4,6,8,5]
 #   back      — запуск не с devel: в конце — назад на исходную ветку
 #   dirty     — незакоммиченная правка: отказ, правка цела, в форк ничего
+#   spaces    — строки списка в базе и в PR — с отступом из пробелов, devel перевёл их на табуляцию,
+#               PR добавил номер рядом: конфликт разрешается с первого прохода, в форке — табуляция,
+#               а строка с комментарием вне зоны конфликта цела: [1,2 // заметка,3,4]
 set -u
 SCRIPT=$(readlink -f "$(dirname "$0")/merge-main.sh")
 CASES=("$@")
-[ ${#CASES[@]} -eq 0 ] && CASES=(resurrect two back dirty)
+[ ${#CASES[@]} -eq 0 ] && CASES=(resurrect two back dirty spaces)
 
 run_case() {
     local case=$1 t
@@ -30,23 +33,29 @@ run_case() {
         git init -q --bare up.git; git init -q --bare fork.git
         git init -q -b devel w; cd w || exit 1
         mkdir -p dev zdn/set/5
-        printf 'window.nomer=[\n\t1,\n\t2,\n\t3,\n\t5,\n].iz();\n' > zdn/set/5/main.js
+        # main.js: база, PR, devel — по сценарию
+        base='window.nomer=[\n\t1,\n\t2,\n\t3,\n\t5,\n].iz();\n'
+        case $case in
+            resurrect)
+                pr='window.nomer=[\n\t1,\n\t2,\n  3,\n\t5,\n].iz();\n'
+                dev='window.nomer=[\n\t1,\n\t2,\n\t5,\n].iz();\n' ;;
+            spaces)
+                base='window.nomer=[\n  1,\n\t2, // заметка\n  3,\n].iz();\n'
+                pr='window.nomer=[\n  1,\n\t2, // заметка\n\t4,\n  3,\n].iz();\n'
+                dev='window.nomer=[\n\t1,\n\t2, // заметка\n\t3,\n].iz();\n' ;;
+            *)
+                pr='window.nomer=[\n\t1,\n\t2,\n\t3,\n\t4,\n\t6,\n\t5,\n].iz();\n'
+                dev='window.nomer=[\n\t1,\n\t2,\n\t3,\n\t8,\n\t5,\n].iz();\n' ;;
+        esac
+        printf "$base" > zdn/set/5/main.js
         echo base > README; git add -A; git commit -q -m base
         git remote add upstream ../up.git; git push -q upstream devel 2>/dev/null
         git checkout -q -b pr
-        if [ "$case" = resurrect ]; then
-            printf 'window.nomer=[\n\t1,\n\t2,\n  3,\n\t5,\n].iz();\n' > zdn/set/5/main.js
-        else
-            printf 'window.nomer=[\n\t1,\n\t2,\n\t3,\n\t4,\n\t6,\n\t5,\n].iz();\n' > zdn/set/5/main.js
-        fi
+        printf "$pr" > zdn/set/5/main.js
         echo tpl > zdn/set/5/4.js; git add -A; git commit -q -m pr
         git push -q upstream pr:refs/pull/7/head 2>/dev/null
         git checkout -q devel
-        if [ "$case" = resurrect ]; then
-            printf 'window.nomer=[\n\t1,\n\t2,\n\t5,\n].iz();\n' > zdn/set/5/main.js
-        else
-            printf 'window.nomer=[\n\t1,\n\t2,\n\t3,\n\t8,\n\t5,\n].iz();\n' > zdn/set/5/main.js
-        fi
+        printf "$dev" > zdn/set/5/main.js
         git commit -q -am devel; git push -q upstream devel 2>/dev/null
         git remote add fork ../fork.git
         case $case in
@@ -63,6 +72,7 @@ run_case() {
         case $case in
             resurrect) want_pushed='window.nomer=[1,2,5,].iz();' ;;
             two|back)  want_pushed='window.nomer=[1,2,3,4,6,8,5,].iz();' ;;
+            spaces)    want_pushed='window.nomer=[1,2,//заметка3,4,].iz();' ;;
             dirty)     want_rc=1 ;;
         esac
         ok=1
@@ -70,6 +80,9 @@ run_case() {
         [ "$pushed" = "$want_pushed" ] || { echo "  в форке «$pushed», ожидали «$want_pushed»"; ok=0; }
         [ "$end" = "$start" ] || { echo "  ветка $end, ожидали $start"; ok=0; }
         if [ "$case" = dirty ] && [ "$(tail -1 README)" != junk ]; then echo "  правка README пропала"; ok=0; fi
+        if [ "$case" = spaces ] && git --git-dir=../fork.git show pr-7:zdn/set/5/main.js 2>/dev/null | grep -q '^ '; then
+            echo "  в форке остались строки с отступом из пробелов"; ok=0
+        fi
         if [ $ok = 1 ]; then echo "✓ $case"; else echo "✗ $case (лог ниже)"; sed 's/^/    /' ../log; exit 1; fi
     )
     local r=$?
