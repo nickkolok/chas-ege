@@ -41,7 +41,7 @@
 
         genAssert(firstDegree != secondDegree, 'Степени двух групп стран должны различаться');
 
-        let sumDegrees = firstCountries * firstDegree + otherCountries * secondDegree;
+        let sumDegrees = degrees.sum();
         genAssert(sumDegrees.kratno(2), 'Сумма степеней должна быть чётной');
         genAssert(isGraphicalSequence(degrees), 'Набор степеней должен быть реализуем графом');
 
