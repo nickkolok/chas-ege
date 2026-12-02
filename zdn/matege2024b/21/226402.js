@@ -27,7 +27,7 @@
         }
         genAssert(suitable.length == 1 && suitable[0] == correct, 'Ответ должен определяться однозначно');
 
-        let participant = sl1() ? 'участник' : 'ученик';
+        let participant = ['участник', 'ученик'].iz();
 
         NAtask.setTask({
             text: 'Список заданий викторины состоял из ' + chislitlx(questions, 'вопрос', 'r') + '. ' +
