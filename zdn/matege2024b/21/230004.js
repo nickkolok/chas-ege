@@ -8,14 +8,7 @@
         let rows = sl(4, 11, 1);
         let cols = sl(4, 11, 1);
 
-        let grid = [];
-        for (let i = 0; i < rows; i++) {
-            let row = [];
-            for (let j = 0; j < cols; j++) {
-                row.push(sl1());
-            }
-            grid.push(row);
-        }
+        let grid = generateMatrix(rows, cols, 0, 1);
 
         let differentPairs = 0;
         let blackPairs = 0;
