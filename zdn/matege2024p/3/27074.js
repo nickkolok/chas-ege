@@ -47,7 +47,7 @@
         genAssert((point2DPar[0].x - point2DPar[2].x).abs() > 20, 'Сечение не видно');
 
 		let faces = par.faces;
-		let visibility = facesVisibility(par.verticesOfFigure.slice(0, 8), point2DPar, faces);
+		let visibility = facesVisibility(par.verticesOfFigure, point2DPar, faces);
 		let figureMatrix = dashHiddenEdges(par.connectionMatrix, faces, visibility, dash);
 
 		let paint1 = function (ctx) {
