@@ -271,7 +271,27 @@ node build/dev/run-node-template.js --filepath /tmp/392118.js --iterations 300 -
 - `--iterations N` — сколько примеров; при `preference` — сколько на **каждую** комбинацию;
 - `--seed S` — воспроизводимость: с тем же зерном получаются те же задачи;
 - `--json` — машинный вывод в stdout (тайминги и ошибки идут в stderr);
-- без `--json` — текст, ответ и LaTeX-блок, как у `sh/headless-debug.mjs`.
+- `--text` — тексты и ответы без разметки, по строке на задачу (с `--json` не сочетается; #3974);
+- без `--json` и `--text` — текст, ответ и LaTeX-блок, как у `sh/headless-debug.mjs`.
+
+**Прочитать много задач подряд — `--text`.** Строка задачи — через табуляцию: `#номер`, сочетание
+`preference` (или пусто), текст, ответ. Номер — с нуля и сквозной по сочетаниям, как на листе
+`dev/contact-sheet.js` (`--pick`). Картинка — `[рис.]`, таблица и `<br>` — пробелы, `&lt;` и `&#8743;` —
+символами, формулы `$…$` — как есть. Свой разбор JSON для этого не нужен:
+
+```bash
+node build/dev/run-node-template.js --filepath zdn/inf/A3/1.js --iterations 1 --seed 1 --text 2>/dev/null
+# == zdn/inf/A3/1.js
+# #0		Дан фрагмент таблицы истинности выражения F (см. таблицу). Какое выражение соответствует F? X1 X2 X3 F 1 0 0 0 1 1 0 0 1 0 1 0 1) X1∧¬X2∨¬X3 2) ¬X1∧(¬X2∨X3) 3) ¬X1≡((X2∨X3)) 4) X1∧X2∨¬X3	2
+node build/dev/run-node-template.js --filepath zdn/matege2024b/5/1011.js --iterations 300 --seed 1 --text 2>/dev/null |
+	cut -f2 | sort | uniq -c   # сколько задач на каждое сочетание preference
+#       1 == zdn/matege2024b/5/1011.js
+#     300 ["fairy"]
+#     300 ["fipi"]
+#     300 ["fipiToHim"]
+```
+
+Разные формулировки шаблона — `cut -f3` и замена чисел: `sed -E 's/[0-9]+([,.][0-9]+)?/N/g' | sort | uniq -c`.
 
 Код возврата 1 — хотя бы одна генерация упала (подробности в stderr).
 
