@@ -18,7 +18,7 @@
 
         genAssert(maxPacks > 2, "Слишком мало пачек задачи");
 
-        genAssert(budget % price != 0, "бюджет на цену не должен делится нацело");
+        genAssert(budget % price != 0, "бюджет на цену не должен делиться нацело");
 
         let text;
         if (isCurd) {
