@@ -103,7 +103,7 @@
 			authors: ['Александра Суматохина'],
 			preference,
 		});
-		NAtask.modifiers.allDecimalsToStandard(/*true*/);
+		NAtask.modifiers.allDecimalsToStandard();
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
 			height: 400,
