@@ -54,7 +54,7 @@
 			text: 'Список заданий викторины состоял из ' + chislitlx(questionsTotal, 'вопрос', 'r$') +
 				'. За каждый правильный ответ ' + person + ' получал ' + chislitlx(pointsForCorrect, 'очко', 'v$') +
 				', за неправильный ответ с него списывали ' + chislitlx(pointsForWrong, 'очко', 'v$') +
-				'...а при отсутствии ответа давали $0$ очков. ' + question,
+				', а при отсутствии ответа давали $0$ очков. ' + question,
 			answers: [correctAnswers, wrongAnswers, wrongAnswers, skipped][rand],
 			preference: [preference1, preference2],
 		});
