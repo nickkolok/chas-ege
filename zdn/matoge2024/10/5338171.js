@@ -112,4 +112,13 @@
 	}, 2000);
 })();
 //5338171
-//Открытый банк заданий 51743B
+// ФИПИ, событие A (preference probabilityA): 17012C
+// ФИПИ, событие B (preference probabilityB): F58BBB
+// ФИПИ, событие A ∩ B (preference probabilityAAndB): D316EA
+// ФИПИ, событие A ∪ B (preference probabilityAOrB): 9140A5
+// ФИПИ, событие ¬A ∩ B (preference probabilityNAAndB): A390CD
+// ФИПИ, событие A ∩ ¬B (preference probabilityAAndNB): 51743B
+// ФИПИ, событие ¬A ∪ B (preference probabilityNAOrB): BB80B2
+// ФИПИ, событие A ∪ ¬B (preference probabilityAOrNB): 0C154A
+// ФИПИ, событие ¬(A ∩ B) (preference probabilityNotAAndB): 00B922
+// ФИПИ, событие ¬(A ∪ B) (preference probabilityNotAOrB): D1E728
