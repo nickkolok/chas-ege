@@ -16,8 +16,8 @@
         let loserRatio = sl(1, 10, 1);
         let winnerRatio = loserRatio + sl(1, 10, 1);
 
-        genAssertIrreducible(winnerRatio, loserRatio, 'победитель и проигравший имеют общие множители по мимо 1 ');
-        genAssert(numberOfParticipants.kratno(loserRatio + winnerRatio), 'количество участников не кратко сумме отношения');
+        genAssertIrreducible(winnerRatio, loserRatio, 'победитель и проигравший имеют общие множители помимо 1 ');
+        genAssert(numberOfParticipants.kratno(loserRatio + winnerRatio), 'количество участников не кратно сумме отношения');
 
         let numberOfVotesInOnePart = numberOfParticipants / (loserRatio + winnerRatio);
         let numberOfPeopleWhoVotedThatWeNeed = [numberOfVotesInOnePart * winnerRatio, numberOfVotesInOnePart * loserRatio][rand];
