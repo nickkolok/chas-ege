@@ -18,8 +18,8 @@
 
 		let coneBig = new Cone({radius: radiusBig, height: heightBig});
 		let coneSmall = new Cone({radius: radiusSmall, height: heightSmall});
-		let volumeBig = Number((coneBig.volume / Math.PI).toFixed(10));
-		let volumeSmall = Number((coneSmall.volume / Math.PI).toFixed(10));
+		let volumeBig = (coneBig.volume / Math.PI).withoutFalsePrecision();
+		let volumeSmall = (coneSmall.volume / Math.PI).withoutFalsePrecision();
 
 		genAssert(coneBig.generatrix.isZ(), 'Образующая нормальная');
 		genAssert(coneSmall.generatrix.isZ(), 'Образующая нормальная');
