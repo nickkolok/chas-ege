@@ -37,7 +37,7 @@
 		let par2 = new Parallelepiped({
 			depth: par1.depth,
 			height: sl(5, par1.height - 4),
-			width: slKrome(par1.width, 5, par1.width - 5),
+			width: sl(5, par1.width - 5),
 		});
 
 		let deltaWidth = par1.width - par2.width;
