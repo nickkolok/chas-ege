@@ -60,16 +60,21 @@
 
 		let dash = [5, 4];
 
-		let faces = [[0,1,2],[3,4,5],[0,1,4,3],[1,2,5,4],[2,0,3,5]];
+		// Точки сечения 6–9 (середины рёбер) дописаны к граням, на которых лежат: видимость их
+		// отрезков считается так же, как у рёбер призмы. Нормаль грани facesVisibility берёт
+		// по первым трём вершинам, поэтому дописанные в конец индексы ей не мешают
+		let faces = [[0, 1, 2, 6, 7], [3, 4, 5, 8, 9], [0, 1, 4, 3], [1, 2, 5, 4, 7, 8], [2, 0, 3, 5, 6, 9]];
 		let visibility = facesVisibility(prism.verticesOfFigure.slice(0, 6), point2DPrism, faces);
 		let figureMatrix = dashHiddenEdges(prism.connectionMatrix, faces, visibility, dash);
+		// Отрезки сечения: figureMatrix[i][j] — отрезок points[i + 1]–points[j]
+		let sectionEdge = (a, b) => isOnVisibleFace(faces, visibility, [a, b]) ? 1 : dash;
 		if (!figureMatrix[5]) figureMatrix[5] = [];
-		figureMatrix[5][9] = 1;
+		figureMatrix[5][9] = sectionEdge(6, 9);
 		if (!figureMatrix[6]) figureMatrix[6] = [];
-		figureMatrix[6][6] = dash;
-		figureMatrix[6][8] = dash;
+		figureMatrix[6][6] = sectionEdge(7, 6);
+		figureMatrix[6][8] = sectionEdge(7, 8);
 		if (!figureMatrix[7]) figureMatrix[7] = [];
-		figureMatrix[7][9] = 1;
+		figureMatrix[7][9] = sectionEdge(8, 9);
 
 		let paint1 = function(ctx) {
 			ctx.translateToCenter();
