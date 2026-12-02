@@ -159,9 +159,23 @@ done
 node dev/review-batch.js --no-build --no-worktrees $PRS > /tmp/batch.md
 ```
 
-Что именно не принято: `git log --oneline FETCH_HEAD --not upstream/pr/N upstream/devel upstream/md-qwen-repo-structure`
-после `git fetch https://github.com/<форк>/chas-ege silentpr/<автор>/<ветка>`. Список форков — `KNOWN_FORKS`
-в `dev/review-lib.js`, дописать свой — ключ `--forks`.
+Что именно не принято. Найденные `silentpr` скрипт уже скачал в
+`refs/remotes/review-silentpr/<форк>/<автор в нижнем регистре>/<ветка PR>`. Номера PR в имени нет:
+автор и ветка — из столбца «автор:ветка» отчёта, а `grep` по номеру ничего не найдёт. Список —
+по префиксу, без `*`: в `git for-each-ref` звёздочка не проходит через `/`, и
+`'refs/remotes/review-silentpr/*'` не находит ничего (02.12.2026):
+
+```bash
+git for-each-ref --format='%(refname:lstrip=3) %(objectname:short)' refs/remotes/review-silentpr/
+# chas-ege-selena/sugarhedgehog/newTask_356873 10e4ac8c0
+# kira-dry-everywhere/sugarhedgehog/newTask_27068 a352783e3
+git log --oneline review-silentpr/kira-dry-everywhere/sugarhedgehog/newTask_27068 \
+	--not upstream/pr/1280 upstream/devel upstream/md-qwen-repo-structure
+# a352783e3 [zdn][ref] 27068: диапазон данного числа записан один раз
+```
+
+Без отчёта — сначала `git fetch https://github.com/<форк>/chas-ege silentpr/<автор>/<ветка>`, а вместо
+ветки — `FETCH_HEAD`. Список форков — `KNOWN_FORKS` в `dev/review-lib.js`, дописать свой — ключ `--forks`.
 
 Смёржен ли сам PR: `git merge-base --is-ancestor upstream/pr/3720 upstream/devel && echo смёржен`
 (PR вливаются merge-коммитом, поэтому голова смёрженного PR — предок `devel`).
