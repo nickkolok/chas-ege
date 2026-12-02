@@ -93,8 +93,13 @@ module.exports = function(grunt) {
 				files: [
 					{ expand: true, src: ['ext/**'], dest: 'dist/' },
 					{ expand: true, cwd: 'node_modules/ace-builds/src-min/', src: '**/*.js', dest: 'dist/ext/ace/' },
+					// ext/math.js и ext/nerdamer.js — для страниц из корня репозитория (lib/load.js);
+					// в dist/ext — отдельно: ext/** выше копируется в dist раньше, и при первой
+					// сборке в свежей копии их там не было (math is not defined в dist/sh/otladka.html)
 					{ src: 'node_modules/mathjs/lib/browser/math.js', dest: 'ext/math.js' },
 					{ src: 'node_modules/nerdamer/all.min.js', dest: 'ext/nerdamer.js' },
+					{ src: 'node_modules/mathjs/lib/browser/math.js', dest: 'dist/ext/math.js' },
+					{ src: 'node_modules/nerdamer/all.min.js', dest: 'dist/ext/nerdamer.js' },
 					{ src: 'node_modules/chas-storage/chasStorage.js', dest: 'dist/ext/chasStorage.js' },
 					{ src: 'node_modules/cubic-spline-browserified/cubic-spline-for-browser.js', dest: 'dist/ext/cubic-spline-for-browser.js' },
 					{ src: 'node_modules/flatten-shape-geometry/dist/bundle.js', dest: 'dist/ext/flatten-shape-geometry.js' },
