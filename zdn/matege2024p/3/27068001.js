@@ -11,8 +11,8 @@
 
 		let number = sl(5, 100);
 		let answ = !rand ? number * ratio : number / ratio;
-		
-			genAssertZ1000(answ);
+
+		genAssertZ1000(answ);
 
 		if (!rand) question = question.reverse();
 
