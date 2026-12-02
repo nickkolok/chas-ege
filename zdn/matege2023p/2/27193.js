@@ -1,4 +1,13 @@
 (function() {
+	// Размеры — от 1 до 20, верхний параллелепипед уже нижнего, наибольший размер не больше чем
+	// в 5 раз больше наименьшего (иначе деталь — тонкая пластина или длинный брус). Отбрасывать
+	// неподходящие наборы из 1–20 нельзя: единица тогда почти не выпадает (0 из 6000 размеров).
+	// Поэтому сначала нижняя граница low, а размеры — от low до 5·low (не больше 20): отношение
+	// не больше 5 по построению. low выбирается до retryWhileError: проверки чертежа чаще проходят
+	// узкие диапазоны, и при повторе вместе с размерами наименьший размер 1 был в 5 задачах из 1200,
+	// а 16 — в 132
+	let low = sl(1, 16);
+	let high = Math.min(20, 5 * low);
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
 
@@ -22,15 +31,15 @@
 		};
 
 		let par1 = new Parallelepiped({
-			depth: sl(10, 20),
-			height: sl(5, 20),
-			width: sl(10, 20),
+			depth: sl(low, high),
+			height: sl(low, high),
+			width: sl(low + 1, high),
 		});
 
 		let par2 = new Parallelepiped({
 			depth: par1.depth,
-			height: sl(5, 20),
-			width: slKrome(par1.width, 5, par1.width - 5),
+			height: sl(low, high),
+			width: sl(low, par1.width - 1),
 		});
 
 		let vertex3D = par1.verticesOfFigure.concat(par2.verticesOfFigure.map((elem) => shiftCoordinate3D(elem, {
