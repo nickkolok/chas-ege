@@ -4,12 +4,18 @@
  retryWhileError(function(){
   NAinfo.requireApiVersion(0, 2);
 
-  var two = [22, 23, 24, 25, 32, 33, 34, 35, 42, 43, 44, 45, 52, 53, 54, 55];
-  var chunks = [sl(2, 5), sl(2, 5), two.iz()];
+  // Отметок пять, как во всех заданиях ФИПИ; знаки умножения — в случайных местах, хотя бы один.
+  var N = 5;
+  var digs = [];
+  for (var t0 = 0; t0 < N; t0++) digs.push(sl(2, 5));
+  var cut = sl(1, (1 << (N - 1)) - 1);
+  var chunks = [digs[0]];
+  for (var t1 = 1; t1 < N; t1++) {
+   if (cut >> (t1 - 1) & 1) chunks.push(digs[t1]);
+   else chunks[chunks.length - 1] = chunks[chunks.length - 1] * 10 + digs[t1];
+  }
   var P = chunks.production();
-  var digs = (chunks.join('')).split('').map(Number);
-  var N = digs.length;
-  genAssert(N <= 6, 'не больше шести отметок');
+  genAssert(P >= 400 && P <= 15000, 'произведение — в пределах банка (414–13075)');
   var bankP = [414, 1150, 1338, 1398, 2007, 2097, 2118, 2230, 2330, 3138, 3177, 3345, 3440, 3495, 3530, 4707, 5230, 5295, 5575, 5825, 7845, 8825, 13075];
   genAssert(N != 5 || bankP.indexOf(P) < 0, 'это произведение занято прототипом банка');
   var means = [];
