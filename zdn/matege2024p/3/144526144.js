@@ -1,4 +1,9 @@
 (function() {
+	// Вопрос выбирается до retryWhileError: данные для площади проходят проверку целого ответа
+	// (genAssertZ1000 ниже) куда реже, чем для объёма, и при повторе вместе с данными площадь
+	// выпадала в 38 задачах из 300
+	const preference = ['surfaceArea', 'volume'];
+	let rand = getSelectedPreferenceFromList('144526144', preference);
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
 
@@ -69,8 +74,6 @@
 		genAssert((point2D[12].x - point2D[14].x).abs() > 40);
 		genAssert([point2D[0], point2D[3], point2D[8]].mt_is3ug(), 'Точки лежат на одной прямой');
 
-		let rand = sl1();
-
 		let paint1 = function(ctx) {
 			ctx.translateToCenter();
 			ctx.lineWidth = 2;
@@ -107,6 +110,7 @@
 		NAtask.setTask({
 			text: 'Найдите ' + ['площадь поверхности', 'объём'][rand] + ' многогранника, изображённого на рисунке.',
 			answers: answer,
+			preference: [preference],
 			authors: ['Суматохина Александра'],
 		});
 		NAtask.modifiers.addCanvasIllustration({
