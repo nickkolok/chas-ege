@@ -26,16 +26,15 @@
 
         let intersectPoint = triangle.bisectorIntersectionPoint;
 
-        // distance: на чертеже описанная окружность, она должна поместиться целиком
-        let circumscribedCircleBounds = [];
+        // distance: на чертеже описанная окружность, она должна поместиться целиком.
+        // autoScale принимает окружность как есть и берёт её габариты из центра и радиуса
+        let scaleObjects = triangle.vertices.concat(intersectPoint);
         if (rand == 2) {
-            let center = intersectPoint;
-            let R = triangle.radiusOfCircumscribedCircle;
-            circumscribedCircleBounds = [[R, 0], [-R, 0], [0, R], [0, -R]].map(([dx, dy]) => new Point(center.x + dx, center.y + dy));
+            scaleObjects.push(new Circle(intersectPoint, triangle.radiusOfCircumscribedCircle));
         }
 
         // При стороне 1 фигура упиралась бы в maxScale = 100 по умолчанию и выходила крошечной
-        let points = autoScale(triangle.vertices.concat(intersectPoint, circumscribedCircleBounds), undefined, [], {
+        let points = autoScale(scaleObjects, undefined, [], {
             maxScale: rand == 2 ? 400 : 100,
         });
 
