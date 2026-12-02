@@ -19,5 +19,6 @@
 				' кг в течение суток?',
 			answers: otwet.ceil(),
 		});
+		NAtask.modifiers.allDecimalsToStandard();
 	}, 10000);
 })();
