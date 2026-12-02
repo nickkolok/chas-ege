@@ -20,7 +20,7 @@
                 if (!arcs) {
                     continue;
                 }
-                let total = arcs.reduce((a, b) => a + b, 0);
+                let total = arcs.sum();
                 let ok = true;
                 let answers = {};
                 for (let i = 0; i < 4; i++) {
@@ -133,7 +133,7 @@
         let arcBG = sl(5, 30, 2);
         let arcGA = sl(20, 60, 2);
         let arcs = [arcAV, arcVB, arcBG, arcGA];
-        let total = arcs.reduce((a, b) => a + b, 0);
+        let total = arcs.sum();
 
         // позиции: А = 0, В = arcAV, Б = arcAV + arcVB, Г = arcAV + arcVB + arcBG
         let positionA = 0;
