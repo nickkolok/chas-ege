@@ -6,7 +6,7 @@
 		var protsent = sluchch(2, 10); //  процент активного в-ва
 		var vozr = sluchch(6, 12); //  возраст
 		var doza = sluchch(1, 3, 0.5); //  доза активного в-ва
-		var vozrmas = ['трех', 'четырех', 'пяти'].iz(1);
+		var vozrmas = ['трёх', 'четырёх', 'пяти'].iz(1);
 		var vozves = sluchch(3, 6, 0.5);
 		var otwet = (vozves * doza) / ((vestab / 100) * protsent);
 		genAssert(otwet.isZ(), 'Необходимо целое количество таблеток');
