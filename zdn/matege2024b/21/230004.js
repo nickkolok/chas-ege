@@ -35,7 +35,6 @@
         let whitePairs = totalPairs - differentPairs - blackPairs;
 
         genAssert(differentPairs >= 2 && blackPairs >= 2 && whitePairs >= 2, 'Все три вида пар должны присутствовать');
-        genAssert(whitePairs > 0, 'Белые пары должны существовать');
 
         NAtask.setTask({
             text: 'Клетки таблицы $' + rows + '\\times' + cols + '$ раскрашены в чёрный и белый цвета так, ' +
