@@ -33,8 +33,11 @@
                 ctx.strokeStyle = 'black';
                 let x0 = 40, y0 = 30;
                 let w = ctx.canvas.width - 2 * x0, h = ctx.canvas.height - 2 * y0;
-                let vx = x0 + w * leftWidth / (leftWidth + rightWidth);
-                let hy = y0 + h * topHeight / (topHeight + bottomHeight);
+                // Чертёж схематичный: доли от 0,3 до 0,7, чтобы подпись помещалась и в узкой полосе.
+                let partX = Math.min(Math.max(leftWidth / (leftWidth + rightWidth), 0.3), 0.7);
+                let partY = Math.min(Math.max(topHeight / (topHeight + bottomHeight), 0.3), 0.7);
+                let vx = x0 + w * partX;
+                let hy = y0 + h * partY;
                 ctx.strokeRect(x0, y0, w, h);
                 ctx.drawLine(vx, y0, vx, y0 + h);
                 ctx.drawLine(x0, hy, x0 + w, hy);
