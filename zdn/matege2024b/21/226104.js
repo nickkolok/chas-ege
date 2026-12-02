@@ -29,3 +29,5 @@
     }, 1000);
 })();
 //https://mathb-ege.sdamgia.ru/test?likes=226104
+// ФИПИ, подъезды (preference findEntrances): 95F091 066B85
+// ФИПИ, этажи (preference findFloors): 56784E 57A800 56D012 918794 8B6B93 7DC8ED 83DCE6 F84E31 6564BC C76854 EEB635
