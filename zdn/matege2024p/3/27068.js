@@ -83,8 +83,6 @@
 			answers: [number * ratio, number / ratio][rand2],
 			analys: '',
 		});
-		NAtask.modifiers.multiplyAnswerBySqrt(13);
-		NAtask.modifiers.assertSaneDecimals();
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
 			height: 400,
