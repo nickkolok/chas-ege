@@ -15,7 +15,7 @@
         let thirdGames = 2 * secondGames - firstGames - secondGames;
 
         NAtask.setTask({
-            text: players[0] + ', ' + players[1] + ' и ' + players[2] + ' играют в настольный теннис: ' +
+            text: players.joinWithConjunction() + ' играют в настольный теннис: ' +
                 'игрок, проигравший партию, уступает место игроку, не участвовавшему в ней. ' +
                 'В итоге оказалось, что ' + players[0] + ' ' + selectVerbGender('сыграл', players[0]) + ' ' +
                 chislitlx(firstGames, 'партия', 'v') + ', а ' + players[1] + ' — ' + secondGames + '. ' +
