@@ -21,11 +21,17 @@
  *   --iterations <n>    сколько примеров сгенерировать для каждого шаблона (1)
  *   --seed <строка>     зерно ГСЧ (seedrandom) — воспроизводимость вывода
  *   --no-tex            не печатать LaTeX-блок
- *   --json              машинный вывод: JSON-массив результатов
- *   --quiet             не транслировать console.log из недр библиотек
+ *   --json              машинный вывод: JSON-массив результатов; у задачи, чей чертёж
+ *                       бросил исключение, есть поле drawError (и строка в stderr)
+ *   --quiet             не транслировать console.log из недр библиотек; одинаковые
+ *                       console.warn — один раз, а в конце — сколько раз повторились (и с --json)
  *   --eval <выражение>  вычислить выражение в окружении бандла (как в консоли
  *                       otladka.html) и напечатать результат; можно указать
  *                       несколько; с --filepath не сочетается
+ *   --before-eval <код> выполнить код в окружении бандла до шаблонов (и до --eval),
+ *                       например режим печати: --before-eval 'sluchch.forceIntegers = true'
+ *                       («преимущественно натуральные») или 'sluchch.onlyIntegers = true'
+ *                       («только целые»); можно указать несколько, выполняются по порядку
  *
  * Канвасы: если установлен npm-пакет «canvas» (node-canvas), jsdom получает
  * настоящие 2D-контексты: vopr.dey() рисует, а <canvas> в тексте задания
@@ -49,14 +55,14 @@ const projectRoot = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const opts = {
 	filepaths: [], batchStdin: false, iterations: 1,
-	seed: null, tex: true, json: false, quiet: false, evals: [],
+	seed: null, tex: true, json: false, quiet: false, evals: [], beforeEvals: [],
 };
 // Ошибка в ключах — сразу выход с кодом 1: молча пропущенный ключ
 // (опечатка --iteration, забытое значение у --seed) даёт не те задачи,
 // и заметить это по выводу трудно
 const argError = function (message) {
 	console.error(message);
-	console.error('Ключи: --filepath <путь> --iterations N --seed S --eval <выражение> --batch-stdin --no-tex --json --quiet');
+	console.error('Ключи: --filepath <путь> --iterations N --seed S --eval <выражение> --before-eval <код> --batch-stdin --no-tex --json --quiet');
 	process.exit(1);
 };
 // Значение ключа — следующий аргумент. Значение, начинающееся с «--», —
@@ -91,6 +97,8 @@ for (let i = 0; i < args.length; i++) {
 		opts.quiet = true;
 	} else if (args[i] === '--eval') {
 		opts.evals.push(takeValue(i++));
+	} else if (args[i] === '--before-eval') {
+		opts.beforeEvals.push(takeValue(i++));
 	} else if (args[i].startsWith('--')) {
 		argError('Неизвестный ключ ' + args[i] + '.');
 	} else {
@@ -105,8 +113,8 @@ if (opts.batchStdin) {
 }
 
 if (!opts.filepaths.length && !opts.evals.length) {
-	console.error('Использование: node dev/run-node-template.js --filepath <путь> [--iterations N] [--seed S] [--no-tex] [--json] [--quiet] [--batch-stdin]');
-	console.error('         или: node dev/run-node-template.js --eval <выражение> [--eval …] [--seed S] [--json]');
+	console.error('Использование: node dev/run-node-template.js --filepath <путь> [--iterations N] [--seed S] [--before-eval <код>] [--no-tex] [--json] [--quiet] [--batch-stdin]');
+	console.error('         или: node dev/run-node-template.js --eval <выражение> [--eval …] [--seed S] [--before-eval <код>] [--json]');
 	process.exit(1);
 }
 if (opts.filepaths.length && opts.evals.length) {
@@ -130,7 +138,7 @@ try {
 } catch (e) { /* остаёмся без канвасов */ }
 
 // ---------------------------------------------------------------------------
-// 2. jsdom-окружение (приём обкатан в dev/run-node-tests.js)
+// 2. jsdom-окружение (приём обкатан в test/run-node-tests.js)
 // ---------------------------------------------------------------------------
 const virtualConsole = new VirtualConsole();
 const spamPatterns = ['отработал', 'загружен', 'добавлен', 'запрошен', 'Не удалось выделить настройки'];
@@ -141,7 +149,34 @@ virtualConsole.on('log', (...a) => {
 	console.log(s);
 });
 virtualConsole.on('info', (...a) => { if (!opts.quiet) console.log(a.join(' ')); });
-virtualConsole.on('warn', (...a) => console.warn(a.join(' ')));
+// С --quiet одинаковые предупреждения библиотеки печатаются один раз, а в конце — сколько
+// раз они повторились: setTask проверяет текст до модификаторов (allDecimalsToStandard и т. п.),
+// и «Результат проверки вопроса» приходило на каждой попытке retryWhileError —
+// у 11382 тысячи строк на 1200 задач, а в готовых задачах этих ошибок нет.
+// Первое вхождение — сразу, а не в конце: если шаблон потом зависнет и процесс убьют
+// снаружи (consumers-diff.js --timeout), оно уже в stderr; бесконечный цикл не даёт
+// выполниться и обработчику сигнала. Итог по повторам — при любом выходе (process.exit).
+const quietWarnings = new Map();
+virtualConsole.on('warn', (...a) => {
+	const s = a.join(' ');
+	if (!opts.quiet) {
+		console.warn(s);
+		return;
+	}
+	const n = quietWarnings.get(s) || 0;
+	quietWarnings.set(s, n + 1);
+	if (!n) console.warn('[предупреждение библиотеки] ' + s);
+});
+function flushQuietWarnings() {
+	for (const [s, n] of quietWarnings) {
+		// Одной строкой: у разных предупреждений бывает одинаковая первая строка.
+		// До 1024 знаков: при 150 обрывалось на полуслове, и два предупреждения с общим началом
+		// было не различить
+		if (n > 1) console.warn('[предупреждение библиотеки повторилось, всего ×' + n + '] ' + s.replace(/\s+/g, ' ').trim().slice(0, 1024));
+	}
+	quietWarnings.clear();
+}
+process.on('exit', flushQuietWarnings);
 virtualConsole.on('error', (...a) => console.error(a.join(' ')));
 virtualConsole.on('jsdomError', (e) => {
 	// jsdom не реализует canvas.getContext и пр. — для генерации это не нужно
@@ -212,7 +247,7 @@ evalInWindow(`
 		if (__probeCtx) window.CanvasRenderingContext2D = __probeCtx.constructor;
 	}
 	// В jsdom без npm-пакета «canvas» этого класса нет — даём пустой прототип
-	// (тот же приём, что в dev/run-node-tests.js). Рисование (vopr.dey) без
+	// (тот же приём, что в test/run-node-tests.js). Рисование (vopr.dey) без
 	// бэкенда не вызывается, а генерация тегов <canvas> — чисто строковая.
 	if (!window.CanvasRenderingContext2D) {
 		window.CanvasRenderingContext2D = function () {};
@@ -261,6 +296,18 @@ if (opts.seed !== null) {
 		process.exit(1);
 	}
 	window.Math.seedrandom(String(opts.seed));
+}
+
+// --before-eval: настройка окружения до шаблонов и до --eval — например, режим печати
+// (sluchch.forceIntegers, sluchch.onlyIntegers), как флажки на странице sh/pechmat.html.
+// Без временной копии шаблона со строкой режима в начале
+for (const code of opts.beforeEvals) {
+	try {
+		evalInWindow(code, '<before-eval>');
+	} catch (e) {
+		console.error('Ошибка в --before-eval ' + JSON.stringify(code) + ': ' + (e && e.message || e));
+		process.exit(1);
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -345,7 +392,8 @@ function renderAndSwapCanvases(snapshot) {
 			var q = document.getElementById('question');
 			q.innerHTML = v.txt;
 			try { window.vopr.dey(); } catch (e) {
-				console.log('[dey] ' + (e && e.message ? e.message : e));
+				// Чертёж недорисован: в JSON — поле drawError, в stderr — строка (см. reportDrawError)
+				v.drawError = e && e.message ? e.message : String(e);
 			}
 			var canvases = q.getElementsByTagName('canvas');
 			for (var i = 0; i < canvases.length; i++) {
@@ -454,6 +502,13 @@ function processTemplate(filepath) {
 		: opts.iterations;
 	const results = [];
 
+	// Ошибка в paint не роняет генерацию, но чертёж недорисован: сообщаем при любых ключах
+	function reportDrawError(item) {
+		if (item.drawError !== undefined) {
+			console.error('[' + filepath + ' / ' + item.label + '] Ошибка в чертеже: ' + item.drawError);
+		}
+	}
+
 	function emitOne(label, comboIdx) {
 		let snapshot;
 		try {
@@ -466,6 +521,7 @@ function processTemplate(filepath) {
 		const item = Object.assign({ template: filepath, label: label }, snapshot);
 		results.push(item);
 		allResults.push(item);
+		reportDrawError(item);
 
 		if (opts.json) return;
 
@@ -506,6 +562,7 @@ function processTemplate(filepath) {
 		const item = Object.assign({ template: filepath, label: 'Example 1/' + opts.iterations }, first);
 		results.push(item);
 		allResults.push(item);
+		reportDrawError(item);
 		if (!opts.json) {
 			console.log('\n=== ' + filepath + ' :: Example 1/' + opts.iterations + ' ===');
 			console.log('--- Текст задания ---');
@@ -548,6 +605,7 @@ exitAfterFlush(hadFailures ? 1 : 0);
  * @param {number} code - код возврата
  */
 function exitAfterFlush(code) {
+	flushQuietWarnings();
 	// Пока вывод дописывается, окно jsdom не должно ничего исполнять:
 	// иначе успевают сработать его события и таймеры (например, обработчик
 	// load из бандла) и напечатать в stderr постороннюю ошибку
