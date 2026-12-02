@@ -37,7 +37,7 @@
 			ctx.drawFigure(points, trp.connectionMatrix);
 
 			ctx.strokeStyle = om.primaryBrandColors.iz();
-			ctx.arcBetweenSegments([points[0].x, points[0].y, points[4].x, points[4].y, points[vertexIndex].x, points[vertexIndex].y], 15);
+			ctx.arcBetweenSegments([points[0], points[4], points[vertexIndex]], 15);
 
 			ctx.signVertices(points.slice(0, 4), letters, {textAlign: 'center'});
 		};
