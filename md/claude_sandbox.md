@@ -13,10 +13,10 @@
 
 | Не работает | Замена |
 |---|---|
-| REST к `nickkolok/chas-ege` (`gh api repos/nickkolok/chas-ege/…`): 403, а с ним комментарии PR, база и ветка PR | поиск `gh api -X GET search/issues` (состояние, автор, описание — «Описание и состояние PR — поиском»); база — по содержимому («База PR без REST») |
+| REST к `nickkolok/chas-ege` (`gh api repos/nickkolok/chas-ege/…`): 403, а с ним комментарии PR, база и ветка PR | поиск `gh api -X GET search/issues` (состояние, автор, описание — «Описание и состояние PR — поиском»); комментарии — зеркало `chas-ege-comments` («Комментарии PR — зеркало»); база — по содержимому («База PR без REST») |
 | `gh pr …`, `gh issue …`, `gh api graphql`: 403 «GitHub GraphQL is not available» | `gh api` по REST — для своего форка; для основного репозитория — поиск |
 | Открыть PR в основной репозиторий | ветка в свой форк и ссылка `compare` («Push и silentpr») |
-| `curl` страницы PR на github.com | `git fetch` голов PR, патч — `patch-diff.githubusercontent.com`; обсуждение — только WebFetch, дорого («Чтение страниц») |
+| `curl` страницы PR на github.com | `git fetch` голов PR, патч — `patch-diff.githubusercontent.com`; обсуждение — зеркало комментариев, WebFetch — дорого и в последнюю очередь («Чтение страниц») |
 | `sleep N; команда` в переднем плане | долгое — в фон с выводом в файл; ждать — условием (`until …; do sleep 5; done`), а не временем |
 | Длинная однострочная команда с вложенными `$(…)` в цикле: «can't be sure…» (отказ бывает и с упоминанием удаления, хотя `rm` в команде нет) | тот же код — файлом скрипта, `bash файл.sh` |
 | `grep -i` по-русски: «во сколько» не находит «Во сколько» (локаль `POSIX`) | `LC_ALL=C.UTF-8 grep -i …` или `rg -i …` («Shell: что отклоняется») |
@@ -50,6 +50,7 @@ npm install --no-save grunt-cli canvas   # одной командой, см. ho
 | Сырые файлы и патч PR | `curl https://raw.githubusercontent.com/…`, `curl https://patch-diff.githubusercontent.com/raw/nickkolok/chas-ege/pull/N.patch` | да |
 | Состояние, автор, заголовок, **описание** PR | `gh api -X GET search/issues` (ниже) | да |
 | REST `repos/nickkolok/chas-ege/…` (PR, база, ветка, **комментарии**, CI) | `gh api` / `curl api.github.com` | **нет**: 403 «GitHub access to this repository is not enabled for this session» |
+| **Комментарии** PR | зеркало `chas-ege-ellariya/chas-ege-comments`, `fullJSON/N.json` (ниже) | да, с отставанием до нескольких часов |
 | REST по своему форку | `gh api repos/<свой ник>/chas-ege/…` | да |
 | GraphQL | `gh api graphql` | **нет**, ни для какого репозитория |
 | Страница PR на github.com | `curl` | **нет** (403); через WebFetch — да, но см. ниже |
@@ -98,8 +99,41 @@ for (const n of process.argv.slice(1).map(Number)) {
 страницы в файл без разделителя (`JSON.parse` падает), поэтому для пачки — номера.
 
 Комментариев поиск не даёт, только их число (`comments`). Если комментариев нет —
-читать нечего; если есть и REST закрыт — см. «WebFetch» ниже или попросить
-подключить репозиторий.
+читать нечего; если есть — зеркало (следующий раздел).
+
+### Комментарии PR — зеркало `chas-ege-comments`
+
+Комментарии PR основного репозитория выгружает скрипт в репозиторий
+`chas-ege-ellariya/chas-ege-comments` (автогенерируемый, править его не нужно). Если он подключён
+к сессии, клон лежит рядом с рабочей копией: `../chas-ege-comments`. Файл `fullJSON/<N>.json` —
+`{"pr_number": N, "comments": […]}`, комментарии — как в REST GitHub: `user.login`, `created_at`,
+`body`, у комментариев к строке кода ещё `path` и `line`.
+
+- Свежесть — по последнему коммиту: `git -C ../chas-ege-comments pull -q && git -C ../chas-ege-comments log -1 --format=%ci`.
+  Зеркало обновляется несколько раз в день, поэтому комментарии последних часов могут ещё не попасть
+  в выгрузку; число комментариев из поиска (`comments`) больше, чем в файле, — значит, отстаёт.
+- Нет файла — PR в зеркале нет (02.12.2026 в нём 345 PR, от #585 до #3963).
+- Почти половина комментариев — `chas-ege-taskbot` (примеры задач, `ПРИМЕРЫ_ЗАДАЧ`), ещё часть —
+  короткие отзывы «`ЗАМЕЧАНИЙ_НЕТ`»; замечания ревьюеров — остальное. Без этих двух видов, по строке
+  на комментарий:
+
+```bash
+node -e '
+const fs = require("fs");
+for (const n of process.argv.slice(1)) {
+	const f = `../chas-ege-comments/fullJSON/${n}.json`;
+	if (!fs.existsSync(f)) { console.log(`#${n}: нет в зеркале`); continue; }
+	for (const c of JSON.parse(fs.readFileSync(f, "utf8")).comments) {
+		if (c.user.login === "chas-ege-taskbot" || c.body.slice(0, 200).includes("ЗАМЕЧАНИЙ_НЕТ")) continue;
+		console.log(`#${n} ${c.created_at.slice(0, 16)} ${c.user.login}${c.path ? " @" + c.path + ":" + c.line : ""}: ${c.body.replace(/\s+/g, " ").slice(0, 300)}`);
+	}
+}' 3919 3449
+# #3919 2026-12-02T10:11 chas-ege-yuliya: Обрати внимание на математику генерации тестов: 1. Формула `let thirdGames = …
+# #3449 2026-11-07T21:09 chas-ege-yuliya: Привет! Пара досадных мелочей в новом шаблоне: 1. **Неоднородное форматирование чисел (LaTeX):** …
+```
+
+Полный текст замечания — тот же `body` без `.slice`. На ревью 02.12.2026 так прочитаны комментарии
+44 PR пачки за секунды, без WebFetch.
 
 ### База PR без REST
 
@@ -124,7 +158,8 @@ done
   в файл и `cat`/`sed -n`. Агент WebFetch возвращает пересказ: цитаты из
   непроверенных источников у него ограничены 125 знаками, и документ целиком
   он не отдаст.
-- **Страницу PR с обсуждением** (когда REST закрыт) WebFetch прочитать может,
+- **Страницу PR с обсуждением** (когда REST закрыт) сначала ищут в зеркале комментариев
+  («Комментарии PR — зеркало» выше). Если PR там нет, WebFetch страницу прочитать может,
   но это дорого: на обсуждение двух PR по 15 комментариев ушло около 135 тыс.
   токенов агента, а хвост длинной страницы вернулся пересказом, не дословно.
   Просить у агента конкретное: какие замечания были, кем, закрыты ли, что писали
