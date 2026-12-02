@@ -35,7 +35,7 @@
 
 		NAtask.setTask({
 			text: 'Основанием прямой треугольной призмы является прямоугольный треугольник с катетами $' + a + '$ и $' + b +
-				'$, а ' + question[0].ie + ' призмы рав' + ['ен', 'на', 'но'][question[0].rod] + ' $' + number[0].ts() +
+				'$, а ' + question[0].ie + ' призмы ' + selectParticipleGender('равен', question[0]) + ' $' + number[0].ts() +
 				'$. Найдите ' +
 				question[1].ve + ' призмы.',
 			answers: number[1],
