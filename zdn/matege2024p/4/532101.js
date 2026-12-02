@@ -92,7 +92,7 @@
         }
 
         genAssert(expectedValue !== undefined, 'Не удалось подобрать N_other для получения ответа с не более чем 2 знаками после запятой');
-        genAssertAlmostInteger(expectedValue * 100, 'Ответ не должен иметь более 2 знаков после запятой');
+        genAssertDecimalPlaces(expectedValue, 2, 'Ответ не должен иметь более 2 знаков после запятой');
 
         let support = [
             "столбе", 
