@@ -86,4 +86,16 @@ module.exports = function registerLxMaleNamesTests(QUnit) {
         assert.equal(w.rm, 'Илей', 'родительный мн. ч.');
         assert.equal(w.vm, 'Илей', 'винительный мн. ч.');
     });
+
+    QUnit.test('Лев: беглая гласная — «Льва», «Львом»', function (assert) {
+        var w = sklonlxkand('Лев');
+        assert.equal(w.ie, 'Лев', 'именительный');
+        assert.equal(w.re, 'Льва', 'родительный');
+        assert.equal(w.ve, 'Льва', 'винительный');
+        assert.equal(w.te, 'Львом', 'творительный');
+        assert.equal(w.pe, 'Льве', 'предложный');
+        assert.equal(w.rod, 0, 'род мужской');
+        assert.equal(w.odu, 1, 'одушевлённое');
+        assert.equal(w.sbs, 1, 'sbs=1, имя собственное');
+    });
 };
