@@ -16,7 +16,7 @@
 | REST к `nickkolok/chas-ege` (`gh api repos/nickkolok/chas-ege/…`): 403, а с ним комментарии PR, база и ветка PR | поиск `gh api -X GET search/issues` (состояние, автор, описание — «Описание и состояние PR — поиском»); база — по содержимому («База PR без REST») |
 | `gh pr …`, `gh issue …`, `gh api graphql`: 403 «GitHub GraphQL is not available» | `gh api` по REST — для своего форка; для основного репозитория — поиск |
 | Открыть PR в основной репозиторий | ветка в свой форк и ссылка `compare` («Push и silentpr») |
-| `curl` страницы PR на github.com | `git fetch` голов PR, патч — `patch-diff.githubusercontent.com`; обсуждение — только WebFetch, дорого («Чтение страниц») |
+| `curl` страницы PR на github.com | `git fetch` голов PR, патч — `patch-diff.githubusercontent.com`; обсуждение — зеркало chas-ege-comments, иначе WebFetch, дорого («Чтение страниц») |
 | `sleep N; команда` в переднем плане | долгое — в фон с выводом в файл; ждать — условием (`until …; do sleep 5; done`), а не временем |
 | Длинная однострочная команда с вложенными `$(…)` в цикле: «can't be sure…» (отказ бывает и с упоминанием удаления, хотя `rm` в команде нет) | тот же код — файлом скрипта, `bash файл.sh` |
 | `grep -i` по-русски: «во сколько» не находит «Во сколько» (локаль `POSIX`) | `LC_ALL=C.UTF-8 grep -i …` или `rg -i …` («Shell: что отклоняется») |
@@ -122,11 +122,44 @@ done
   в файл и `cat`/`sed -n`. Агент WebFetch возвращает пересказ: цитаты из
   непроверенных источников у него ограничены 125 знаками, и документ целиком
   он не отдаст.
-- **Страницу PR с обсуждением** (когда REST закрыт) WebFetch прочитать может,
+- **Комментарии PR — сначала в зеркале** [chas-ege-comments](https://github.com/chas-ege-ellariya/chas-ege-comments)
+  (см. ниже): дословно, с логинами и датами, за доли токенов WebFetch.
+- **Страницу PR с обсуждением** (когда REST закрыт и PR нет в зеркале) WebFetch прочитать может,
   но это дорого: на обсуждение двух PR по 15 комментариев ушло около 135 тыс.
   токенов агента, а хвост длинной страницы вернулся пересказом, не дословно.
   Просить у агента конкретное: какие замечания были, кем, закрыты ли, что писали
   боты, — а не «перескажи страницу».
+
+### Зеркало комментариев: chas-ege-comments
+
+Публичный репозиторий, который скрипт пополняет сам (не править руками): `fullJSON/<номер PR>.json` —
+`{ "pr_number": …, "comments": [ … ] }`, комментарии в том виде, в каком их отдаёт REST GitHub:
+`user.login`, `created_at`, `body`, у замечаний к строкам кода ещё `path`, `line` (`original_line`,
+если строка ушла), `diff_hunk`, `in_reply_to_id`. Сначала идут обычные комментарии, потом
+замечания к строкам, поэтому для хронологии их сортируют по `created_at`. Клонировать не нужно —
+один файл через `curl`:
+
+```bash
+N=1047
+curl -sSf https://raw.githubusercontent.com/chas-ege-ellariya/chas-ege-comments/main/fullJSON/$N.json -o /tmp/c$N.json &&
+node -e '
+const { comments } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+comments.sort((a, b) => a.created_at.localeCompare(b.created_at));
+for (const c of comments.filter((c) => c.path))   // без filter — все комментарии
+	console.log(c.created_at.slice(0, 10), c.user.login, c.path + ":" + (c.line ?? c.original_line), c.body.split("\n")[0].slice(0, 60));' /tmp/c$N.json
+# 2026-08-13 chas-ege-polina zdn/matege2023p/2/27085.js:23 Здесь явная ошибка: `pyr2.sideSurfaceArea / pyr2.sideSurface
+# 2026-08-13 chas-ege-polina zdn/matege2023p/2/27085.js:49 Отладочный `console.log` не должен оставаться в production-к
+# 2026-08-13 nickkolok zdn/matege2023p/2/27085.js:23 Согласен, исправляй!
+# …
+```
+
+- PR в зеркале не все: на 02.12.2026 — 345 файлов, последний — #3963; `curl -f` на отсутствующий
+  выходит с кодом 22 (404). Тогда — WebFetch (выше) или попросить подключить репозиторий.
+- Зеркало обновляется не сразу: свежие комментарии (часы) могут ещё не дойти. Время последнего
+  обновления — в сообщении последнего коммита зеркала
+  (`git ls-remote https://github.com/chas-ege-ellariya/chas-ege-comments main` и `git fetch`, если оно нужно).
+- **Способ ещё развивается** (что и как часто сохраняется, формат файлов): если что-то из написанного
+  здесь не сходится с зеркалом, верить зеркалу и поправить этот раздел.
 
 ## Ревью: инструменты и время
 
