@@ -18,6 +18,12 @@
             },
         });
 
+        // Данный угол — как у ФИПИ (37–82° и 98–143°): не почти прямой (85–95° — на рисунке
+        // трапеция как прямоугольник) и не слишком острый или тупой
+        let givenAngle = trp.angleCInDegrees.round();
+        genAssert(givenAngle < 85 || givenAngle > 95, 'Угол почти прямой');
+        genAssert(givenAngle >= 30 && givenAngle <= 150, 'Угол слишком острый или тупой');
+
         let points = autoScale(trp.vertices);
 
         let paint1 = function (ctx) {
@@ -31,7 +37,7 @@
         };
 
         NAtask.setTask({
-            text: `Один из углов прямоугольной трапеции равен $${trp.angleCInDegrees.round()}^\\circ$. Найдите ${[`больший`, `меньший`][Number(trp.angleBInDegrees < trp.angleCInDegrees)]} угол этой трапеции. Ответ дайте в градусах.`,
+            text: `Один из углов прямоугольной трапеции равен $${givenAngle}^\\circ$. Найдите ${[`больший`, `меньший`][Number(trp.angleBInDegrees < trp.angleCInDegrees)]} угол этой трапеции. Ответ дайте в градусах.`,
             answers: trp.angleBInDegrees.round(),
             authors: ['Александра Суматохина'],
         });
