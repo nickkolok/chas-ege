@@ -3,4 +3,4 @@ window.nomer=[
 	644850,
 	649891,
 ].iz()
-window.comment='Вектора';
+window.comment = 'Векторы';
