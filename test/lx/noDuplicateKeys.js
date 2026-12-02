@@ -9,8 +9,8 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-// Все файлы, где задаются статьи lx[…], в порядке бандла (lib/load-chas-lib.js). lxskl.js — словарь
-// окончаний lxskl[…], но и в нём есть статья lx[…] («йка»), поэтому он тоже здесь
+// Все файлы словаря в порядке бандла (lib/load-chas-lib.js). lxskl.js — словарь окончаний lxskl[…];
+// статья lx[…] в нём была одна («йка», до #3973), но файл в списке: новая такая статья тоже проверится
 const FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxskl.js', 'lib/lxchisl.js'];
 
 module.exports = function (QUnit) {
