@@ -41,15 +41,7 @@
 			ctx.lineWidth = 2;
 			ctx.drawFigure(points, connectionMatrix);
 			scaleCircle.drawOnto(ctx);
-
-			ctx.scale(1, -1);
-			ctx.font = '20px liberation_sans';
-			ctx.textAlign = 'center';
-			ctx.textBaseline = 'middle';
-			points.forEach((point, i) => {
-				let label = labelPositionAwayFrom(point, scaleCircle.pc, 20);
-				ctx.fillText(letters[i], label.x, -label.y);
-			});
+			ctx.signVertices(points, letters, {awayFrom: scaleCircle.pc, distance: 20});
 		};
 
 		NAtask.setTask({
