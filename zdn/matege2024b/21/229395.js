@@ -36,14 +36,8 @@
                 let vx = x0 + w * leftWidth / (leftWidth + rightWidth);
                 let hy = y0 + h * topHeight / (topHeight + bottomHeight);
                 ctx.strokeRect(x0, y0, w, h);
-                ctx.beginPath();
-                ctx.moveTo(vx, y0);
-                ctx.lineTo(vx, y0 + h);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.moveTo(x0, hy);
-                ctx.lineTo(x0 + w, hy);
-                ctx.stroke();
+                ctx.drawLine(vx, y0, vx, y0 + h);
+                ctx.drawLine(x0, hy, x0 + w, hy);
 
                 ctx.font = '18px liberation_sans';
                 ctx.textAlign = 'center';
