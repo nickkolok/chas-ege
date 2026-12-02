@@ -11,7 +11,7 @@
 		});
 
 		const key = '27068';
-		const preference = ["lateralArea","volume"];
+		const preference = ['lateralArea', 'volume'];
 		let rand1 = getSelectedPreferenceFromList(key, preference);
 		const directionPreference = ['findCutPrism', 'findOriginalPrism'];
 		let rand2 = getSelectedPreferenceFromList(key, directionPreference);
@@ -56,7 +56,7 @@
 			maxScale: 100,
 		});
 
-		genAssert((point2DPrism[1].x-point2DPrism[6].x).abs()>20, 'Сечение слилось с ребром');
+		genAssert((point2DPrism[1].x - point2DPrism[6].x).abs() > 20, 'Сечение слилось с ребром');
 
 		let dash = [5, 4];
 
