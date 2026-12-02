@@ -110,11 +110,11 @@
 			}
 
 			ctx.font = "20px liberation_sans";
-			ctx.signSegmentInMiddle(point2D[2].x, point2D[2].y, point2D[7].x, point2D[7].y, par1.height, 10, 20);
-			ctx.signSegmentInMiddle(point2D[10].x, point2D[10].y, point2D[15].x, point2D[15].y, par2.height, 10, 20);
-			ctx.signSegmentInMiddle(point2D[12].x, point2D[12].y, point2D[15].x, point2D[15].y, par2.width, -10, 20);
-			ctx.signSegmentInMiddle(point2D[0].x, point2D[0].y, point2D[1].x, point2D[1].y, par1.width, 18, 20);
-			ctx.signSegmentInMiddle(point2D[1].x, point2D[1].y, point2D[2].x, point2D[2].y, par1.depth, 18, 20);
+			ctx.signSegmentOnSide(point2D[2].x, point2D[2].y, point2D[7].x, point2D[7].y, par1.height, 10, 20, 1);
+			ctx.signSegmentOnSide(point2D[10].x, point2D[10].y, point2D[15].x, point2D[15].y, par2.height, 10, 20, 1);
+			ctx.signSegmentOnSide(point2D[12].x, point2D[12].y, point2D[15].x, point2D[15].y, par2.width, 10, 20, -1);
+			ctx.signSegmentOnSide(point2D[0].x, point2D[0].y, point2D[1].x, point2D[1].y, par1.width, 18, 20, 1);
+			ctx.signSegmentOnSide(point2D[1].x, point2D[1].y, point2D[2].x, point2D[2].y, par1.depth, 18, 20, 1);
 		};
 		let text = wording === 'многогранник' ?
 			'Найдите ' + question + ' многогранника, изображённого на рисунке (все двугранные углы прямые).' :
