@@ -47,9 +47,7 @@
 			// Углы между диагональю и сторонами
 			let neighbours = [(indexV + 3) % 4, (indexV + 1) % 4];
 			ctx.strokeStyle = om.primaryBrandColors.iz();
-			neighbours.forEach((j, i) => ctx.arcBetweenSegments([
-				points[j].x, points[j].y, points[indexV].x, points[indexV].y, points[indexOpposite].x, points[indexOpposite].y,
-			], 25 + 6 * i));
+			neighbours.forEach((j, i) => ctx.arcBetweenSegments([points[j], points[indexV], points[indexOpposite]], 25 + 6 * i));
 
 			ctx.scale(1, -1);
 			ctx.font = '20px liberation_sans';
