@@ -6,10 +6,7 @@
         // Выбираем набор отметок и расстановку знаков умножения, считаем
         // произведение. Ответ - отметка, округлённая по правилам округления.
         let count = sl(4, 6, 1);
-        let marks = [];
-        for (let i = 0; i < count; i++) {
-            marks.push(sl(2, 5, 1));
-        }
+        let marks = [].zapslch(0, count - 1, 2, 5, 1);
 
         let chunks = [];
         let current = marks[0];
