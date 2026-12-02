@@ -39,3 +39,4 @@
     }, 3000);
 })();
 //https://mathb-ege.sdamgia.ru/test?likes=229153
+// ФИПИ E48CEC 688BFE C5BC35 4A7B82 8A8382 8EACC7 EAB5D3
