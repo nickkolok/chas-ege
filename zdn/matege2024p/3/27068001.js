@@ -2,12 +2,11 @@
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
 		let rand = sl1();
-		let question = ['призмы, у которой в основании трапеция', [
+		let [triangle, ratio] = [
 			['исходной', 4 / 3],
 			['отсечённой', 1 / 3]
-		].iz()];
-		let ratio = question[1].pop();
-		question[1]+=' треугольной призмы';
+		].iz();
+		let question = ['призмы, у которой в основании трапеция', triangle + ' треугольной призмы'];
 
 		let number = sl(5, 100);
 		let answ = !rand ? number * ratio : number / ratio;
