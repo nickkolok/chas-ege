@@ -27,3 +27,4 @@
 })();
 //https://mathb-ege.sdamgia.ru/test?likes=229483
 // ФИПИ 28104D A8BCFE 9BCE1D F8D8D7 EF0FD4 BAC3CE C71A0B 7A7977 F0D2BA 602A2A E3E0D0 63E7D5 8A5C3F 78B256 BB5533
+// 9BC018 и 205529 (периметры «трёх из них (см. рис.)», без перечисления углов) — шаблон 229395.
