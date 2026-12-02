@@ -169,10 +169,16 @@ node dev/review-batch.js --no-build --no-worktrees $PRS > /tmp/batch.md
 git for-each-ref --format='%(refname:lstrip=3) %(objectname:short)' refs/remotes/review-silentpr/
 # chas-ege-selena/sugarhedgehog/newTask_356873 10e4ac8c0
 # kira-dry-everywhere/sugarhedgehog/newTask_27068 a352783e3
-git log --oneline review-silentpr/kira-dry-everywhere/sugarhedgehog/newTask_27068 \
-	--not upstream/pr/1280 upstream/devel upstream/md-qwen-repo-structure
-# a352783e3 [zdn][ref] 27068: диапазон данного числа записан один раз
+S=review-silentpr/kira-dry-everywhere/sugarhedgehog/newTask_27068
+git log --oneline --cherry-pick --right-only --no-merges upstream/pr/1280...$S \
+	--not upstream/devel upstream/md-qwen-repo-structure
+# (пусто: единственный коммит a352783e3 автор перенёс к себе через cherry-pick — это 7ff1c43db)
 ```
+
+Пусто — принято всё; иначе — коммиты, которых в PR нет ни сами по себе, ни перенесёнными.
+Простой `git log $S --not upstream/pr/1280 …` перенесённый коммит не узнаёт: у копии другой хеш,
+и a352783e3 он показал бы как непринятый, хотя отчёт пишет «принят». `--cherry-pick` сравнивает
+сами правки (`git patch-id`), как и отчёт; `--no-merges` убирает слияния с базой.
 
 Без отчёта — сначала `git fetch https://github.com/<форк>/chas-ege silentpr/<автор>/<ветка>`, а вместо
 ветки — `FETCH_HEAD`. Список форков — `KNOWN_FORKS` в `dev/review-lib.js`, дописать свой — ключ `--forks`.
