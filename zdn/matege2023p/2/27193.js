@@ -8,10 +8,12 @@
 	// до retryWhileError: проверки чертежа чаще проходят узкие диапазоны, и при повторе вместе
 	// с размерами малые low почти не выпадали бы. Верхний — не шире 0,8 нижнего: при близких
 	// ширинах деталь на рисунке — брусок с трещиной, а не ступенька (у ФИПИ отношение
-	// не больше 1/2). low не больше 6: нижнему нужна ширина от 1,25·low, а она не больше maxSize
+	// не больше 1/2). low не больше 6: нижнему нужна ширина от low / 0,8 (до 7,5), а она не больше maxSize
 	let maxSize = 8;
 	let low = sl(1, 6);
 	let high = Math.min(maxSize, 5 * low);
+	// Верхний параллелепипед не шире этой доли нижнего; от неё же — нижняя граница ширины нижнего
+	let topWidthShare = 0.8;
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
 
@@ -37,13 +39,13 @@
 		let par1 = new Parallelepiped({
 			depth: sl(low, high),
 			height: sl(low, high),
-			width: sl(Math.ceil(1.25 * low), high),
+			width: sl(Math.ceil(low / topWidthShare), high),
 		});
 
 		let par2 = new Parallelepiped({
 			depth: par1.depth,
 			height: sl(low, high),
-			width: sl(low, Math.floor(0.8 * par1.width)),
+			width: sl(low, Math.floor(topWidthShare * par1.width)),
 		});
 
 		let vertex3D = par1.verticesOfFigure.concat(par2.verticesOfFigure.map((elem) => shiftCoordinate3D(elem, {
