@@ -52,7 +52,7 @@
 				(rand === 2 ? '; в числе $A$ сумма крайних цифр кратна средней цифре' : '') +
 				'. В ответе укажите какое-нибудь одно такое число.',
 			answers: validNumbers,
-			preference,
+			preference: [preference],
 		});
 		NAtask.modifiers.allDecimalsToStandard();
 	}, 2000);

@@ -42,7 +42,7 @@
 			text: 'Найдите ' + (rand === 2 ? 'пятизначное' : 'четырёхзначное') + ' число, кратное $' + K + '$, произведение цифр которого ' + textCondition +
 				'. В ответе укажите какое-нибудь одно такое число.',
 			answers: answers,
-			preference,
+			preference: [preference],
 		});
 		NAtask.modifiers.allDecimalsToStandard();
 	}, 2000);

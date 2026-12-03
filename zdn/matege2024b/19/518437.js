@@ -29,7 +29,7 @@
 			text: 'Найдите четырёхзначное число, которое в $' + k + '$ раз меньше ' + (mode ? 'четвёртой степени' : 'куба') +
 				' некоторого натурального числа. В ответе укажите какое-нибудь одно такое число.',
 			answers: validNumbers,
-			preference,
+			preference: [preference],
 
 		});
 		NAtask.modifiers.allDecimalsToStandard();

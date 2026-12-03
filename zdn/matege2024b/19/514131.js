@@ -51,7 +51,7 @@
 		NAtask.setTask({
 			text: 'Четырёхзначное число $A$ состоит из цифр ' + digitsA + ', а четырёхзначное число $B$ — из цифр ' + digitsB + '. Известно, что $B = 2A$. Найдите число $A$. В ответе укажите какое-нибудь одно такое число' + (mode ? ', большее $' + lower + '$.' : '.'),
 			answers: validAnswers,
-			preference,
+			preference: [preference],
 		});
 		NAtask.modifiers.allDecimalsToStandard();
 	}, 2000);
