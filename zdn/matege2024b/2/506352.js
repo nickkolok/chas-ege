@@ -437,102 +437,102 @@ retryWhileError(function() {
 
 	} else {
 
-	// Общая логика для типов 0-4
-	objectsArray1.sort((a, b) => a[1] - b[1]);
-	objectsArray2.sort((a, b) => a[1] - b[1]);
-	objectsArray3.sort((a, b) => a[1] - b[1]);
-	objectsArray4.sort((a, b) => a[1] - b[1]);
+		// Общая логика для типов 0-4
+		objectsArray1.sort((a, b) => a[1] - b[1]);
+		objectsArray2.sort((a, b) => a[1] - b[1]);
+		objectsArray3.sort((a, b) => a[1] - b[1]);
+		objectsArray4.sort((a, b) => a[1] - b[1]);
 
 
-	// Генерация случайных значений для выбранных объектов
-	let verySmallObjects = createObjectsWithValues(objectsArray1);
-	let smallObjects = createObjectsWithValues(objectsArray2);
-	let mediumObjects = createObjectsWithValues(objectsArray3);
-	let bigObjects = createObjectsWithValues(objectsArray4);
+		// Генерация случайных значений для выбранных объектов
+		let verySmallObjects = createObjectsWithValues(objectsArray1);
+		let smallObjects = createObjectsWithValues(objectsArray2);
+		let mediumObjects = createObjectsWithValues(objectsArray3);
+		let bigObjects = createObjectsWithValues(objectsArray4);
 
 
-	// Выбор случайных объектов; флаги замены категории
-	let sluchValueS = 0;
-	let sluchValueM = 0;
-	let turnValueBToValueM = 0;
+		// Выбор случайных объектов; флаги замены категории
+		let sluchValueS = 0;
+		let sluchValueM = 0;
+		let turnValueBToValueM = 0;
 
-	let sluchIndexVerySmallObject = sluchch(0, verySmallObjects.length - 1);
-	let sluchIndexSmallObject = sluchch(0, smallObjects.length - 1);
-	let sluchIndexMediumObject = sluchch(0, mediumObjects.length - 1);
-	let sluchIndexBigObject = sluchch(0, bigObjects.length - 1);
+		let sluchIndexVerySmallObject = sluchch(0, verySmallObjects.length - 1);
+		let sluchIndexSmallObject = sluchch(0, smallObjects.length - 1);
+		let sluchIndexMediumObject = sluchch(0, mediumObjects.length - 1);
+		let sluchIndexBigObject = sluchch(0, bigObjects.length - 1);
 
-	let valueVS = verySmallObjects[sluchIndexVerySmallObject][1];
-	let valueS = smallObjects[sluchIndexSmallObject][1];
-	let valueM = mediumObjects[sluchIndexMediumObject][1];
-	let valueB = bigObjects[sluchIndexBigObject][1];
+		let valueVS = verySmallObjects[sluchIndexVerySmallObject][1];
+		let valueS = smallObjects[sluchIndexSmallObject][1];
+		let valueM = mediumObjects[sluchIndexMediumObject][1];
+		let valueB = bigObjects[sluchIndexBigObject][1];
 
-	if (sl1() && typeIndex < 3) {
-		valueB = Math.round(valueB * [1000, 24, 1000][typeIndex]);
-		sluchValueM = 1;
-	}
-
-	let newSluchIndexSmallObject = smallObjects.length - 1 - sl(0, 2);
-	let newSluchIndexMediumObject = mediumObjects.length - 1 - sl(0, 2);
-
-	if (sluchIndexSmallObject < 3 && sl(0, 1)) {
-		valueVS = smallObjects[newSluchIndexSmallObject][1];
-		sluchValueS = 1;
-	}
-	if (sluchIndexMediumObject < 3 && sl(0, 1)) {
-		valueB = mediumObjects[newSluchIndexMediumObject][1];
-		sluchValueM = 1;
-		turnValueBToValueM = 1;
-	}
-
-	let toBaseCoeff = [
-		[0.001, 1, 1000, 1000000],
-		[1 / 3600, 1 / 60, 1, 24],
-		[0.001, 0.01, 1, 1000],
-		[1e-6, 1e-4, 1, 1e6],
-		[1e-6, 0.001, 1, 1e9]
-	][typeIndex];
-
-	let unitIndices = [
-		sluchValueS ? 1 : 0,
-		1,
-		2,
-		sluchValueM ? 2 : 3
-	];
-
-	let valuesInBase = [
-		valueVS * toBaseCoeff[unitIndices[0]],
-		valueS * toBaseCoeff[unitIndices[1]],
-		valueM * toBaseCoeff[unitIndices[2]],
-		valueB * toBaseCoeff[unitIndices[3]]
-	].sortNumeric();
-
-	for (let i = 0; i < valuesInBase.length - 1; i++) {
-		if (valuesInBase[i + 1] / valuesInBase[i] < 5) {
-			throw new Error('Величины отличаются менее чем в 5 раз');
+		if (sl1() && typeIndex < 3) {
+			valueB = Math.round(valueB * [1000, 24, 1000][typeIndex]);
+			sluchValueM = 1;
 		}
-	}
+
+		let newSluchIndexSmallObject = smallObjects.length - 1 - sl(0, 2);
+		let newSluchIndexMediumObject = mediumObjects.length - 1 - sl(0, 2);
+
+		if (sluchIndexSmallObject < 3 && sl(0, 1)) {
+			valueVS = smallObjects[newSluchIndexSmallObject][1];
+			sluchValueS = 1;
+		}
+		if (sluchIndexMediumObject < 3 && sl(0, 1)) {
+			valueB = mediumObjects[newSluchIndexMediumObject][1];
+			sluchValueM = 1;
+			turnValueBToValueM = 1;
+		}
+
+		let toBaseCoeff = [
+			[0.001, 1, 1000, 1000000],
+			[1 / 3600, 1 / 60, 1, 24],
+			[0.001, 0.01, 1, 1000],
+			[1e-6, 1e-4, 1, 1e6],
+			[1e-6, 0.001, 1, 1e9]
+		][typeIndex];
+
+		let unitIndices = [
+			sluchValueS ? 1 : 0,
+			1,
+			2,
+			sluchValueM ? 2 : 3
+		];
+
+		let valuesInBase = [
+			valueVS * toBaseCoeff[unitIndices[0]],
+			valueS * toBaseCoeff[unitIndices[1]],
+			valueM * toBaseCoeff[unitIndices[2]],
+			valueB * toBaseCoeff[unitIndices[3]]
+		].sortNumeric();
+
+		for (let i = 0; i < valuesInBase.length - 1; i++) {
+			if (valuesInBase[i + 1] / valuesInBase[i] < 5) {
+				throw new Error('Величины отличаются менее чем в 5 раз');
+			}
+		}
 
 
-	// Итоговые названия объектов и значения
-	let arrayObjects = [
-		[verySmallObjects[sluchIndexVerySmallObject][0], smallObjects[newSluchIndexSmallObject][0]][sluchValueS],
-		smallObjects[sluchIndexSmallObject][0],
-		mediumObjects[sluchIndexMediumObject][0],
-		[bigObjects[sluchIndexBigObject][0], mediumObjects[newSluchIndexMediumObject][0]][turnValueBToValueM]
-	];
+		// Итоговые названия объектов и значения
+		let arrayObjects = [
+			[verySmallObjects[sluchIndexVerySmallObject][0], smallObjects[newSluchIndexSmallObject][0]][sluchValueS],
+			smallObjects[sluchIndexSmallObject][0],
+			mediumObjects[sluchIndexMediumObject][0],
+			[bigObjects[sluchIndexBigObject][0], mediumObjects[newSluchIndexMediumObject][0]][turnValueBToValueM]
+		];
 
 
-	let arrayValue = [
-		valueVS.ts() + ' ' + [measurements[0], measurements[1]][sluchValueS],
-		valueS.ts() + ' ' + measurements[1],
-		valueM.ts() + ' ' + measurements[2] + (timeSuffix ? ' ' + timeSuffix : ''),
-		valueB.ts() + ' ' + [measurements[3], measurements[2]][sluchValueM]
-	];
+		let arrayValue = [
+			valueVS.ts() + ' ' + [measurements[0], measurements[1]][sluchValueS],
+			valueS.ts() + ' ' + measurements[1],
+			valueM.ts() + ' ' + measurements[2] + (timeSuffix ? ' ' + timeSuffix : ''),
+			valueB.ts() + ' ' + [measurements[3], measurements[2]][sluchValueM]
+		];
 
-	left = arrayObjects.map((obj, i) => ({
-		expr: (value[typeIndex] + ' ' + obj).trim(),
-		solution: arrayValue[i]
-	}));
+		left = arrayObjects.map((obj, i) => ({
+			expr: (value[typeIndex] + ' ' + obj).trim(),
+			solution: arrayValue[i]
+		}));
 
 	}
 
