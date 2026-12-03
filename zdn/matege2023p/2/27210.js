@@ -3,75 +3,129 @@
 	retryWhileError(function () {
 		NAinfo.requireApiVersion(0, 2);
 
-		let widthRatio, heightRatio, volumeRatio;
-		do {
-			widthRatio = sl(2, 6);   // во сколько раз вторая коробка шире первой
-			heightRatio = sl(15, 60) / 10;  // во сколько раз первая коробка выше второй (1.5 – 6.0)
-			volumeRatio = (widthRatio * widthRatio) / heightRatio;  // V2 / V1
-		} while (Math.round(volumeRatio * 10) !== volumeRatio * 10 || volumeRatio > 20);
+		let key = '27210';
+		// Вопрос и формулировка — одним списком: только сочетания, которые есть у ФИПИ
+		// (ЕГЭ-база, задание 11, «Деталь имеет форму…») или в Открытом банке (27210 — объём,
+		// 25881 — площадь поверхности, «Найдите … многогранника»).
+		// У ФИПИ про объём вторая фраза одна: «Числа на рисунке обозначают длины рёбер
+		// в сантиметрах» (ФИПИ 40EDBF, все 10 заданий группы). Про площадь поверхности — три:
+		// так же (ФИПИ 6E952C), «…длины рёбер (в сантиметрах)» (ФИПИ 6DF52F) и «Цифры на рисунке…»
+		// (ФИПИ 4FA3F3). Оттуда взята только формулировка: фигуры у этих заданий про площадь
+		// другие (П- и С-образные), ступеньки среди них нет
+		let preferenceVariant = [
+			['объём', 'многогранник'],
+			['объём', 'деталь'],
+			['площадь поверхности', 'многогранник'],
+			['площадь поверхности', 'деталь'],
+			['площадь поверхности', 'деталь, в скобках'],
+			['площадь поверхности', 'деталь, цифры'],
+		].map((pair) => pair.join(': '));
+		let [question, wording] = preferenceVariant[getSelectedPreferenceFromList(key, preferenceVariant)].split(': ');
+		let isDetail = wording !== 'многогранник';
 
-		// Склонение слова «раз» в зависимости от числительного
-		let razForm = function(number) {
-			if (number % 1 !== 0) return 'раза';  // дробные: 1.5 раза, 2.5 раза
-			let intValue = Math.floor(number);
-			let lastDigit = intValue % 10;
-			let lastTwoDigits = intValue % 100;
-			if (lastTwoDigits >= 11 && lastTwoDigits <= 14) return 'раз';
-			if (lastDigit === 1) return 'раз';
-			if (lastDigit >= 2 && lastDigit <= 4) return 'раза';
-			return 'раз';
+		// Нижний параллелепипед a × d × (H − c), на нём в заднем левом углу
+		// верхний параллелепипед w × e × c; H — общая высота.
+		// При w = a верхний — во всю ширину нижнего, ступенька как у ФИПИ (40EDBF, C15157, DA70C8)
+		let a = sl(3, 7);
+		let d = sl(3, 7);
+		let w = sl(2, a);
+		let e = sl(2, d - 1);
+		let c = sl(2, 6);
+		let H = c + sl(1, 4);
+		// Координаты ступеньки: они же — концы подписываемых рёбер
+		let yStep = d - e;
+		let zStep = H - c;
+		// Проекция та же, что у drawRectilinearSolid: глубина рисуется под углом depthAngle
+		// с сокращением depthScale, поэтому заднее ребро сдвинуто вправо на kx·e и вверх на kz·e
+		// относительно переднего ребра верхнего параллелепипеда
+		let projection = rectilinearSolidProjection();
+		// Полная высота H подписана у заднего пунктирного ребра, как в прототипе.
+		// Это ребро должно лежать внутри передней грани верхнего параллелепипеда
+		// с запасом на подпись: иначе H читается как длина его правого ребра (а это c)
+		genAssert(w - projection.kx * e >= 1.1, 'подпись высоты у правого ребра верхнего параллелепипеда');
+		// Середина заднего ребра (там подпись H) должна быть внутри передней грани
+		// верхнего параллелепипеда, а не на шве с нижним: иначе H читается как длина
+		// передней кромки нижнего параллелепипеда
+		genAssert(H / 2 + projection.kz * e - zStep >= 0.5, 'подпись высоты на шве параллелепипедов');
+		// и ниже верхнего ребра этой грани: иначе H читается как длина этого ребра (а это w)
+		genAssert(H / 2 - projection.kz * e >= 0.5, 'подпись высоты на верхнем ребре верхнего параллелепипеда');
+
+		let polyhedron = new RectilinearSolid([
+			[0, 0, 0, a, d, zStep],
+			[0, yStep, zStep, w, d, H],
+		]);
+
+		let paint1 = function (ct) {
+			ct.drawRectilinearSolid(polyhedron, {
+				depthScale: projection.depthScale,
+				depthAngle: projection.depthAngle,
+				labels: [
+					{ from: [0, yStep, H], to: [0, d, H], text: e },
+					{ from: [0, d, H], to: [w, d, H], text: w },
+					{ from: [0, yStep, zStep], to: [0, yStep, H], text: c },
+					{ from: [0, d, 0], to: [0, d, H], text: H, direction: [1, 0] },
+					{ from: [0, 0, 0], to: [a, 0, 0], text: a },
+					{ from: [a, 0, 0], to: [a, d, 0], text: d },
+				],
+			});
 		};
 
-		let taskText = 'Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка в {heightRatio} {heightRaz} выше второй, а вторая в {widthRatio} {widthRaz} шире первой. Во сколько раз объём второй коробки больше объёма первой?';
-		taskText = taskText
-			.replace('{heightRatio}', heightRatio)
-			.replace('{heightRaz}', razForm(heightRatio))
-			.replace('{widthRatio}', widthRatio)
-			.replace('{widthRaz}', razForm(widthRatio));
+		let answer = question === 'объём' ? polyhedron.volume() : polyhedron.surfaceArea();
 
-		// Функция рисования двух коробок
-		let paintBoxes = function (ct) {
-			ct.translate(40, 30);
-			ct.scale(20, 20);
-			ct.lineWidth = 2 / 20;
+		// Решение: многогранник — нижний параллелепипед a × d × (H − c) и верхний w × e × c
+		let analys = 'Многогранник составлен из двух прямоугольных параллелепипедов: ' +
+			'нижнего с рёбрами $' + a + '$, $' + d + '$ и $' + H + '-' + c + '=' + zStep + '$ ' +
+			'и верхнего с рёбрами $' + w + '$, $' + e + '$ и $' + c + '$. ';
+		let lower = new Parallelepiped({width: a, depth: d, height: zStep});
+		let upper = new Parallelepiped({width: w, depth: e, height: c});
+		let lowerVolume = lower.volume;
+		let upperVolume = upper.volume;
+		let lowerArea = lower.surfaceArea;
+		let upperArea = upper.surfaceArea;
+		let contactArea = 2 * w * e;
+		if (question === 'объём') {
+			genAssert(lowerVolume + upperVolume === answer, 'решение расходится с ответом');
+			analys += 'Объём многогранника равен сумме их объёмов: ' +
+				'$' + a + '\\cdot' + d + '\\cdot' + zStep + '+' + w + '\\cdot' + e + '\\cdot' + c + '=' +
+				lowerVolume + '+' + upperVolume + '=' + answer + '$' + (isDetail ? ' см$^3$' : '') + '.';
+		} else {
+			genAssert(lowerArea + upperArea - contactArea === answer, 'решение расходится с ответом');
+			analys += 'Площадь поверхности многогранника равна сумме площадей поверхностей параллелепипедов ' +
+				'без двух прямоугольников $' + w + '\\times' + e + '$, которыми они соприкасаются: ' +
+				'$2\\cdot(' + a + '\\cdot' + d + '+' + a + '\\cdot' + zStep + '+' + d + '\\cdot' + zStep + ')+' +
+				'2\\cdot(' + w + '\\cdot' + e + '+' + w + '\\cdot' + c + '+' + e + '\\cdot' + c + ')-' +
+				'2\\cdot' + w + '\\cdot' + e + '=' +
+				lowerArea + '+' + upperArea + '-' + contactArea + '=' + answer + '$' + (isDetail ? ' см$^2$' : '') + '.';
+		}
 
-			// Первая коробка — высокая и узкая (слева)
-			ct.drawParallelepiped({
-				width: 3,
-				height: 9,
-				depth: 3,
-				angle: 30,
-				strokeStyle: om.primaryBrandColors[0],
-			}, [0, 3, 4], false, [0.5, 0.3]);
-
-			// Смещаем контекст для второй коробки: правее и вниз
-			ct.save();
-			ct.translate(7, 3);  // сдвиг вправо на 18 и вниз на 4 единицы
-
-			// Вторая коробка — низкая и широкая (справа)
-			ct.drawParallelepiped({
-				width: 8,
-				height: 3,
-				depth: 8,
-				angle: 30,
-				strokeStyle: om.primaryBrandColors[0],
-			}, [0, 3, 4], false, [0.5, 0.3]);
-
-			ct.restore();
-		};
+		let text = wording === 'многогранник' ?
+			'Найдите ' + question + ' многогранника, изображённого на рисунке (все двугранные углы прямые).' :
+			'Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). ' +
+			(wording === 'деталь, цифры' ? 'Цифры' : 'Числа') + ' на рисунке обозначают длины рёбер ' +
+			(wording === 'деталь, в скобках' ? '(в сантиметрах)' : 'в сантиметрах') + '. ' +
+			'Найдите ' + question + ' этой детали. ' +
+			'Ответ дайте в ' + (question === 'объём' ? 'кубических' : 'квадратных') + ' сантиметрах.';
 
 		NAtask.setTask({
-			text: taskText,
-			answers: volumeRatio,
+			text: text,
+			answers: answer,
+			analys: analys,
+			preference: [preferenceVariant],
 		});
 
 		NAtask.modifiers.addCanvasIllustration({
-			width: 400,
-			height: 400,
-			paint: paintBoxes,
+			width: 300,
+			height: 300,
+			paint: paint1,
 		});
-
-		NAtask.modifiers.allDecimalsToStandard();
 	}, 1000);
 })();
-// https://mathb-ege.sdamgia.ru/problem?id=523577
+// 27210 25871 25875 25873 25877 25879 (объём)
+// 25881 25883 25885 25887 25889 (площадь поверхности)
+// https://math-ege.sdamgia.ru/problem?id=27210
+// По мотивам ФИПИ 40EDBF C15157 DA70C8: та же деталь-ступенька, но у ФИПИ полная высота подписана
+// у правого ребра, а у C15157 и DA70C8 ещё и одно из рёбер верхнего параллелепипеда равно 1 —
+// таких данных шаблон не выдаёт; данные 40EDBF (a = d = w = 3, e = c = 2, H = 4) выдаёт.
+// У ФИПИ 02985D, 2D7A61 и 450281 — та же Г-образная ступенька, но повёрнутая: высокая часть
+// слева, низкая справа, ступень идёт по ширине, а не вглубь, как здесь; такого
+// расположения шаблон не рисует
