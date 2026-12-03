@@ -1,5 +1,8 @@
 (function () {
 	'use strict';
+	// Дробные данные здесь нужны по смыслу задачи (md/random.md, «Режимы печати»)
+	if (sluchch.onlyIntegers)
+		throw new Error('Шаблон не работает в режиме печати «только целые»: точка A должна лежать не рядом с целым числом');
 	retryWhileError(function () {
 		NAinfo.requireApiVersion(0, 2);
 

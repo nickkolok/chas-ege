@@ -13,22 +13,18 @@ var a = intoAnotherSystem(a10,10,m);
 var b = intoAnotherSystem(b10,10,n);
 var C = intoAnotherSystem(c10,10,2);
 
-window.vopr.txt='Дано: a='+a+'<sub>'+m+'</sub>, b='+b+'<sub>'+n+'</sub>. Какое из чисел С, записанных в двоичной системе счисления, удовлетворяет неравенству a &lt; C &lt; b?'+
+// Основание системы — нижним индексом; \mathrm — чтобы буквы шестнадцатеричной записи были прямыми
+window.vopr.txt='Дано: $a=\\mathrm{'+a+'}_{'+m+'}$, $b=\\mathrm{'+b+'}_{'+n+'}$. Какое из чисел $C$, записанных в двоичной системе счисления, удовлетворяет неравенству $a < C < b$?'+
 	'<br/>';//Добавляем пустую строку между вопросом и вариантами ответа
 window.vopr.ver=[
 	C,
 ];
-var wrongAnswers = [];
-for (var i = 0; i < 2; i++) {
-	var x = sluchch(10,a);
-	var y = intoAnotherSystem(x,10,2);
-	wrongAnswers[i]=y;
-}
-for (var i = 2; i < 4; i++) {
-	x = sluchch(b,1000);
-	y = intoAnotherSystem(x,10,2);
-	wrongAnswers[i]=y;
-}
+// Неверные ответы: два числа меньше a и два больше b. Границы — десятичные a10 и b10:
+// a и b — записи в системах m и n (строки, у шестнадцатеричной — с буквами).
+// Каждый диапазон — один раз: arrayOfUniqueValues даёт два разных числа из него
+var wrongAnswers = arrayOfUniqueValues(2, 1, a10 - 1).concat(arrayOfUniqueValues(2, b10 + 1, 1100)).map(function(x) {
+	return intoAnotherSystem(x, 10, 2);
+});
 window.vopr.nev=wrongAnswers;
 window.vopr.rsh='';
 
