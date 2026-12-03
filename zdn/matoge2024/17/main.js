@@ -14,4 +14,4 @@ window.nomer=[
 	356927,
 	356962,
 ].iz();
-window.comment = 'Четырехугольники';
+window.comment = 'Четырёхугольники';
