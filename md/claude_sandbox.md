@@ -50,7 +50,7 @@ npm install --no-save grunt-cli canvas   # одной командой, см. ho
 | Сырые файлы и патч PR | `curl https://raw.githubusercontent.com/…`, `curl https://patch-diff.githubusercontent.com/raw/nickkolok/chas-ege/pull/N.patch` | да |
 | Состояние, автор, заголовок, **описание** PR | `gh api -X GET search/issues` (ниже) | да |
 | REST `repos/nickkolok/chas-ege/…` (PR, база, ветка, **комментарии**, CI) | `gh api` / `curl api.github.com` | **нет**: 403 «GitHub access to this repository is not enabled for this session» |
-| **Комментарии** PR | зеркало `chas-ege-ellariya/chas-ege-comments`, `fullJSON/N.json` (ниже) | да, с отставанием до нескольких часов |
+| **Комментарии** PR | зеркало `chas-ege-ellariya/chas-ege-comments`, `fullJSON/N.json` (ниже) | да, но с отставанием: последние комментарии могут не дойти — сверять с поиском (ниже) |
 | REST по своему форку | `gh api repos/<свой ник>/chas-ege/…` | да |
 | GraphQL | `gh api graphql` | **нет**, ни для какого репозитория |
 | Страница PR на github.com | `curl` | **нет** (403); через WebFetch — да, но см. ниже |
@@ -105,17 +105,64 @@ for (const n of process.argv.slice(1).map(Number)) {
 
 Комментарии PR основного репозитория выгружает скрипт в репозиторий
 `chas-ege-ellariya/chas-ege-comments` (автогенерируемый, править его не нужно). Если он подключён
-к сессии, клон лежит рядом с рабочей копией: `../chas-ege-comments`. Файл `fullJSON/<N>.json` —
-`{"pr_number": N, "comments": […]}`, комментарии — как в REST GitHub: `user.login`, `created_at`,
-`body`, у комментариев к строке кода ещё `path` и `line`.
+к сессии, клон лежит рядом с рабочей копией: `../chas-ege-comments`; если нет — один файл берут
+`curl -sSf https://raw.githubusercontent.com/chas-ege-ellariya/chas-ege-comments/main/fullJSON/<N>.json`
+(на отсутствующий файл — код 22, 404).
 
-- Свежесть — по последнему коммиту: `git -C ../chas-ege-comments pull -q && git -C ../chas-ege-comments log -1 --format=%ci`.
-  Зеркало обновляется несколько раз в день, поэтому комментарии последних часов могут ещё не попасть
-  в выгрузку; число комментариев из поиска (`comments`) больше, чем в файле, — значит, отстаёт.
+Файл `fullJSON/<N>.json` — `{"pr_number": N, "comments": […]}`, комментарии — как в REST GitHub:
+`user.login`, `created_at`, `body`, `html_url`; у замечаний к строкам кода ещё `path`, `line`, `diff_hunk`,
+`in_reply_to_id`. Сначала идут обычные комментарии (`html_url` с `#issuecomment-`), потом замечания
+к строкам (`#discussion_r`), поэтому для хронологии их сортируют по `created_at`.
+
+- **У замечания к строке `line` часто `null`**: строку изменили следующие коммиты, номер остался
+  в `original_line` (02.12.2026 — у 473 замечаний из 665). Номер строки — `c.line ?? c.original_line`.
+- **Итоговых текстов ревью нет**: одобрение или «Request changes» с текстом (`…#pullrequestreview-N`)
+  в зеркало не попадает, только обычные комментарии и замечания к строкам. Ассистенты-ревьюеры пишут
+  итог обычным комментарием, он есть. Не появились ли итоги ревью — по видам ссылок во всех файлах:
+
+  ```bash
+  node -e 'const fs = require("fs"), dir = "../chas-ege-comments/fullJSON", n = {};
+  for (const f of fs.readdirSync(dir)) for (const c of JSON.parse(fs.readFileSync(dir + "/" + f)).comments) {
+  	const k = c.html_url.replace(/.*#/, "").replace(/[0-9]+$/, ""); n[k] = (n[k] || 0) + 1; }
+  console.log(n);'
+  # { 'issuecomment-': 11123, discussion_r: 665 }
+  ```
 - Нет файла — PR в зеркале нет (02.12.2026 в нём 345 PR, от #585 до #3963).
-- Почти половина комментариев — `chas-ege-taskbot` (примеры задач, `ПРИМЕРЫ_ЗАДАЧ`), ещё часть —
-  короткие отзывы «`ЗАМЕЧАНИЙ_НЕТ`»; замечания ревьюеров — остальное. Без этих двух видов, по строке
-  на комментарий:
+
+**Свежесть — по каждому PR, а не по последнему коммиту зеркала.** Коммит зеркала мог быть недавно,
+а файлы PR — не обновлены: 02.12.2026 последний коммит зеркала был в 15:33 UTC, а самые новые
+комментарии в файлах — около 04:00 UTC; у 10 PR пачки из 12 в зеркале не было от 1 до 5 последних
+комментариев. Число обычных комментариев PR даёт поиск (`comments`, «Описание и состояние PR —
+поиском» выше); замечания к строкам он не считает, поэтому сравнивают только `#issuecomment-`:
+
+```bash
+PRS="1078 1280 3963 4006"
+gh api -X GET search/issues -f per_page=100 -f q="repo:nickkolok/chas-ege is:pr $PRS" > /tmp/prs.json
+node -e '
+const fs = require("fs");
+const items = JSON.parse(fs.readFileSync(process.argv[1], "utf8")).items;
+for (const n of process.argv.slice(2).map(Number)) {
+	const it = items.find((x) => x.number === n);
+	const f = `../chas-ege-comments/fullJSON/${n}.json`;
+	if (!fs.existsSync(f)) { console.log(`#${n}: нет в зеркале, в PR комментариев ${it.comments}`); continue; }
+	const comments = JSON.parse(fs.readFileSync(f, "utf8")).comments;
+	const inMirror = comments.filter((c) => c.html_url.includes("#issuecomment-")).length;
+	const last = comments.map((c) => c.created_at).sort().pop();
+	console.log(`#${n}: в зеркале ${inMirror} из ${it.comments}${inMirror < it.comments ? " — не хватает " + (it.comments - inMirror) : ""}, последний ${last}`);
+}' /tmp/prs.json $PRS
+# #1078: в зеркале 35 из 43 — не хватает 8, последний 2026-12-02T00:39:45Z
+# #1280: в зеркале 35 из 44 — не хватает 9, последний 2026-12-02T00:56:10Z
+# #3963: в зеркале 9 из 13 — не хватает 4, последний 2026-12-02T01:50:34Z
+# #4006: нет в зеркале, в PR комментариев 0
+```
+
+Недостающие комментарии — самые новые (после «последнего»), их читают через WebFetch
+(«Чтение страниц» ниже) с просьбой пересказать только то, что написано после этого времени.
+
+**Что читать.** Почти половина комментариев — `chas-ege-taskbot` (примеры задач, `ПРИМЕРЫ_ЗАДАЧ`),
+ещё часть — отзывы «`ЗАМЕЧАНИЙ_НЕТ`». Бота можно пропускать, а у отзывов «`ЗАМЕЧАНИЙ_НЕТ`» бывает
+раздел «Вне скоупа / follow-up» — предложение отдельного PR (так из отзыва к #3963 вырос #4002).
+Ниже по строке на комментарий, по времени; у «`ЗАМЕЧАНИЙ_НЕТ`» — только такой раздел, если он есть:
 
 ```bash
 node -e '
@@ -123,17 +170,27 @@ const fs = require("fs");
 for (const n of process.argv.slice(1)) {
 	const f = `../chas-ege-comments/fullJSON/${n}.json`;
 	if (!fs.existsSync(f)) { console.log(`#${n}: нет в зеркале`); continue; }
-	for (const c of JSON.parse(fs.readFileSync(f, "utf8")).comments) {
-		if (c.user.login === "chas-ege-taskbot" || c.body.slice(0, 200).includes("ЗАМЕЧАНИЙ_НЕТ")) continue;
-		console.log(`#${n} ${c.created_at.slice(0, 16)} ${c.user.login}${c.path ? " @" + c.path + ":" + c.line : ""}: ${c.body.replace(/\s+/g, " ").slice(0, 300)}`);
+	const comments = JSON.parse(fs.readFileSync(f, "utf8")).comments;
+	comments.sort((a, b) => a.created_at.localeCompare(b.created_at));
+	for (const c of comments) {
+		if (c.user.login === "chas-ege-taskbot") continue;
+		let body = c.body;
+		if (body.slice(0, 200).includes("ЗАМЕЧАНИЙ_НЕТ")) {
+			const k = body.search(/Вне скоупа|follow-up/i);
+			if (k < 0) continue;
+			body = "ЗАМЕЧАНИЙ_НЕТ … " + body.slice(k);
+		}
+		const where = c.path ? ` @${c.path}:${c.line ?? c.original_line}` : "";
+		console.log(`#${n} ${c.created_at.slice(0, 16)} ${c.user.login}${where}: ${body.replace(/\s+/g, " ").slice(0, 300)}`);
 	}
-}' 3919 3449
-# #3919 2026-12-02T10:11 chas-ege-yuliya: Обрати внимание на математику генерации тестов: 1. Формула `let thirdGames = …
-# #3449 2026-11-07T21:09 chas-ege-yuliya: Привет! Пара досадных мелочей в новом шаблоне: 1. **Неоднородное форматирование чисел (LaTeX):** …
+}' 3963
+# #3963 2026-12-01T20:06 chas-ege-yuliya: В добавленных комментариях не закрыта открывающая кавычка `«`: …
+# #3963 2026-12-01T20:10 chas-ege-vega: ЗАМЕЧАНИЙ_НЕТ … Вне скоупа / follow-up: у несловарного «печенье» суффиксный шаблон даёт …
+# …
 ```
 
 Полный текст замечания — тот же `body` без `.slice`. На ревью 02.12.2026 так прочитаны комментарии
-44 PR пачки за секунды, без WebFetch.
+пачек в 44 и в 28 PR за секунды, без WebFetch.
 
 ### База PR без REST
 
