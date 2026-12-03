@@ -22,18 +22,20 @@
 		let year = sl(story === 0 ? 2021 : 2000, 2025);
 		let month = sl(0, 11);
 		let dates = [].N(28).filter(day => story === 12 || ![0, 6].includes(new Date(year, month, day).getDay()));
-		let values = dates.map(() => +(base + step * sl(0, 12)).toFixedLess(3));
+		let stepsCount = 12;
+		let values = dates.map(() => +sl(base, base + stepsCount * step, step).toFixedLess(3));
 		let left = period ? sl(0, dates.length - 4) : 0;
 		let right = period ? sl(left + 2, dates.length - 1) : dates.length - 1;
 		let selected = values.slice(left, right + 1);
+		let selectedDates = dates.slice(left, right + 1);
 		let minimum = selected.minE();
 		let maximum = selected.maxE();
 		let targetIndex = sl(left, right);
 		let targetValue = values[targetIndex];
 		let answers = [minimum, maximum, +(maximum - minimum).toFixedLess(3),
-		    dates[left + selected.indexOf(minimum)], dates[left + selected.indexOf(maximum)],
-		    dates[left + selected.lastIndexOf(minimum)], dates[left + selected.lastIndexOf(maximum)],
-		    dates[left + selected.indexOf(targetValue)], targetValue];
+		    selectedDates[selected.indexOf(minimum)], selectedDates[selected.indexOf(maximum)],
+		    selectedDates[selected.lastIndexOf(minimum)], selectedDates[selected.lastIndexOf(maximum)],
+		    selectedDates[selected.indexOf(targetValue)], targetValue];
 		let periodText = 'в период с ' + dates[left] + '-го по ' + dates[right] + '-е включительно';
 		let questions = [
 		    'Найдите наименьшее значение ' + periodText + '.', 'Найдите наибольшее значение ' + periodText + '.',
@@ -51,7 +53,7 @@
 		        'По горизонтали указаны числа месяца, по вертикали — значения в ' + units + '. ' +
 		        'Для наглядности точки соединены линиями. ' +
 		        (story === 0 ? 'На графике приведены учебные данные. ' : '') + questions[question] +
-		        ([3, 4, 5, 6, 7].includes(question) ? '' : ' Ответ дайте в ' + units + '.'),
+		        (['firstMinimum', 'firstMaximum', 'lastMinimum', 'lastMaximum', 'firstAtValue'].includes(preferenceQuestion[question]) ? '' : ' Ответ дайте в ' + units + '.'),
 		    answers: answers[question], preference: [preferenceStory, preferenceQuestion, preferencePeriod],
 		});
 		let xMin = dates[0] - 0.5, xMax = dates[dates.length - 1] + 0.5;
@@ -59,48 +61,48 @@
 		    dataArray: [[dates, values].T()], width: '760px', height: '400px',
 		    options: {axes: {xaxis: {min: xMin, max: xMax,
 		        ticks: [[xMin, '']].concat(dates.slice().dopFixedLess(0), [[xMax, '']])},
-		        yaxis: {min: base - step, max: base + 13 * step, tickInterval: step}}, seriesDefaults: {showMarker: true}},
+		        yaxis: {min: base - step, max: base + (stepsCount + 1) * step, tickInterval: step}}, seriesDefaults: {showMarker: true}},
 		});
 		NAtask.modifiers.allDecimalsToStandard();
 	}, 1000);
 })();
 // ФИПИ, ЕГЭ база, задание 3.
-// 3.77: E12BE3
-// 3.78: 21438D
-// 3.79: 5D815B
-// 3.80: 2288DB
-// 3.81: E4B546
-// 3.85: 23FCCF
-// 3.86: 57E7EB
-// 3.87: 18D73D
-// 3.88: 2D902B
-// 3.89: FF4752
-// 3.90: F24642
-// 3.91: B70E0B
-// 3.92: 7928EC
-// 3.93: 0C8872
-// 3.94: 2FD0A6
-// 3.95: 070E25
-// 3.96: 8D8CEF
-// 3.97: 3A77D9
-// 3.98: 359DFC
-// 3.104: 5E4ED5
-// 3.105: DC8B01
-// 3.106: FDCD5C
-// 3.107: D92C83
-// 3.108: 4D84B1
-// 3.109: BF0B87
-// 3.110: F4A694
-// 3.111: 0F2A60
-// 3.112: E50D9D
-// 3.113: 4E83A2
-// 3.114: 2A40CC
-// 3.115: 180167
-// 3.116: 320A8A
-// 3.129: 0C1A94
-// 3.130: 1538DE
-// 3.132: 39D0A1
-// 3.133: 565739
-// 3.134: 0A3E7C
-// 3.135: 66FD28
-// 3.136: D8385A
+// E12BE3
+// 21438D
+// 5D815B
+// 2288DB
+// E4B546
+// 23FCCF
+// 57E7EB
+// 18D73D
+// 2D902B
+// FF4752
+// F24642
+// B70E0B
+// 7928EC
+// 0C8872
+// 2FD0A6
+// 070E25
+// 8D8CEF
+// 3A77D9
+// 359DFC
+// 5E4ED5
+// DC8B01
+// FDCD5C
+// D92C83
+// 4D84B1
+// BF0B87
+// F4A694
+// 0F2A60
+// E50D9D
+// 4E83A2
+// 2A40CC
+// 180167
+// 320A8A
+// 0C1A94
+// 1538DE
+// 39D0A1
+// 565739
+// 0A3E7C
+// 66FD28
+// D8385A
