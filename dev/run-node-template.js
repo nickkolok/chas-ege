@@ -250,6 +250,38 @@ evalInWindow(`
 	};
 	// С --text alert — в stderr: в stdout он разорвал бы строки задач
 	window.alert = function (msg) { (opts.text ? console.error : console.log)('[alert] ' + msg); };
+	// jsdom не реализует URL.createObjectURL — на нём падают шаблоны, которые
+	// подкладывают картинку через Blob (например, matege2024p/9/324467).
+	// Отдаём data: URL: содержимое Blob достаём синхронно из его jsdom-реализации.
+	// Buffer внутри окна нет, поэтому base64 собираем через btoa.
+	// Картинку по такому адресу шаблон грузит в onload (new Image()), а раннер снимает холст
+	// сразу после paint: задача генерируется, но чертёж пустой. Об этом — одна строка в stderr.
+	if (typeof window.URL.createObjectURL !== 'function') {
+		var objectUrlWarned = false;
+		window.URL.createObjectURL = function (blob) {
+			if (!objectUrlWarned) {
+				objectUrlWarned = true;
+				console.error('[run-node-template] URL.createObjectURL: картинка из Blob грузится в onload, '
+					+ 'после того как раннер снял холст, — на чертеже её не будет');
+			}
+			try {
+				var implSym = Object.getOwnPropertySymbols(blob).find(function (s) {
+					return String(s).indexOf('impl') !== -1;
+				});
+				var bytes = implSym ? blob[implSym]._buffer : null;
+				if (bytes) {
+					var str = '';
+					for (var i = 0; i < bytes.length; i += 8192) {
+						str += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+					}
+					return 'data:' + (blob.type || 'application/octet-stream') +
+						';base64,' + window.btoa(str);
+				}
+			} catch (e) { /* незнакомый Blob — отдадим заглушку */ }
+			return 'blob:jsdom-stub';
+		};
+		window.URL.revokeObjectURL = function () {};
+	}
 	// lib/canvas.js расширяет CanvasRenderingContext2D.prototype при загрузке.
 	// С npm-пакетом «canvas» jsdom даёт настоящие 2D-контексты, но сам класс на
 	// window не выставляет — достаём его через пробный контекст, иначе
