@@ -85,14 +85,16 @@
 		// (27193, «Найдите … многогранника») и ФИПИ (ЕГЭ-база, задание 11, «Деталь имеет форму…»).
 		// У ФИПИ такая деталь — верхний параллелепипед уже нижнего и во всю его глубину — есть
 		// только в группе про площадь поверхности: «…длины рёбер (в сантиметрах)» (77C1DF, 3AEB5C)
-		// и «…длины рёбер в сантиметрах» (FA53EE); в группе про объём такой фигуры нет
-		let preferenceVariant = [
-			['площадь поверхности', 'многогранник'],
-			['объём', 'многогранник'],
-			['площадь поверхности', 'деталь, в скобках'],
-			['площадь поверхности', 'деталь'],
-		].map((pair) => pair.join(': '));
-		let [question, wording] = preferenceVariant[getSelectedPreferenceFromList(key, preferenceVariant)].split(': ');
+		// и «…длины рёбер в сантиметрах» (FA53EE); в группе про объём такой фигуры нет.
+		// Метки preference — идентификаторы, вопрос и формулировка — по метке из variants
+		let variants = {
+			surfaceAreaPolyhedron: ['площадь поверхности', 'многогранник'],
+			volumePolyhedron: ['объём', 'многогранник'],
+			surfaceAreaDetailCmInBrackets: ['площадь поверхности', 'деталь, в скобках'],
+			surfaceAreaDetail: ['площадь поверхности', 'деталь'],
+		};
+		let preferenceVariant = Object.keys(variants);
+		let [question, wording] = variants[preferenceVariant[getSelectedPreferenceFromList(key, preferenceVariant)]];
 		let isVolume = question === 'объём';
 
 		let paint1 = function(ctx) {
@@ -139,8 +141,8 @@
 
 })();
 //27193 25671 25673 25675 25677 25679
-// ФИПИ, деталь, «(в сантиметрах)» (preference площадь поверхности: деталь, в скобках): 77C1DF 3AEB5C
-// ФИПИ, деталь, «в сантиметрах» (preference площадь поверхности: деталь): FA53EE
+// ФИПИ, деталь, «(в сантиметрах)» (preference surfaceAreaDetailCmInBrackets): 77C1DF 3AEB5C
+// ФИПИ, деталь, «в сантиметрах» (preference surfaceAreaDetail): FA53EE
 // Остальные задания групп ФИПИ «деталь с прямыми двугранными углами» (ЕГЭ-база, задание 11) —
 // другие фигуры (С- и П-образные, с вырезом, ступенькой и т. п.): шаблон их не выдаёт
 
