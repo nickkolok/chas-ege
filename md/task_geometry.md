@@ -39,6 +39,22 @@ ctx.signVertices(points, letters);
 ctx.signVertices(points, letters, {above: [2, 3]});
 ```
 
+Если подписи нужны не по вертикальным отступам, а наружу от центра фигуры,
+задайте `awayFrom` — точку, от которой подписи отодвигаются, и `distance`
+(по умолчанию 20): положение считает `labelPositionAwayFrom()`, а `above`,
+`offsetBelow` и `offsetAbove` не используются. Координаты `awayFrom` — те же,
+что у `points` (до отражения оси Y); для фигуры, центрированной в начале
+координат, это `{x: 0, y: 0}`. Расстояние отсчитывается от точки привязки текста,
+поэтому при `awayFrom` буквы по умолчанию ставятся по центру (`textAlign: 'center'`,
+`textBaseline: 'middle'`); явно заданные `textAlign` и `textBaseline` важнее.
+Вершина, совпадающая с `awayFrom` (например, центр O среди подписываемых точек), — `RangeError`:
+направление «наружу» для неё не определено, поэтому такую точку в `points` не включают
+и подписывают отдельно.
+
+```js
+ctx.signVertices(points, letters, {awayFrom: {x: 0, y: 0}, distance: 18});
+```
+
 
 ## Построение чертежа
 
@@ -58,6 +74,27 @@ ctx.signVertices(points, letters, {above: [2, 3]});
 Ломаную через последовательные точки `(xs[i], ys[i])` рисует `ctx.drawPolyline(xs, ys)`
 (например, график по массивам времён и значений); стиль линий — текущие `strokeStyle`/`lineWidth`,
 третий аргумент `dotRadius` добавляет закрашенные точки в вершинах.
+Угол на чертеже отмечает `ctx.arcBetweenSegments(points)` (`lib/canvas.js`):
+три точки `[previous, vertex, next]` задают угол при вершине `vertex`,
+четыре — угол между двумя отрезками при их пересечении. Для прямого угла
+рисуется значок прямого угла, иначе — дуга. Точки передаются как есть
+(например, `points` после `autoScale()`); разворачивать их вручную
+в плоский массив `[points[0].x, points[0].y, …]` не нужно, хотя прежняя
+запись координатами тоже поддерживается. Второй аргумент — радиус дуги
+(по умолчанию 20), третий — `true`, если значок прямого угла нужен
+независимо от величины угла. Несколько дуг подряд рисует
+`ctx.arcBetweenSegmentsCount(points, radius, number, step)`.
+Весь массив `points` передают, только если в нём ровно три точки:
+у треугольника с добавленной вершиной (например, основанием высоты)
+их четыре, и это уже угол между отрезками, а не при вершине;
+в таком случае нужные точки перечисляют явно.
+
+```js
+ctx.arcBetweenSegments(points);//угол при вершине points[1], если в points три точки
+ctx.arcBetweenSegments([points[0], points[1], points[2]]);//то же, когда точек у фигуры больше
+ctx.arcBetweenSegments([points[2], points[0], points[3]], 15, true);//значок прямого угла при points[0]
+```
+
 Следует использовать классы `Triangle` и т.д., если это требуется в задаче.
 Чертёж должен соответствовать условию задачи
 (т.е. его элементы должны быть пропорциональны тем, что описаны в условии);
@@ -87,6 +124,30 @@ ctx.signVertices(points, letters, {above: [2, 3]});
   по матрице смежности в формате `ctx.drawFigure()`:
   истинный `connectionMatrix[i][j]` даёт отрезок `points[i+1]`—`points[j]`.
   Рёбра уже заданы матрицей — не перечисляйте их вручную второй раз.
+
+Подпись у середины ребра (например, вероятность на ветви дерева) рисует
+`ctx.signSegmentInMiddle(x1, y1, x2, y2, letter, length, maxLength)` из `lib/canvas.js`;
+сторона отрезка выбирается случайно. Если сторона важна, используйте
+`ctx.signSegmentOnSide(x1, y1, x2, y2, letter, length, maxLength, side)`:
+`side = 1` — по нормали, повёрнутой на +90° от направления отрезка
+(в координатах холста, где ось y направлена вниз, — по часовой стрелке:
+у отрезка слева направо подпись снизу), `side = -1` — по противоположной.
+Нормаль считается через `atan2`, поэтому при перестановке концов отрезка
+сторона меняется на противоположную.
+`side` умножает расстояние `length`, поэтому передают ровно `1` или `-1`:
+`2` молча поставит подпись вдвое дальше, а `0` (как и пропущенный `side`) считается `1`.
+Расстояние отсчитывается от точки привязки текста: чтобы подпись стояла
+на нормали симметрично, рисуйте с `ctx.textAlign = 'center'` и `ctx.textBaseline = 'middle'`.
+
+Если сторону удобнее задать не направлением отрезка, а точкой
+(«снаружи фигуры» — со стороны, где нет её центра), та же подпись у середины
+ребра получается из `labelPositionOutsideSegment()` (см. выше):
+
+```js
+let [mx, my] = coordinatesMiddleOfSegment(x1, y1, x2, y2);
+let label = labelPositionOutsideSegment({x: mx, y: my}, {x: x1, y: y1}, {x: x2, y: y2}, center, 18);
+ctx.fillText(letter, label.x, label.y);
+```
 
 Расстояние от точки до отрезка: `distanceFromPointToSegment(point, segmentStart, segmentEnd)`.
 Расстояние между двумя точками плоскости (например, вершинами после `autoScale()`)
@@ -171,6 +232,8 @@ let visibility = facesVisibility(vertices, points2D, faces);
 ct.drawFigure(points2D, dashHiddenEdges(prism.connectionMatrix, faces, visibility, [7, 5]));
 ```
 
+У параллелепипеда (`Parallelepiped`) и куба (`Cube`) грани тоже есть — `par.faces` (нижнее основание, верхнее, затем четыре боковые; порядок вершин см. `verticesOfFigure` — верхнее основание начинается с вершины над `D`), перечислять их вручную не нужно.
+
 Примеры: `zdn/matege2024b/13/510140.js`, `514225.js`, `526994.js`.
 
 ## Деталь с прямыми двугранными углами
@@ -186,6 +249,12 @@ ct.drawFigure(points2D, dashHiddenEdges(prism.connectionMatrix, faces, visibilit
 * `ct.drawRectilinearSolid(solid, {labels})` рисует деталь в кабинетной проекции,
   вписанной в холст: невидимые рёбра — штрихом, подписи `labels` — у середины
   ребра `from`–`to`, снаружи от рисунка или в сторону `direction` (в координатах холста).
+* `rectilinearSolidProjection(o)` — проекция `drawRectilinearSolid()`:
+  `{depthScale, depthAngle, kx, kz, project, toViewer}`, где
+  `kx = depthScale·cos(depthAngle)`, `kz = depthScale·sin(depthAngle)` — сдвиг
+  заднего ребра относительно переднего. Нужна, чтобы проверить положение подписей
+  (`genAssert`), не переписывая формулу проекции в шаблоне; тот же `o` передаётся
+  в `drawRectilinearSolid()`. Ср. `parallelepipedVertices()`/`parallelepipedSize()`.
 
 ```js
 // Ступенька: нижний параллелепипед a × d × c, сзади на нём верхний a × (d − s) × (h − c)
