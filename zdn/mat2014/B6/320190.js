@@ -1,7 +1,7 @@
 (function() {
 	'use strict';
 	NAinfo.requireApiVersion(0, 2);
-	let pass = om.rusbukv.filter(letter => !['Ъ', 'Ы', 'Ь'].includes(letter)).iz();
+	let pass = om.rusbukv.filter(letter => !['Ъ', 'Ы', 'Ь', 'Й', 'Ё'].includes(letter)).iz();
 	let located = sl1();
 
 	retryWhileError(function() {
@@ -12,12 +12,12 @@
 		genAssertZ1000(answers);
 
 		NAtask.setTask({
-			text: 'На борту самолёта ' + chislitM(zapasn, 'место', 'места', 'мест') + (located ? ' ' + chislit(zapasn, 'расположено', 'расположены', 'расположены') : '') + ' рядом с запасными выходами и ' + chislitM(peregorodk, 'место', 'места', 'мест') +
+			text: 'На борту самолёта ' + chislitlx(zapasn, 'место') + (located ? ' ' + chislit(zapasn, 'расположено', 'расположены', 'расположены') : '') + ' рядом с запасными выходами и ' + chislitlx(peregorodk, 'место') +
 				(located ? ' —' : '') + ' за перегородками, разделяющими салоны.' +
 				' Все эти места удобны для пассажира высокого роста. Остальные места неудобны. Пассажир ' + pass +
 				'. высокого роста. ' +
 				'Найдите вероятность того, что на регистрации при случайном выборе места пассажиру ' + pass + '. ' +
-				'достанется удобное место, если всего в самолёте ' + chislitM(vsego, 'место', 'места', 'мест') + '.',
+				'достанется удобное место, если всего в самолёте ' + chislitlx(vsego, 'место') + '.',
 			answers,
 		});
 	}, 1000);
