@@ -1,0 +1,64 @@
+(function() {
+	retryWhileError(function() {
+		NAinfo.requireApiVersion(0, 2);
+
+		let side = sl(5, 20);
+		let a = sl(5, 20);
+
+		const trp = new Trapezoid({
+			lengths: {
+				lengthAB: a,
+				lengthBC: side,
+				lengthCD: slKrome(a, 5, 20),
+				lengthDA: side,
+			},
+			supplementary: {
+				calculateHeights: true,
+			}
+		});
+		genAssertAlmostInteger(trp.lengthHeightACD, 'Высота не целая');
+
+		let rand = trp.lengthAB < trp.lengthCD ? 1 : 0;
+
+		let tg = [trp.angleAInRadians, trp.angleDInRadians][rand].tg();
+		genAssertZ1000(tg);
+
+		trp.addVertexToConnectionMatrix([trp.heightCAB.pe, trp.heightACD.pe][rand], ['C', 'A'][rand]);
+
+		let points = autoScale(trp.vertices);
+
+		let paint1 = function(ctx) {
+
+			ctx.translateToCenter();
+
+			ctx.scale(1, -1);
+			ctx.strokeStyle = om.secondaryBrandColors.iz();
+
+			ctx.lineWidth = 2;
+			ctx.drawFigure(points, trp.connectionMatrix);
+
+			ctx.strokeStyle = om.primaryBrandColors.iz();
+			if (rand) {
+				ctx.arcBetweenSegments([points[2], points[3], points[0]], 15);
+			} else {
+				ctx.arcBetweenSegments([points[1], points[0], points[3]], 15);
+			}
+		};
+
+		NAtask.setTask({
+			text: `В равнобедренной трапеции одно из оснований равно $${trp.lengthAB}$, а другое – $${trp.lengthCD}$. Высота трапеции равна $${trp.lengthHeightACD}$. Найдите тангенс острого угла трапеции.`,
+			answers: tg,
+			authors: ['Александра Суматохина'],
+		});
+
+		NAtask.modifiers.allDecimalsToStandard(true);
+
+		NAtask.modifiers.addCanvasIllustration({
+			width: 400,
+			height: 400,
+			paint: paint1,
+		});
+
+	}, 2000);
+})();
+// https://base.mathege.ru/clones/?position=16&parent=6708
