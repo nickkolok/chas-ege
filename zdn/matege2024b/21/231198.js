@@ -24,7 +24,7 @@
 		let solutions = 0;
 		for (let c = 0; c <= questionsTotal; c++) {
 			let difference = pointsForCorrect * c - score;
-			if (difference < 0 || difference % pointsForWrong !== 0)
+			if (difference < 0 || !difference.kratno(pointsForWrong))
 				continue;
 			let wrong = difference / pointsForWrong;
 			if (wrong < 1 || c + wrong > questionsTotal)
