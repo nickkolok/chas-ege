@@ -15,11 +15,10 @@
             'двенадцать', 'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать',
             'девятнадцать'];
         let firstCountWord = lx[cardinal[firstCountNumber]].r;
-        let ordinal = om.porchisl[secondCountNumber];
 
         NAtask.setTask({
             text: 'Среднее арифметическое ' + firstCountWord + wordVarious + 'натуральных чисел равно ' + '$' + firstArithmeticSum + '$' + '. Среднее арифметическое ' +
-                'этих чисел и ' + ordinal.r[2] + ' числа равно ' + '$' + secondArithmeticSum + '$' + '. Чему равно ' + ordinal.i[2] + ' число?',
+                'этих чисел и ' + ordinalNumber(secondCountNumber, 'r', 2) + ' числа равно ' + '$' + secondArithmeticSum + '$' + '. Чему равно ' + ordinalNumber(secondCountNumber, 'i', 2) + ' число?',
             answers: secondCountNumber * secondArithmeticSum - firstCountNumber * firstArithmeticSum,
         });
     });
