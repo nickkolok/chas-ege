@@ -31,10 +31,10 @@
 			preference: [preference],
 		});
 		NAtask.modifiers.addJqplot({
-			dataArray: [[times, values].T()], width: '780px', height: '420px',
+			dataArray: [[times, values].T()], width: '780px', height: '540px',
 			options: {axes: {
 				xaxis: {min: times[0], max: times.last(), ticks: times.map((time, i) => [time, i === times.length - 1 ? dayShort.last() + ' 24' : dayShort[Math.floor(i / perDay)] + ' ' + (time % 24)])},
-				yaxis: {min: pMin, max: pMax, tickInterval: pStep},
+				yaxis: {min: pMin, max: pMax, tickInterval: pStep, tickOptions: {fontSize: '12px'}},
 			}, seriesDefaults: {showMarker: false}},
 		});
 	}, 1000);
