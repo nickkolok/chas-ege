@@ -23,6 +23,9 @@
         let givenAngle = trp.angleCInDegrees.round();
         genAssert(givenAngle < 85 || givenAngle > 95, 'Угол почти прямой');
         genAssert(givenAngle >= 30 && givenAngle <= 150, 'Угол слишком острый или тупой');
+        // Углы при боковой стороне в сумме 180°. Ответ — из округлённого данного, а не отдельно
+        // округлённый angleB: иначе при дробной части 0,5 у обоих сумма была бы 181°
+        let answer = 180 - givenAngle;
 
         let points = autoScale(trp.vertices);
 
@@ -37,8 +40,8 @@
         };
 
         NAtask.setTask({
-            text: `Один из углов прямоугольной трапеции равен $${givenAngle}^\\circ$. Найдите ${[`больший`, `меньший`][Number(trp.angleBInDegrees < trp.angleCInDegrees)]} угол этой трапеции. Ответ дайте в градусах.`,
-            answers: trp.angleBInDegrees.round(),
+            text: `Один из углов прямоугольной трапеции равен $${givenAngle}^\\circ$. Найдите ${[`больший`, `меньший`][Number(answer < givenAngle)]} угол этой трапеции. Ответ дайте в градусах.`,
+            answers: answer,
             authors: ['Александра Суматохина'],
         });
 
