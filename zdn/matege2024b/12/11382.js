@@ -45,7 +45,9 @@
 
 		triangle.addVertexToConnectionMatrix(triangle.medianC.pe, 'C');
 
-		let points = autoScale(triangle.vertices, undefined, [], {center: true, shrink: true});
+		// Поле уже холста по x: подпись вершины стоит правее самой вершины,
+		// и при поле до 180 буква у правой вершины (W, M, H) обрезалась краем холста
+		let points = autoScale(triangle.vertices, undefined, [], {startX: -170, finishX: 170, center: true, shrink: true});
 
 		let paint1 = function(ctx) {
 
