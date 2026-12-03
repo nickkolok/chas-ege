@@ -97,6 +97,24 @@ node dev/review-batch.js $PRS > /tmp/batch.md
 Копия, а не ссылка: `grunt` в рабочей копии (после правки под `silentpr`) не трогает кеш.
 Графики снимают `sh/headless-debug.mjs --screenshots`, ему нужен `dist/sh/otladka.html`:
 его кладёт в `../wt-N` ключ `--dist` (сборка из кеша без `dist` тогда собирается заново).
+
+**Графики на сборке `devel` — без `--dist`.** `--dist` нужен сборкам в кеше `review-batch.js`.
+`grunt` в своей рабочей копии кладёт `dist/` и так (около 200 МБ), а шаблон `headless-debug.mjs`
+берёт по любому пути — в том числе из дерева головы PR. Так снимают графики PR, которые меняют
+только шаблоны и гоняются на одной сборке `devel`:
+
+```bash
+N=3660; F=zdn/physoge2026/6/3514.js
+rm -rf /tmp/t/$N && mkdir -p /tmp/t/$N && git archive upstream/pr/$N zdn | tar -x -C /tmp/t/$N
+node sh/headless-debug.mjs --filepath /tmp/t/$N/$F --iterations 10 --headless --fast --screenshots /tmp/shots
+# /tmp/shots/3514-01.png … 3514-10.png — 10 графиков jqplot за 7 с (03.12.2026)
+```
+
+- Библиотека в `dist/` — той сборки, что лежит в рабочей копии: если там собран не `devel`, графики
+  будут на её библиотеке.
+- У шаблона с `preference` — по картинке на сочетание: `509729-c1-01.png`, `509729-c2-01.png`.
+- В облачной песочнице браузер puppeteer находит сам; если не нашёл — `--browser /opt/pw-browsers/chromium`.
+
 Сборки кешируются по дереву git: первый запуск на пачке из 9 PR (5 сборок, 4 ядра) — 3,5 мин,
 на пачке из 13 PR (10 сборок, 4 ядра) — около 8 мин; повторный без изменений — секунды.
 
