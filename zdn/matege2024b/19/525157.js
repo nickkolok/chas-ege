@@ -14,7 +14,9 @@
 			{a: 2, b: 0, d: 30},
 		];
 
-		let length = [6, 7].iz();
+		let preference = ['sixDigit', 'sevenDigit'];
+		let mode = getSelectedPreferenceFromList('525157', preference);
+		let length = [6, 7][mode];
 		let c = length === 6 ? cases.concat([{a: 2, b: 0, d: 120}]).iz() :
 			{a: 1, b: [2, 4, 6, 8].iz(), d: [24, 36, 72].iz()};
 		let a = c.a;
@@ -43,6 +45,7 @@
 			text: 'Найдите ' + (length === 6 ? 'шестизначное' : 'семизначное') + ' натуральное число, которое записывается только цифрами ' + a + ' и ' + b +
 				' и делится на ' + d + '. В ответе укажите какое-нибудь одно такое число.',
 			answers: validAnswers,
+			preference: [preference],
 		});
 		NAtask.modifiers.allDecimalsToStandard();
 	}, 2000);
