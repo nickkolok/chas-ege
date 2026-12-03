@@ -101,7 +101,7 @@
 		][rand1][rand2] :
 			'Через среднюю линию основания треугольной призмы проведена плоскость, параллельная боковому ребру. ' +
 			question.ie.toZagl() +
-			' отсечённой'.esli(rand2) + ' призмы ' + selectParticipleGender('равен', question.rod) + ' ' + given +
+			' ' + ['исходной', 'отсечённой'][rand2] + ' призмы ' + selectParticipleGender('равен', question.rod) + ' ' + given +
 			'. Найдите ' + question.ve + ' ' + ['отсечённой', 'исходной'][rand2] + ' треугольной призмы.';
 
 		NAtask.setTask({
