@@ -1,61 +1,5 @@
 (function(){'use strict';
 
-function preamble(Sol, notSol){
-    if(Sol==notSol)
-        return '';
-
-    if(Sol>0 && notSol<0)
-        return [
-            'наибольший',
-            'положительный',
-            'неотрицательный',
-        ].iz();
-
-    if(Sol<0 && notSol>0)
-        return [
-            'наименьший',
-            'отрицательный',
-            'неположительный',
-        ].iz();
-
-    if(Sol>0 && notSol>Sol)
-        return 'наименьший';
-
-    if(notSol>0 && Sol>notSol)
-        return 'наибольший';
-
-    if(Sol<0 && notSol<Sol)
-        return 'наибольший';
-
-    if(notSol<0 && Sol<notSol)
-        return 'наименьший';
-
-    if(Sol==0 && notSol>0)
-        return [
-            'наименьший',
-            'неположительный',
-        ].iz();
-
-    if(Sol==0 && notSol<0)
-        return [
-            'наибольший',
-            'неотрицательный',
-        ].iz();
-
-    if(notSol==0 && Sol>0)
-        return [
-            'наибольший',
-            'положительный',
-        ].iz();
-
-    if(notSol==0 && Sol<0)
-        return [
-            'наименьший',
-            'отрицательный',
-        ].iz();
-
-}
-
 let a = sluchch(1, 9).pm();
 let x1 = sluchch(1, 9).pm();
 let preference = ['full', 'zeroRoot', 'oppositeRoots'];
@@ -66,7 +10,7 @@ if (variant === 1 && sl1()) {
 }
 
 chas2.task.setAdditiveEquationTask({
-    customPreamble: 'Найдите ' + preamble(x1, x2) + ' корень уравнения',
+    customPreamble: 'Найдите ' + rootSelectionWord(x1, x2) + ' корень уравнения',
     preference: [preference],
     parts: [
         a+'x^2',
