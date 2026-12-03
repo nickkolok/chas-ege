@@ -87,7 +87,7 @@
 			ctx.strokeStyle = om.secondaryBrandColors.iz();
 			ctx.drawFigureVer2(point2D, matrixConnections);
 
-			let point = [];
+			let point;
 			if (point2D[6].x < point2D[15].x)
 				point = [point2D[10], point2D[15], point2D[6], point2D[7]].mt_coordinatesOfIntersectionOfTwoSegments();
 			else
