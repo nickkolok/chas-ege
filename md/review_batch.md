@@ -317,24 +317,48 @@ PR, который меняет только `zdn/` (шаблон, `main.js`, `f
 это одна сборка около 100 с вместо 44.
 
 ```bash
-for n in $PRS; do echo "$n: не zdn — $(git diff --name-only upstream/devel...upstream/pr/$n | grep -vc '^zdn/')"; done
-node dev/review-batch.js $PRS --no-build --no-worktrees > /tmp/batch.md
-mkdir -p /tmp/t
+node dev/review-batch.js $PRS --no-build --no-worktrees > /tmp/batch.md   # столбец «меняет» — только zdn?
+./node_modules/.bin/grunt        # сборка devel — одна на пачку, около 100 с
+B=$PWD/build
 for n in $PRS; do
-	for f in $(git diff --name-only upstream/devel...upstream/pr/$n -- zdn | grep -v -e '/main\.js$' -e '/fipi\.js$'); do
-		git show upstream/pr/$n:$f > /tmp/t/$n-$(basename $f)
+	rm -rf /tmp/t/$n && mkdir -p /tmp/t/$n && git archive upstream/pr/$n zdn | tar -x -C /tmp/t/$n
+	for f in $(git diff --name-only --diff-filter=AM upstream/devel...upstream/pr/$n -- zdn | grep -v -e '/main\.js$' -e '/fipi\.js$'); do
+		[ -L /tmp/t/$n/$f ] && continue   # симлинк — тот же шаблон, что по пути, куда он указывает
+		(cd /tmp/t/$n && node $B/dev/run-node-template.js --filepath $f --iterations 300 --seed 21 --json --quiet) \
+			> /tmp/t/$n-$(echo $f | tr / _).json 2>> /tmp/t/$n.err
 	done
 done
-for f in /tmp/t/*.js; do node build/dev/run-node-template.js --filepath $f --iterations 300 --seed 21 --json --quiet > ${f%.js}.json; done
-# /tmp/t/3449-11497144.json, /tmp/t/3922-226104.json, …
+# /tmp/t/1078-zdn_matege2023p_2_27193.js.json (1200 задач: 4 сочетания preference × 300), …
 ```
 
-- Ненулевое «не zdn» — PR не только шаблонный: ему — обычный путь со сборкой (`review-batch.js`
-  без `--no-build`).
+- Шаблонный ли PR — по столбцу «меняет» отчёта: там то, что PR добавит к базе. `git diff devel...PR`
+  для этого не годится: у PR со старой базой он показывает и файлы, правку которых `devel` уже влил
+  другим путём (у #1589 — `dev/run-node-tests.js`, переехавший в `test/`). Не только `zdn` — PR
+  не шаблонный: ему — обычный путь со сборкой (`review-batch.js` без `--no-build`).
+- Шаблоны берут из дерева головы PR (`git archive`), а не по одному через `git show`: так целы
+  симлинки, а шаблоны с одним именем из разных папок не затирают друг друга. У #1078 в одном PR
+  `zdn/matege2023p/2/27193.js` и симлинк на него `zdn/matege2024b/11/27193.js`: `git show` симлинка
+  отдаёт текст ссылки (`../../matege2023p/2/27193.js`), и файл `/tmp/t/1078-27193.js` затирался им.
 - `--no-worktrees` — без `../wt-N`; если для `silentpr` нужна рабочая копия PR, её заводят только
   этому PR (`git worktree add`).
 - Шаблон, который ждёт словарную статью или ключ из другого PR, на сборке `devel` выдаёт не то —
   это сводная сборка (ниже), а не одна `devel`.
+
+**PR не только в `zdn/`: шаблоны — раннером его сборки, не дожидаясь `../wt-N`.** `review-batch.js`
+заводит рабочие копии после **всех** сборок, а каталог каждой сборки пишет в ход работы сразу, как
+она готова. Шаблоны берут так же — из дерева головы PR, раннер — из сборки этого PR:
+
+```bash
+N=3954
+B=$(sed -n "s/^  #$N[ :].* — \(\/.*\)$/\1/p" /tmp/batch.err)   # каталог сборки из хода работы
+```
+
+`[ :]` после номера — потому что у PR с конфликтом строка другая:
+`#3660 (голова как есть: слияние с базой даёт конфликт): собрано за 71 с, тестов 206 — /tmp/chas-review/builds/…`.
+Такая сборка — из головы как есть, без слияния с `devel`, и библиотека в ней та, что была у PR при его
+базе (у #3660 — 206 тестов против 2175 в `devel`, 02.12.2026). Задачи на ней посмотреть можно,
+а сравнивать с `devel` нельзя: разница будет и от того, что `devel` ушёл вперёд. Для сравнения конфликт
+разрешают в отдельной копии и собирают её («Сводная сборка» ниже).
 
 Правку, которая добавляет в шаблон новый список `preference` (второй вызов
 `getSelectedPreferenceFromList`), байт в байт с прежней версией не сравнить: каждый вызов тратит
