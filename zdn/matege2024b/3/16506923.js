@@ -21,8 +21,8 @@
 			answers: selected[variant], preference: [preference],
 		});
 		NAtask.modifiers.addJqplot({
-			dataArray: [points], width: '700px', height: '460px',
-			options: {axes: {xaxis: {min: 0, max: anchors.length - 1, tickInterval: 0.5}, yaxis: {min: 0, max: 800, tickInterval: 20}},
+			dataArray: [points], width: '700px', height: '640px',
+			options: {axes: {xaxis: {min: 0, max: anchors.length - 1, tickInterval: 0.5}, yaxis: {min: 0, max: 800, tickInterval: 20, tickOptions: {fontSize: '12px'}}},
 				seriesDefaults: {showMarker: false}},
 		});
 	}, 1000);
