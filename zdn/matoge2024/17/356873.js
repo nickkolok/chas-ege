@@ -37,6 +37,8 @@
 
             ctx.lineWidth = 2;
             ctx.drawFigure(points, trp.connectionMatrix);
+            // Значок прямого угла при вершине A, как на рисунках ФИПИ
+            ctx.arcBetweenSegments([points[1], points[0], points[3]], 15, true);
         };
 
         NAtask.setTask({
