@@ -1,5 +1,8 @@
 (function(){
 	'use strict';
+	// Дробные данные здесь нужны по смыслу задачи (md/random.md, «Режимы печати»)
+	if (sluchch.onlyIntegers)
+		throw new Error('Шаблон не работает в режиме печати «только целые»: показатели степени — дробные');
 
 	var a = sluchch(2, 9),
 		c = slKrome(a, 2, 9),

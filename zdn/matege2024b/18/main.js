@@ -5,4 +5,4 @@ window.nomer=[
 	1843654,
 ].iz();
 
-window.comment = 'Неревенства';
+window.comment = 'Неравенства, числа на координатной прямой';
