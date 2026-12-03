@@ -27,15 +27,16 @@
 
         genAssert(budget % price != 0, "бюджет на цену не должен делиться нацело");
 
+        let priceRub = chislitlx(price, 'рубль', 'v$');
+        let budgetRub = chislitlx(budget, 'рубль', 'v$');
         let text;
         if (isCurd) {
-            text = 'Сырок стоит ' + chislitlx(price, 'рубль', 'v$') + '. Какое наибольшее ' +
-                curdWording[variant] + ' сырков можно купить на ' + chislitlx(budget, 'рубль', 'v$') + '?';
+            text = 'Сырок стоит ' + priceRub + '. Какое наибольшее ' + curdWording[variant] +
+                ' сырков можно купить на ' + budgetRub + '?';
         } else {
             let pack = sklonlxkand(['печенье', 'чай', 'ряженка', 'молоко', 'мука', 'вермишель'].iz());
-            text = 'Пачка ' + pack.re + ' стоит ' + chislitlx(price, 'рубль', 'v$') +
-                '. Какое наибольшее количество пачек ' + pack.re + ' можно купить на ' +
-                chislitlx(budget, 'рубль', 'v$') + '?';
+            text = 'Пачка ' + pack.re + ' стоит ' + priceRub +
+                '. Какое наибольшее количество пачек ' + pack.re + ' можно купить на ' + budgetRub + '?';
         }
 
         NAtask.setTask({
