@@ -6,7 +6,7 @@
 	retryWhileError(function () {
 		let a = slKrome(0, -10, 10);
 		let b = slKrome(0, -10, 10);
-		let c = sl(-10, 10);
+		let c = slKrome(0, -10, 10);
 		let d = slKrome(0, -10, 10);
 		let rightSlope = variant === 0 ? slKrome(0, -10, 10) : sl(-10, 10);
 		let rightConstant = sl(-10, 10);
@@ -29,7 +29,7 @@
 			roots: x,
 			enablePartsExchange: 0,
 			enablePartsDivision: 0,
-			preference: preference,
+			preference: [preference],
 		});
 	}, 1000);
 })();
