@@ -1,6 +1,5 @@
 (function() {
 	lx_declareClarifiedPhrase('площадь', 'поверхности');
-	lx_declareClarifiedPhrase('диаметр', 'основания');
 	lx_declareClarifiedPhrase('радиус', 'основания');
 	lx_declareClarifiedPhrase('площадь', 'боковой поверхности');
 	lx_declareClarifiedPhrase('площадь', 'основания');
@@ -53,9 +52,9 @@
 			ctx.drawLine(drawRadius, 0, 0, -drawRadius);
 		};
 		NAtask.setTask({
-			text: ['Около конуса описана сфера (сфера содержит окружность основания конуса и его вершину)',
+			text: ['Около конуса описан шар',
 				'Конус вписан в шар (см. рисунок)'
-			].iz() + '. ' + ['Центр сферы совпадает с центром основания конуса',
+			].iz() + '. ' + ['Центр шара совпадает с центром основания конуса',
 				'Радиус основания конуса равен радиусу шара'
 			].iz() + '. ' + [
 				nameCone[0].toZagl() + ' конуса ' + selectParticipleGender('равен', nameCone[0]) + ' $' +
