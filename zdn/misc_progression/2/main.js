@@ -1,4 +1,4 @@
-window.nomer=[
+window.nomer = [
 	1,
 	2,
 	3,
@@ -9,5 +9,5 @@ window.nomer=[
 	9,
 	99586,
 	99587,
-].iz()
-window.comment='Геометрическая прогрессия';
+].iz();
+window.comment = 'Геометрическая прогрессия';

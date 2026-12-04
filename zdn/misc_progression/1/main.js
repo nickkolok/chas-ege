@@ -1,4 +1,4 @@
-window.nomer=[
+window.nomer = [
 	1,
 	2,
 	3,
@@ -13,5 +13,5 @@ window.nomer=[
 	99583,
 	99584,
 	99585,
-].iz()
-window.comment='Арифметическая прогрессия';
+].iz();
+window.comment = 'Арифметическая прогрессия';
