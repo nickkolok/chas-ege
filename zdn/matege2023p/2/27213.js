@@ -98,7 +98,7 @@
 			ctx.strokeStyle = om.secondaryBrandColors.iz();
 			ctx.drawFigureVer2(point2D, matrixConnections);
 
-			ctx.font = "20px liberation_sans";
+			ctx.font = '20px liberation_sans';
 			ctx.textAlign = 'center';
 			ctx.textBaseline = 'middle';
 			// У Parallelepiped верхние вершины 4, 5, 6, 7 стоят над 3, 0, 1, 2.
