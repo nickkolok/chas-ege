@@ -1852,8 +1852,8 @@ chas2.task = {
 		let tex = expr.toTex().allDecimalsToStandard(true);
 		o.text =
 			'Найдите '+ chooseMinMax + ' значение функции $y=' + tex + '$ на ' + intervalName + ' ' +
-			'$\\left' + intervalEndL + math.parse(o.leftEnd).toTex() + ' ; ' +
-			math.parse(o.rightEnd).toTex() + '\\right' + intervalEndR + '$.'
+			'$\\left' + intervalEndL + math.parse(o.leftEnd).toTex().allDecimalsToStandard(true) + ' ; ' +
+			math.parse(o.rightEnd).toTex().allDecimalsToStandard(true) + '\\right' + intervalEndR + '$.'
 
 		chas2.task.setTask(o);
 	},
