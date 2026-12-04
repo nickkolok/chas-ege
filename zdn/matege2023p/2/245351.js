@@ -32,8 +32,10 @@
 		const containsPi = measurement => measurement[0].includes('площадь') || measurement[0] === 'объём';
 		const coefficient = known[1] / (containsPi(known) ? Math.PI : 1);
 		const givenTex = coefficient.pow(2).round().texsqrt(1) + (containsPi(known) ? '\\pi' : '');
-		const answer = asked[1] / (containsPi(asked) ? Math.PI : 1);
-		const ps = containsPi(asked) ? ' Ответ разделите на $\\pi$.' : '';
+		const containsSqrt2 = asked[0] === 'образующая' || asked[0] === 'площадь боковой поверхности';
+		const answer = asked[1] / (containsPi(asked) ? Math.PI : 1) / (containsSqrt2 ? Math.SQRT2 : 1);
+		const divisorTex = (containsPi(asked) ? '\\pi' : '') + (containsSqrt2 ? '\\sqrt{2}' : '');
+		const ps = divisorTex ? ' Ответ разделите на $' + divisorTex + '$.' : '';
 
 		let paint1 = function(ctx) {
 			ctx.translateToCenter();
@@ -65,7 +67,6 @@
 			answers: answer,
 		});
 
-		NAtask.modifiers.multiplyAnswerBySqrt(2);
 		NAtask.modifiers.assertSaneDecimals();
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
