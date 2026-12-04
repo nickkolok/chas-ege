@@ -159,9 +159,29 @@ done
 node dev/review-batch.js --no-build --no-worktrees $PRS > /tmp/batch.md
 ```
 
-Что именно не принято: `git log --oneline FETCH_HEAD --not upstream/pr/N upstream/devel upstream/md-qwen-repo-structure`
-после `git fetch https://github.com/<форк>/chas-ege silentpr/<автор>/<ветка>`. Список форков — `KNOWN_FORKS`
-в `dev/review-lib.js`, дописать свой — ключ `--forks`.
+Что именно не принято. Найденные `silentpr` скрипт уже скачал в
+`refs/remotes/review-silentpr/<форк>/<автор в нижнем регистре>/<ветка PR>`. Номера PR в имени нет:
+автор и ветка — из столбца «автор:ветка» отчёта, а `grep` по номеру ничего не найдёт. Список —
+по префиксу, без `*`: в `git for-each-ref` звёздочка не проходит через `/`, и
+`'refs/remotes/review-silentpr/*'` не находит ничего (02.12.2026):
+
+```bash
+git for-each-ref --format='%(refname:lstrip=3) %(objectname:short)' refs/remotes/review-silentpr/
+# chas-ege-selena/sugarhedgehog/newTask_356873 10e4ac8c0
+# kira-dry-everywhere/sugarhedgehog/newTask_27068 a352783e3
+S=review-silentpr/kira-dry-everywhere/sugarhedgehog/newTask_27068
+git log --oneline --cherry-pick --right-only --no-merges upstream/pr/1280...$S \
+	--not upstream/devel upstream/md-qwen-repo-structure
+# (пусто: единственный коммит a352783e3 автор перенёс к себе через cherry-pick — это 7ff1c43db)
+```
+
+Пусто — принято всё; иначе — коммиты, которых в PR нет ни сами по себе, ни перенесёнными.
+Простой `git log $S --not upstream/pr/1280 …` перенесённый коммит не узнаёт: у копии другой хеш,
+и a352783e3 он показал бы как непринятый, хотя отчёт пишет «принят». `--cherry-pick` сравнивает
+сами правки (`git patch-id`), как и отчёт; `--no-merges` убирает слияния с базой.
+
+Без отчёта — сначала `git fetch https://github.com/<форк>/chas-ege silentpr/<автор>/<ветка>`, а вместо
+ветки — `FETCH_HEAD`. Список форков — `KNOWN_FORKS` в `dev/review-lib.js`, дописать свой — ключ `--forks`.
 
 Смёржен ли сам PR: `git merge-base --is-ancestor upstream/pr/3720 upstream/devel && echo смёржен`
 (PR вливаются merge-коммитом, поэтому голова смёрженного PR — предок `devel`).
