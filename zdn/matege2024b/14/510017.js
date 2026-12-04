@@ -12,7 +12,7 @@
 			let sign = ['+', '-'].iz();
 			let expr = variant === 1 ? ['(' + a + sign + b + ')', c].shuffle().join('*') :
 				[a + '*' + b, c].shuffle().join(sign);
-			NAtask.setEvaluationTask({expr, authors: ['Алендарь Сергей'], preference});
+			NAtask.setEvaluationTask({expr, authors: ['Алендарь Сергей'], preference: [preference]});
 		}, 10000);
 		return;
 	}
@@ -27,7 +27,7 @@
 			expr: [ ['(',''].iz() + ['(' + a / div.iz() + ')', '(' + b / div.iz() + ')'].shuffle().join(['+','-'].iz()) + [')',''].iz(), 
 				'(' + c / div.iz()  + ')'].shuffle().join('*'),
 			authors: ['Алендарь Сергей'],
-			preference,
+			preference: [preference],
 		});
 	}, 100000);
 })();

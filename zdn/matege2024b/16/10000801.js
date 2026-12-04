@@ -15,7 +15,7 @@
 			let answer = expr.evaluate();
 			genAssertZ1000(answer * 10);
 			genAssert(answer >= 0.0001 && answer < 1000000000);
-			NAtask.setTask({text: 'Найдите значение выражения $$' + expr.toTex().allDecimalsToStandard(true) + '$$', answers: answer.toFixedLess(4), preference});
+			NAtask.setTask({text: 'Найдите значение выражения $$' + expr.toTex().allDecimalsToStandard(true) + '$$', answers: answer.toFixedLess(4), authors: ['Алендарь Сергей'], preference: [preference]});
 		}, 10000);
 		return;
 	}

@@ -7,7 +7,7 @@
 		retryWhileError(function () {
 			let numerator = sl(1, 99) / 10;
 			let divisor = sl(2, 30);
-			NAtask.setEvaluationTask({expr: numerator + '/(1+1/' + divisor + ')', authors: ['Алендарь Сергей'], preference});
+			NAtask.setEvaluationTask({expr: numerator + '/(1+1/' + divisor + ')', authors: ['Алендарь Сергей'], preference: [preference]});
 		}, 10000);
 		return;
 	}
@@ -22,7 +22,7 @@
 			expr: [ '(' + ['(' + a / div.iz() + ')', '(' + b / div.iz() + ')'].shuffle().join(['+','-'].iz()) + ')', 
 				'(' + c / div.iz()  + ')'].shuffle().join('/'),
 			authors: ['Алендарь Сергей'],
-			preference,
+			preference: [preference],
 		});
 	}, 100000);
 })();

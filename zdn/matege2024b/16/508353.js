@@ -25,7 +25,7 @@
 				let product = (base * other) + '^(' + c + ')';
 				expr = sl1() ? powers + '/' + product : product + '/(' + powers + ')';
 			}
-			NAtask.setEvaluationTask({expr, authors: ['Алендарь Сергей'], preference});
+			NAtask.setEvaluationTask({expr, authors: ['Алендарь Сергей'], preference: [preference]});
 		}, 10000);
 		return;
 	}
@@ -37,7 +37,7 @@
 			expr: ['(' + c + '^' + sl(1, 9).pm() + ')' + '^' + sl(2, 5).pm(), c + '^' + sl(-15, -2)].shuffle().join('/'),
 			//forbiddenAnswers: [0],
 			authors: ['Алендарь Сергей'],
-			preference,
+			preference: [preference],
 		});
 	}, 10000);
 })();

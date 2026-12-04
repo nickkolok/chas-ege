@@ -5,7 +5,7 @@
 	let variant = getSelectedPreferenceFromList('511746', preference);
 	if (variant) {
 		let expr = math.parse('(-10)^' + sl(0, 5) + '+(-10)^' + sl(0, 5) + '+(-10)^' + sl(0, 5));
-		NAtask.setTask({text: 'Найдите значение выражения $$' + expr.toTex().allDecimalsToStandard(true) + '$$', answers: expr.evaluate(), preference});
+		NAtask.setTask({text: 'Найдите значение выражения $$' + expr.toTex().allDecimalsToStandard(true) + '$$', answers: expr.evaluate(), authors: ['Алендарь Сергей'], preference: [preference]});
 		return;
 	}
 	retryWhileError(function() {
