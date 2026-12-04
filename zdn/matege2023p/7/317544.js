@@ -42,7 +42,7 @@
 				int: 'yes',
 				tolerance: 0.2
 			},
-			preference: preference,
+			preference: [preference],
 		});
 	}, 200000);
 })();
