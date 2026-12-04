@@ -82,7 +82,7 @@
 				},][rand]
 			],
 			postquestion: `.`,
-			preference: preference,
+			preference: [preference],
 			analys: ('$f(x)=' + kTex + '\\sqrt{x}$').plusminus(),
 		});
 		NAtask.modifiers.allDecimalsToStandard(true);
