@@ -4,6 +4,8 @@
 	let b = sluchch(3, 25);
 	let a = sluchch(500000, 1500000, 100000);
 
+	let n;
+
 	if (a < 1000000) {
 		n = 3;
 	} else {
