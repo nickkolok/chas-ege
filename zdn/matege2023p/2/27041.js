@@ -1,7 +1,6 @@
 (function() {
 	lx_declareClarifiedPhrase('площадь', 'полной поверхности');
 	lx_declareClarifiedPhrase('площадь', 'основания');
-	lx_declareClarifiedPhrase('диаметр', 'основания');
 	lx_declareClarifiedPhrase('диагональ', 'одной из боковых сторон');
 	lx_declareClarifiedPhrase('диагональ', 'основания');
 	lx_declareClarifiedPhrase('радиус', 'основания');
@@ -30,7 +29,7 @@
 				['объём', cyl.volume]
 			].iz(), ['радиус основания', cyl.radius],
 			['площадь основания', cyl.baseArea],
-		].iz(3);
+		].iz();
 
 		let nameParal = [
 			['площадь полной поверхности', par.surfaceArea],
@@ -41,9 +40,9 @@
 				['сторона основания', par.width],
 				['диагональ основания', par.DWDiagonal]
 			].iz(),
-		].iz(3);
+		].iz();
 
-		let strok = [5, 4];
+		let dashes = [5, 4];
 
 		let parForPaint = new Parallelepiped({
 			width: 280,
@@ -69,9 +68,9 @@
 			ctx.strokeStyle = om.secondaryBrandColors.iz();
 
 			ctx.lineWidth = 2;
-			const faces = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 6, 5], [1, 2, 7, 6], [2, 3, 4, 7], [3, 0, 5, 4]];
+			const faces = parForPaint.faces;
 			const visibility = facesVisibility(parForPaint.verticesOfFigure, point2DPar, faces);
-			ctx.drawFigure(point2DPar, dashHiddenEdges(parForPaint.connectionMatrix, faces, visibility, strok));
+			ctx.drawFigure(point2DPar, dashHiddenEdges(parForPaint.connectionMatrix, faces, visibility, dashes));
 			const top = project3DTo2D({x: 0, y: 0, z: parForPaint.height / 2}, camera);
 			const bottom = project3DTo2D({x: 0, y: 0, z: -parForPaint.height / 2}, camera);
 			// При rotationY = 0 проекции оснований — горизонтальные эллипсы.
@@ -83,12 +82,12 @@
 			ctx.drawLine(top.x - radius, top.y, bottom.x - radius, bottom.y);
 			ctx.drawLine(top.x + radius, top.y, bottom.x + radius, bottom.y);
 			ctx.drawEllipse(bottom.x, bottom.y, radius, minorRadius, 0, 0, Math.PI);
-			ctx.setLineDash(strok);
+			ctx.setLineDash(dashes);
 			ctx.drawEllipse(bottom.x, bottom.y, radius, minorRadius, 0, Math.PI, 2 * Math.PI);
 			ctx.setLineDash([]);
 		};
 
-		const asked = [nameCylinder[2], nameParal[2]][rand1];
+		const asked = [nameCylinder, nameParal][rand1];
 		const containsPi = !rand1 && (asked[0].includes('площадь') || asked[0] === 'объём');
 		const answer = asked[1] / (containsPi ? Math.PI : 1);
 		NAtask.setTask({
@@ -98,6 +97,7 @@
 				(containsPi ? ' Ответ разделите на $\\pi$.' : ''),
 			answers: answer,
 		});
+		// Диагонали могут содержать корень; 13 — верхняя граница подкоренного множителя.
 		NAtask.modifiers.multiplyAnswerBySqrt(13);
 		NAtask.modifiers.assertSaneDecimals();
 		NAtask.modifiers.addCanvasIllustration({
