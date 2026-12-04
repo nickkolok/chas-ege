@@ -40,7 +40,7 @@
 
 		genAssertZ1000(answer, "Кривая вероятность");
 		NAtask.setTask({
-			text: 'В фирме такси в наличии ' + (transport[0].ie === 'ковёр-самолёт' ? chislitM(numberOfTransport, 'ковёр-самолёт', 'ковра-самолёта', 'ковров-самолётов') : transport[0].ie === 'Конёк-Горбунок' ? chislitM(numberOfTransport, 'Конёк-Горбунок', 'Конька-Горбунка', 'Коньков-Горбунков') : chislitlx(numberOfTransport, transport[0].ie).replace('ёжей', 'ежей').replace(/метл$/, 'метёл')) + '; ' + number1 + ' из них ' + colors[0].ve + ' цвета с ' + colors[1].tm + ' ' +
+			text: 'В фирме такси в наличии ' + (transport[0].ie === 'ковёр-самолёт' ? chislitM(numberOfTransport, 'ковёр-самолёт', 'ковра-самолёта', 'ковров-самолётов') : transport[0].ie === 'Конёк-Горбунок' ? chislitM(numberOfTransport, 'Конёк-Горбунок', 'Конька-Горбунка', 'Коньков-Горбунков') : chislitlx(numberOfTransport, transport[0].ie)) + '; ' + number1 + ' из них ' + colors[0].ve + ' цвета с ' + colors[1].tm + ' ' +
 				difference + ', остальные — ' + colors[2].ve + ' цвета с ' + colors[3].tm + ' ' + difference + '. Найдите вероятность того, ' +
 				'что на случайный вызов ' + move + ' ' + transport[0].ie + ' ' + colors[dop].ve + ' цвета с ' + colors[1 + dop].tm +
 				' ' + difference + '.',
