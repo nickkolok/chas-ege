@@ -98,14 +98,22 @@
 			ctx.drawFigureVer2(point2D, matrixConnections);
 
 			ctx.font = "20px liberation_sans";
-			ctx.signSegmentInMiddle(point2D[8].x, point2D[8].y, point2D[13].x, point2D[13].y, par2.height, -22, 20);
-			ctx.signSegmentInMiddle(point2D[7].x, point2D[7].y, point2D[20].x, point2D[20].y, par1.height - par2.height, -5,
-				20);
-			ctx.signSegmentInMiddle(point2D[8].x, point2D[8].y, point2D[9].x, point2D[9].y, par2.width, 20, 20);
-			ctx.signSegmentInMiddle(point2D[16].x, point2D[16].y, point2D[17].x, point2D[17].y, par3.width, 20, 20);
-			ctx.signSegmentInMiddle(point2D[5].x, point2D[5].y, point2D[4].x - 20, point2D[4].y + 20, par1.depth, -15, 20);
-			ctx.signSegmentInMiddle(point2D[13].x, point2D[13].y, point2D[12].x - 20, point2D[12].y + 20, par2.depth, -15,
-				20);
+			ctx.textAlign = 'center';
+			ctx.textBaseline = 'middle';
+			// У Parallelepiped верхние вершины 4, 5, 6, 7 стоят над 3, 0, 1, 2.
+			let dimensions = [
+				[8, 13, par2.height, -1],
+				[7, 20, par1.height - par2.height, -1],
+				[8, 9, par2.width, 1],
+				[16, 17, par3.width, 1],
+				[5, 4, par1.depth, -1],
+				[13, 12, par2.depth, -1],
+				[22, 23, par3.depth, 1],
+			];
+			dimensions.forEach(([start, end, value, side]) => {
+				ctx.signSegmentOnSide(point2D[start].x, point2D[start].y,
+					point2D[end].x, point2D[end].y, value, 18, 30, side);
+			});
 
 		};
 		NAtask.setTask({
