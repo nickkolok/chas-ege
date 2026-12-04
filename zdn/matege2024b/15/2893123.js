@@ -1,5 +1,8 @@
 (function () {
     'use strict';
+    // Дробные данные здесь нужны по смыслу задачи (md/random.md, «Режимы печати»)
+    if (sluchch.onlyIntegers)
+        throw new Error('Шаблон не работает в режиме печати «только целые»: отношения цен — дробные, от 1,1 до 2,5');
     retryWhileError(function () {
         NAinfo.requireApiVersion(0, 2);
 
