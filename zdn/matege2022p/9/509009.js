@@ -73,12 +73,12 @@
 			analys: `$f(x)=${(b + '+').esli(b)}\\log_{${a}}{x}$`,
 			preference: [preference1, preference2, preference3],
 		});
+		NAtask.modifiers.allDecimalsToStandard(true);
 		NAtask.modifiers.addCanvasIllustration({
 			width: w,
 			height: h,
 			paint: paint1,
 		});
-		NAtask.modifiers.allDecimalsToStandard(true);
 	}, 1000);
 })();
 //509009
