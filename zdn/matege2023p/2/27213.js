@@ -89,7 +89,8 @@
 
 		genAssert((point2D[12].y - point2D[3].y).abs() > 20);
 		genAssert((point2D[13].y - point2D[3].y).abs() > 20);
-		let rand = sl1();
+		let preference = ['surfaceArea', 'volume'];
+		let rand = getSelectedPreferenceFromList('27213', preference);
 
 		let paint1 = function(ctx) {
 			ctx.translateToCenter();
@@ -119,6 +120,7 @@
 		NAtask.setTask({
 			text: 'Найдите ' + ['площадь поверхности', 'объём'][rand] +
 				' многогранника, изображённого на рисунке (все двугранные углы – прямые).',
+			preference: [preference],
 			answers: [par1.surfaceArea + par2.surfaceArea + par3.surfaceArea - 2 * par2.height * par1.width - 2 * par2.height *
 				par1.depth, par1.volume + par2.volume + par3.volume
 			][rand],
