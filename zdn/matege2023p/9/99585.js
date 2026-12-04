@@ -1,20 +1,32 @@
-﻿let a = sluchch(2, 10);
-let b = sluchch(2, 4);
-let n = sluchch(10, 24);
-let n2 = n - sluchch(5, 7);
-var arr = ['Лена', 'Ира', 'Настя', 'Маша', 'Катя', 'Вера', 'Саша', 'Оля', 'Даша', 'Тоня', 'Аня', 'Ира', 'Женя'];
-var rand = Math.floor(Math.random() * arr.length);
+(function() {
+	retryWhileError(function() {
+		'use strict';
 
-let progression = new ArithmeticProgression(a, b);
+		let a = sluchch(2, 10);
+		let b = sluchch(2, 4);
+		let n = sluchch(10, 24);
+		let l1 = sl1();
+		let l2 = 1 - l1;
+		let n2 = n - sluchch(5, 7);
+		let arr = ['Лена', 'Ира', 'Настя', 'Маша', 'Катя', 'Вера', 'Саша', 'Оля', 'Даша', 'Тоня', 'Аня', 'Ира', 'Женя'].iz();
+		let arr2 = ['открытка', 'валентинка', 'приглашение', 'распоряжение', 'письмо', 'поздравление', 'ценник', 'книга', 'документ'].iz();
+		let arr3 = ['за первый день ' + arr + ' подписала ' + chislitlx(a, arr2, 'v'), 'вся работа была выполнена за ' + chislitlx(n, 'день')];
 
-NAtask.setTask({
-	text: sklonlxkand(arr[rand]).de +  ' надо подписать ' + chislitlx(progression.sum(n), 'открытка', 'v') +  
-		'. Ежедневно она подписывает на одно и то же количество открыток больше по сравнению с предыдущим днем. ' +
-		'Известно, что за первый день ' + arr[rand] +  ' подписала ' + chislitlx(a, 'открытка', 'v') +  '. ' +
-		'Определите, сколько открыток было подписано за ' + om.porchisl[n2].i[0] +  
-		' день, если вся работа была выполнена за ' + chislitlx(n, 'день') +  
-		'.',
+		let progression = new ArithmeticProgression(a, b);
 
-	answers: progression.member(n2),
-});
+		NAtask.setTask({
+			text: sklonlxkand(arr).de + ' надо подписать ' + chislitlx(progression.sum(n), arr2, 'v') +
+				'. Ежедневно она подписывает на одно и то же количество ' + sklonlxkand(arr2).rm +
+				' больше по сравнению с предыдущим днём.' +
+				' Известно, что ' + arr3[l1] + '.' +
+				' Определите, сколько ' + sklonlxkand(arr2).rm + ' было подписано за ' + om.porchisl[n2].i[0] +
+				' день, если ' + arr3[l2] + '.',
+
+			answers: progression.member(n2),
+
+		});
+	}, 10000);
+})();
 //Сергей Алендарь
+//99585
+

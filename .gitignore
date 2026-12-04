@@ -29,3 +29,8 @@ zdn/*/upak.js
 lib/head.min.js
 #lib/chas-uijs.js
 
+#Библиотеки
+math.js
+nerdamer.js
+dev/.merge-main-not-needed.cache
+.qodo
