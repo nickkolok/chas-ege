@@ -78,7 +78,7 @@
 				}, {
 					text: `значение $x$, при котором $f(x)=${fOfChisl}$`,
 					answer: chisl,
-					analys: (`, $x=\\left(\\frac{${fOfChisl}}{${kTex}}\\right)^2$`).plusminus(),
+					analys: `, $x=\\left(\\frac{${fOfChisl}}{${kTex}}\\right)^2$`.plusminus(),
 				},][rand]
 			],
 			postquestion: `.`,
