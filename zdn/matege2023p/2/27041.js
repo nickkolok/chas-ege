@@ -72,22 +72,20 @@
 			const faces = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 6, 5], [1, 2, 7, 6], [2, 3, 4, 7], [3, 0, 5, 4]];
 			const visibility = facesVisibility(parForPaint.verticesOfFigure, point2DPar, faces);
 			ctx.drawFigure(point2DPar, dashHiddenEdges(parForPaint.connectionMatrix, faces, visibility, strok));
-			let coord1 = coordinatesMiddleOfSegment3D(point2DPar[5], point2DPar[7]);
-			let coord2 = coordinatesMiddleOfSegment3D(point2DPar[1], point2DPar[2]);
-			let coord3 = coordinatesMiddleOfSegment3D(point2DPar[6], point2DPar[7]);
-			let coord4 = coordinatesMiddleOfSegment3D(point2DPar[0], point2DPar[3]);
-			let coord5 = coordinatesMiddleOfSegment3D(point2DPar[4], point2DPar[5]);
-
-			let radius = parForPaint.width / 2 - ctx.lineWidth;
-
-			//цилиндр
+			const top = project3DTo2D({x: 0, y: 0, z: parForPaint.height / 2}, camera);
+			const bottom = project3DTo2D({x: 0, y: 0, z: -parForPaint.height / 2}, camera);
+			// При rotationY = 0 проекции оснований — горизонтальные эллипсы.
+			const radius = parForPaint.width / 2 * camera.scale;
+			const minorRadius = radius * Math.abs(Math.cos(camera.rotationX));
 			ctx.strokeStyle = om.primaryBrandColors.iz();
-			ctx.drawEllipse(0, coord1.y, radius, 30);
-			ctx.drawLine(coord2.x, coord2.y, coord2.x, coord3.y);
-
+			ctx.setLineDash([]);
+			ctx.drawEllipse(top.x, top.y, radius, minorRadius);
+			ctx.drawLine(top.x - radius, top.y, bottom.x - radius, bottom.y);
+			ctx.drawLine(top.x + radius, top.y, bottom.x + radius, bottom.y);
+			ctx.drawEllipse(bottom.x, bottom.y, radius, minorRadius, 0, 0, Math.PI);
 			ctx.setLineDash(strok);
-			ctx.drawLine(coord5.x, coord5.y, coord4.x, coord4.y);
-			ctx.drawEllipse(0, -coord1.y, radius, 30);
+			ctx.drawEllipse(bottom.x, bottom.y, radius, minorRadius, 0, Math.PI, 2 * Math.PI);
+			ctx.setLineDash([]);
 		};
 
 		const asked = [nameCylinder[2], nameParal[2]][rand1];
