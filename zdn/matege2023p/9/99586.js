@@ -13,8 +13,8 @@
 		n = sluchch(4, 5);
 	}
 
-	let с = 1 + b / 100;
-	let progression = new GeometricProgression(a, с);
+	let growthFactor = 1 + b / 100;
+	let progression = new GeometricProgression(a, growthFactor);
 	var arr = ['Печенов', 'Оладьев', 'Коржов', 'Плюшкин', 'Прянников', 'Баранкин', 'Бубликов', 'Батонов', 'Ватрушкин',
 		'Булкин'
 	].iz();
