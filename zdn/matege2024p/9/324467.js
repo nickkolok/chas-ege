@@ -41,11 +41,9 @@
             let waveY = deckY + 24 + 12 * k;
             let from = left - 12 + 12 * k;
             let to = right + 12 - 12 * k;
-            ct.beginPath();
-            for (let px = from; px <= to; px += 2) {
-                ct.lineTo(px, waveY + 4 * Math.sin((px - left) / 12));
-            }
-            ct.stroke();
+            let waveXs = [];
+            for (let px = from; px <= to; px += 2) waveXs.push(px);
+            ct.drawPolyline(waveXs, waveXs.map((px) => waveY + 4 * Math.sin((px - left) / 12)));
         }
 
         // Оттяжки пилонов
@@ -65,11 +63,9 @@
 
         // Цепь
         ct.lineWidth = 3;
-        ct.beginPath();
-        for (let px = left; px <= right; px += 2) {
-            ct.lineTo(px, chainY(px));
-        }
-        ct.stroke();
+        let chainXs = [];
+        for (let px = left; px <= right; px += 2) chainXs.push(px);
+        ct.drawPolyline(chainXs, chainXs.map(chainY));
         ct.drawFilledCircle(left, topY, 4);
         ct.drawFilledCircle(right, topY, 4);
 
