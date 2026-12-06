@@ -37,6 +37,18 @@ function setGlobal(key, value) {
     }
 }
 
+function exposeWindowGlobals(names, logEach = false) {
+    let count = 0;
+    for (const name of names) {
+        if (dom.window[name]) {
+            setGlobal(name, dom.window[name]);
+            count++;
+            if (logEach) console.log('  ↳ ' + name + ' проброшен в global');
+        }
+    }
+    return count;
+}
+
 // Базовое браузерное окружение
 setGlobal('window', dom.window);
 setGlobal('self', dom.window); // Многие UMD-бандлы проверяют self вместо window
@@ -63,12 +75,7 @@ try {
 }
 
 // 2.2. Пробрасываем появившиеся в window классы в глобальную область Node.js
-for (const name of ['Triangle', 'Square', 'Trapezoid', 'isValidTriangle']) {
-    if (dom.window[name]) {
-        global[name] = dom.window[name];
-        console.log('  ↳ ' + name + ' проброшен в global');
-    }
-}
+exposeWindowGlobals(['Triangle', 'Square', 'Trapezoid', 'isValidTriangle'], true);
 
 // 2.3. Загружаем @flatten-js/core (источник Circle, Point, Vector и др.)
 try {
@@ -83,14 +90,7 @@ try {
 
 // 2.4. УМНЫЙ ПРОБРОС: Находим все классы (с большой буквы) из @flatten-js/core и делаем их глобальными
 const flattenClassesToExpose = ['Circle', 'Point', 'Vector', 'Segment', 'Line', 'Arc', 'Box', 'Matrix', 'Ray'];
-let exposedCount = 0;
-
-flattenClassesToExpose.forEach(className => {
-    if (dom.window[className]) {
-        global[className] = dom.window[className];
-        exposedCount++;
-    }
-});
+const exposedCount = exposeWindowGlobals(flattenClassesToExpose);
 console.log(`  ↳ Проброшено классов из @flatten-js/core в global: ${exposedCount} (включая Circle)`);
 
 // 2.3. Теперь загружаем основную библиотеку, которая зависит от Triangle
@@ -117,84 +117,6 @@ const QUnit = require('qunit');
 QUnit.config.autostart = false;
 
 console.log('📝 Регистрация тестов...');
-
-QUnit.module('Node.js Unit Tests');
-
-QUnit.test('Базовые расширения (iz, sl)', function (assert) {
-    assert.ok(typeof [1, 2, 3].iz === 'function', "Метод iz() доступен");
-    assert.ok(typeof sl === 'function', "Функция sl() доступна");
-});
-
-try {
-    const registerTaskCorrespondenceTests = require('./node-unit-tests-task-correspondence.js');
-    registerTaskCorrespondenceTests(QUnit);
-    console.log('✅ Тесты setCorrespondenceTask (node-unit-tests-task-correspondence.js) подключены.');
-} catch (err) {
-    console.error('❌ Не удалось загрузить тест node-unit-tests-task-correspondence.js:', err);
-    process.exit(1);
-}
-
-QUnit.test('Triangle', function(assert) {
-    assert.ok(typeof Triangle !== 'undefined', "Triangle определён в глобальной области");
-    
-    if (typeof Triangle !== 'undefined') {
-        // Используем правильный синтаксис, который принимает объект конфигурации
-        let a = 3, b = 4, c = 5;
-        let t = new Triangle({
-            lengths: {
-                lengthAB: a,
-                lengthBC: b,
-                lengthCA: c,
-            },
-            supplementary: {
-                calculateBisectors: true,
-            }
-        });
-        
-        assert.ok(t, "Экземпляр Triangle успешно создан через объект конфигурации");
-        assert.ok(typeof t === 'object', "Созданный экземпляр является объектом");
-        
-        // Дополнительная проверка: убедимся, что свойства инициализировались
-        assert.ok(t.lengths, "У треугольника есть свойство lengths");
-    }
-});
-
-
-try {
-    const registerNodeTests = require('./node-unit-tests.js');
-    registerNodeTests(QUnit);
-    console.log('✅ Дополнительные тесты (node-unit-tests.js) подключены.');
-} catch (err) {
-    console.error('❌ Не удалось загрузить тест node-unit-tests.js:', err);
-    process.exit(1);
-}
-
-try {
-    const registerMathFunctionsTests = require('./node-unit-tests-math-functions.js');
-    registerMathFunctionsTests(QUnit);
-    console.log('✅ Тесты lib/math_functions.js (node-unit-tests-math-functions.js) подключены.');
-} catch (err) {
-    console.error('❌ Не удалось загрузить тест node-unit-tests-math-functions.js:', err);
-    process.exit(1);
-}
-
-try {
-    const registerTaskGraphDerivativeTests = require('./node-unit-tests-task-graph-derivative.js');
-    registerTaskGraphDerivativeTests(QUnit);
-    console.log('✅ Тесты setTaskWithGraphOfFunctionDerivative (node-unit-tests-task-graph-derivative.js) подключены.');
-} catch (err) {
-    console.error('❌ Не удалось загрузить тест node-unit-tests-task-graph-derivative.js:', err);
-    process.exit(1);
-}
-
-try {
-    const registerSeedrandomTests = require('./node-unit-tests-seedrandom.js');
-    registerSeedrandomTests(QUnit);
-    console.log('✅ Тесты seedrandom в бандле (node-unit-tests-seedrandom.js) подключены.');
-} catch (err) {
-    console.error('❌ Не удалось загрузить тест node-unit-tests-seedrandom.js:', err);
-    process.exit(1);
-}
 
 // Покадровые тесты test/<Модуль>/<метод>.js — сканируются лоадером (fail-fast).
 require('./load-tests.js')(QUnit);
@@ -237,3 +159,4 @@ QUnit.done(function (details) {
 
 console.log('🚀 Явный запуск QUnit...');
 QUnit.start();
+

@@ -2,7 +2,7 @@
 
 /**
  * Тесты для NAtask.setTaskWithGraphOfFunctionDerivative (src/chas2/task.js)
- * Подключаются через require() в run-node-tests.js
+ * Файл подключает лоадер test/load-tests.js.
  *
  * Функция опирается на всю сборку (genAssert, createSpline, NAtask.setTask,
  * модификаторы), поэтому здесь поднимается отдельное окно jsdom и в него
@@ -18,7 +18,7 @@ const path = require('path');
 const vm = require('vm');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
-const projectRoot = path.join(__dirname, '..');
+const projectRoot = path.join(__dirname, '..', '..');
 
 function createTaskWindow() {
     const dom = new JSDOM('<!DOCTYPE html><html><body>' +

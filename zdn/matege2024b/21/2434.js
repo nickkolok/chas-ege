@@ -6,7 +6,7 @@
         let secondTapeLength = sluchch(5, 200, 1);
         let firstTapeLength = sluchch(5, 200, 1);
         let tapeColor = ['красн', 'жёлт', 'зелён', 'фиолетов', 'черн', 'оранжев', 'голуб'].iz(2);
-        let typeOfTapes = ['тонкие', 'незаметные', 'полупрозранчые', 'маленькие'].iz();
+        let typeOfTapes = ['тонкие', 'незаметные', 'полупрозрачные', 'маленькие'].iz();
         let unitsOfLength = sklonlxkand(['сантиметр', 'дециметр', 'метр', 'миллиметр', 'дюйм'].iz());
         NAtask.setTask({
             text: 'На ' + tapeName.de + ' по разные стороны от середины отмечены две ' + typeOfTapes + ' поперечные полоски: ' +
