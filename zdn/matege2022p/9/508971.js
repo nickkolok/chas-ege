@@ -30,7 +30,7 @@
 		});
 		const width = 400, height = 400, scale = 20;
 		let paint1 = function (ctx) {
-			//Оси координат
+			// Оси координат
 			ctx.drawCoordinatePlane(width, height, {
 				hor: 1,
 				ver: 1
@@ -43,8 +43,7 @@
 			ctx.lineWidth = 0.1;
 			ctx.scale(scale, -scale);
 
-			//график
-
+			// График
 			graph9AdrawFunction(ctx, f, {
 				minX: -8.5,
 				maxX: 8.5,
@@ -52,7 +51,7 @@
 				maxY: 8.7,
 				step: 0.05,
 			});
-			//точки
+			// Точки
 			graph9AmarkCircles(ctx, points, 2, 0.15);
 			// Вертикальная асимптота при ненулевом сдвиге
 			if (a) {
@@ -74,5 +73,5 @@
 		});
 	});
 })();
-//508971 508983
+// 508971 508983
 
