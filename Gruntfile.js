@@ -55,10 +55,20 @@ module.exports = function(grunt) {
 			},
 			unitTest: {
 				dest: 'build/test/',
-				src: ['test/*.html', '!test/templ-*.html'],
+				src: ['test/old/*.html', '!test/old/templ-*.html'],
 			}
 		},
 		copy: {
+			nodeRunner: {
+				// Раннер копируется в build/, чтобы сборку с одной ветки можно
+				// было использовать для прогона шаблонов с другой ветки:
+				//   node build/dev/run-node-template.js --filepath zdn/…
+				// (бандл берётся рядом: build/lib/, node_modules — уровнем выше;
+				// пути шаблонов считаются от CWD, т.е. от «другой» ветки).
+				files: [
+					{ src: 'dev/run-node-template.js', dest: 'build/dev/run-node-template.js' },
+				],
+			},
 			pagesJs: {
 				files: [
 					{ expand: true, src: ['sh/*.js', 'c2/*.js'], dest: 'dist/' },
@@ -83,8 +93,13 @@ module.exports = function(grunt) {
 				files: [
 					{ expand: true, src: ['ext/**'], dest: 'dist/' },
 					{ expand: true, cwd: 'node_modules/ace-builds/src-min/', src: '**/*.js', dest: 'dist/ext/ace/' },
+					// ext/math.js и ext/nerdamer.js — для страниц из корня репозитория (lib/load.js);
+					// в dist/ext — отдельно: ext/** выше копируется в dist раньше, и при первой
+					// сборке в свежей копии их там не было (math is not defined в dist/sh/otladka.html)
 					{ src: 'node_modules/mathjs/lib/browser/math.js', dest: 'ext/math.js' },
 					{ src: 'node_modules/nerdamer/all.min.js', dest: 'ext/nerdamer.js' },
+					{ src: 'node_modules/mathjs/lib/browser/math.js', dest: 'dist/ext/math.js' },
+					{ src: 'node_modules/nerdamer/all.min.js', dest: 'dist/ext/nerdamer.js' },
 					{ src: 'node_modules/chas-storage/chasStorage.js', dest: 'dist/ext/chasStorage.js' },
 					{ src: 'node_modules/cubic-spline-browserified/cubic-spline-for-browser.js', dest: 'dist/ext/cubic-spline-for-browser.js' },
 					{ src: 'node_modules/flatten-shape-geometry/dist/bundle.js', dest: 'dist/ext/flatten-shape-geometry.js' },
@@ -100,14 +115,19 @@ module.exports = function(grunt) {
 			},
 			unitTest: {
 				files: [
-					{ expand: true, src: ['test/*.js'], dest: 'build/' },
+					{ expand: true, cwd: 'test/old/', src: ['*.js'], dest: 'build/test/old/' },
 				]
 			},
 		},
 		concat: {
 			options: {
 				reload: true,
-				separator: '\n;;;\n'
+				separator: '\n;;;\n',
+				// 'use strict' действует только в начале скрипта: директивы из
+				// середины склеенного бандла не работают. Первым в chas-lib.js
+				// идёт seedrandom без 'use strict', поэтому ставим директиву
+				// баннером перед всеми файлами бандла.
+				banner: "'use strict';\n"
 			},
 			chasLib: {
 				src: libListChasLib.libList,
@@ -125,6 +145,11 @@ module.exports = function(grunt) {
 		uglify: {
 			options: {
 				screwIE8: true,
+				// uglify-js 3.19 по умолчанию считает код ES-модулем (неявно строгим):
+				// выбрасывает 'use strict' из начала файла и упрощает код в расчёте
+				// на строгий режим. Наши файлы — обычные скрипты, без этой опции
+				// dist/lib/init.min.js выходил нестрогим
+				compress: {module: false},
 			},
 			pagesJS: {
 				files: [{
@@ -302,7 +327,7 @@ module.exports = function(grunt) {
 			},
 			unitTest: {
 				files: [
-					'test/*'
+					'test/old/*'
 				],
 				tasks: ['process-unit-test']
 			}
@@ -316,7 +341,7 @@ module.exports = function(grunt) {
 				src: [
 					'src/*/*.js',
 					'c2/*.js',
-					'test/*.js',
+					'test/old/*.js',
 					'Gruntfile.js',
 
 					// Всё равно никто исправлять их не будет
@@ -354,7 +379,7 @@ module.exports = function(grunt) {
 					return !suppress;
 				},
 			},
-			all: ['build/test/*.html']
+			all: ['build/test/old/*.html']
 		},
 
 		clean: {
@@ -371,7 +396,9 @@ module.exports = function(grunt) {
 				'process-css',
 				'gitstatus',
 			],
-			'process-lib': ['newer:copy:lib', 'make-chas-lib', ['make-chas-uijs', 'make-init']],
+			// chas-uijs.js склеивается из готового build/lib/chas-lib.js, а init.cat.js — из chas-uijs.js,
+			// поэтому эти три шага должны идти строго последовательно.
+			'process-lib': ['newer:copy:lib', ['make-chas-lib', 'make-chas-uijs', 'make-init']],
 			'process-task-sets': [['newer:copy:taskSets', 'packTasks', 'uglify:tasksPacks']],
 		},
 	});
@@ -381,11 +408,6 @@ module.exports = function(grunt) {
 
 	//С make начинаются задания, результат которых - готовый *.min.{js,css}
 
-	grunt.registerTask('unify-use-strict-chas-uijs', 'Убираем лишние use strict из chas-uijs.js', function() {
-		exec('sed "1 a \'use strict\';//" build/lib/chas-uijs.js > build/lib/chas-uijs.js.tmp');
-		exec('sed "/^.use strict.;$/d" build/lib/chas-uijs.js.tmp > dist/lib/chas-uijs.js');
-		// exec('rm dist/lib/chas-uijs.js.tmp');
-	});
 	grunt.registerTask('packTasks', 'Упаковываем задания в соответствующие upak.js', function() {
 		packCppTasks('dist/');
 		// exec('cd dist && ../dev/upak.sh');
@@ -394,7 +416,7 @@ module.exports = function(grunt) {
 	grunt.registerTask('make-init', ['concat:init', 'uglify:init']);
 	grunt.registerTask('make-head', ['uglify:head']);
 	grunt.registerTask('make-chas-lib', ['concat:chasLib', 'uglify:chasLib']);
-	grunt.registerTask('make-chas-uijs', ['concat:chasUijs', /*'unify-use-strict-chas-uijs', 'uglify:chasUijs',*/]);
+	grunt.registerTask('make-chas-uijs', ['concat:chasUijs', /*'uglify:chasUijs',*/ 'copy:nodeRunner']);
 
 	grunt.registerTask('process-html', ['make-head', 'swigtemplates', 'htmlmin', 'newer:copy:otherHtml']);
 	grunt.registerTask('process-pages-js', ['newer:copy:pagesJs']);
