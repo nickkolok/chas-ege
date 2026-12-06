@@ -11,11 +11,11 @@
         let vert;
         if (sl1()) {
             copyLetter = copyLetter.randomReverse();
-            vert = [copyLetter.slice(0, 3), copyLetter.slice(4, 7).iz()];
+            vert = [...copyLetter.slice(0, 3), copyLetter.slice(4, 7).iz()];
         } else {
             copyLetter.permuteCyclic(sl(0, 6, 2));
             vert = [
-                [copyLetter[0], copyLetter[1], copyLetter[4], copyLetter[5]].iz(3), copyLetter.filter((_, i) => ![0, 1, 4, 5].includes(
+                ...[copyLetter[0], copyLetter[1], copyLetter[4], copyLetter[5]].iz(3), copyLetter.filter((_, i) => ![0, 1, 4, 5].includes(
                     i)).iz()
             ];
         }
@@ -89,3 +89,4 @@
 Решу ЕГЭ
  27074 5079
 */
+
