@@ -28,8 +28,9 @@
 				'. Порядок, в котором выступают спортсмены, определяется жребием. Найдите вероятность того, что спортсмен, выступающий ' +
 				[om.porchisl[1].t[0], 'последним', otherPositionM][mode] + ', окажется из ' + countries[selected] + '.';
 		} else {
-			let sportName = sport === 0 ? 'гимнастике' : om.sport.de.iz();
-			let participants = sportName === 'гимнастике' ? 'гимнастки' : 'спортсменки';
+			let gymnasticsName = 'гимнастике';
+			let sportName = sport === 0 ? gymnasticsName : om.sport.de.iz();
+			let participants = sportName === gymnasticsName ? 'гимнастки' : 'спортсменки';
 			let descriptions = counts.slice(0, allKnown ? groups : groups - 1).map((n, i) => n + ' из ' + countries[i]);
 			text = 'В чемпионате по ' + sportName + ' участвуют ' +
 				(allKnown ? 'спортсменки: ' : chislitlx(total, 'спортсменка') + ': ') + descriptions.join(', ') +
