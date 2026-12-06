@@ -77,12 +77,12 @@
         NAtask.modifiers.assertSaneDecimals();
         NAtask.modifiers.variativeABC(letter);
 
+        NAtask.modifiers.allDecimalsToStandard(true);
         NAtask.modifiers.addCanvasIllustration({
             width: 400,
             height: 400,
             paint: paint1,
         });
-        NAtask.modifiers.allDecimalsToStandard(true);
     }, 100000);
 })();
 /*
