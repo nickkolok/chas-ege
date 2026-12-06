@@ -16,21 +16,21 @@
         let loserRatio = sl(1, 10, 1);
         let winnerRatio = loserRatio + sl(1, 10, 1);
 
-        genAssertIrreducible(winnerRatio, loserRatio, 'победитель и проигравший имеют общие множители по мимо 1 ');
-        genAssert(numberOfParticipants.kratno(loserRatio + winnerRatio), 'количество участников не кратко сумме отношения');
+        genAssertIrreducible(winnerRatio, loserRatio, 'победитель и проигравший имеют общие множители помимо 1 ');
+        genAssert(numberOfParticipants.kratno(loserRatio + winnerRatio), 'количество участников не кратно сумме отношения');
 
         let numberOfVotesInOnePart = numberOfParticipants / (loserRatio + winnerRatio);
         let numberOfPeopleWhoVotedThatWeNeed = [numberOfVotesInOnePart * winnerRatio, numberOfVotesInOnePart * loserRatio][rand];
 
         NAtask.setTask({
             text:
-                'На пост ' + post + ' ' + educationPlace + ' совета претендовали два кандидата.' + [' В голосовании приняли участие ' + chislitlx(numberOfParticipants, 'выборщик', 'v$') + '.', ''][randUpgrade] +
+                'На пост ' + post + ' ' + educationPlace + ' совета претендовали два кандидата.' + [' В голосовании приняли участие ' + chislitlx(numberOfParticipants, 'выборщик', '$') + '.', ''][randUpgrade] +
                 ' Голоса между кандидатами распределились в отношении ' + '$' + loserRatio + ':' + winnerRatio + '$' + ['. Сколько голосов получил ' + winOrLose,
                 '. Сколько голосов было изначально, если ' + winOrLose + ' получил ' + chislitlx(numberOfPeopleWhoVotedThatWeNeed, 'голос', '$')][randUpgrade] + '?',
             answers: [numberOfPeopleWhoVotedThatWeNeed, numberOfParticipants][randUpgrade],
             preference: [preference1, preference2],
         });
-    }, 100);
+    }, 10000);
 })();
 //https://mathb-ege.sdamgia.ru/test?likes=506736
 //zer00player
