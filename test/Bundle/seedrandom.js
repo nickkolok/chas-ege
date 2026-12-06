@@ -7,7 +7,7 @@
  *
  * Проверяем, что Math.seedrandom навешивается бандлом БЕЗ отдельной загрузки
  * seedrandom.min.js и что повторная установка сида даёт воспроизводимый
- * Math.random(). Подключается через require() в test/run-node-tests.js.
+ * Math.random(). Файл подключает лоадер test/load-tests.js.
  */
 
 const fs = require('fs');
@@ -15,7 +15,7 @@ const path = require('path');
 const vm = require('vm');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
-const projectRoot = path.join(__dirname, '..');
+const projectRoot = path.join(__dirname, '..', '..');
 
 // Окно с заглушками — как в отладочных node-тестах: грузим только бандл.
 function createWindowWithBundle() {

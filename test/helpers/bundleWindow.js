@@ -8,7 +8,7 @@
  * createWindowWithBundle(extraCode): extraCode дописывается в тот же скрипт,
  * что и бандл, и наследует его строгость.
  *
- * Заглушки — как в test/node-unit-tests-seedrandom.js.
+ * Заглушки — как в test/Bundle/seedrandom.js.
  */
 
 const fs = require('fs');
