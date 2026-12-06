@@ -134,7 +134,7 @@ function githubInfo(numbers) {
 		try {
 			const p = JSON.parse(gh(['api', 'repos/' + UPSTREAM_REPO + '/pulls/' + n]));
 			info[n] = {
-				state: p.merged_at ? 'merged' : p.state, author: p.user.login, title: p.title,
+				state: p.merged_at ? 'merged' : p.state, author: p.user.login, title: p.title, body: p.body || '',
 				base: p.base.ref, branch: p.head.ref, headOwner: p.head.repo ? p.head.repo.owner.login : null,
 				source: 'rest',
 			};
@@ -144,12 +144,14 @@ function githubInfo(numbers) {
 	}
 	const missing = numbers.filter((n) => !info[n]);
 	if (!missing.length) return info;
-	const found = searchOpenPulls();
+	// Без REST — поиском с номерами в запросе (searchPullBodies): тот же запрос даёт и описания,
+	// и закрытые, и старые PR. Номера, которого нет в выдаче, нет и среди PR: состояние неизвестно
+	const found = searchPullBodies(missing);
 	if (!found) return info; // gh нет или поиск недоступен: остаются сведения из git
 	for (const n of missing) {
-		// Выдача неполная — «нет в выдаче» ещё не значит «закрыт»: состояние неизвестно
-		info[n] = found.open.has(n) ? Object.assign({ state: 'open', source: 'search' }, found.open.get(n))
-			: { state: found.complete ? 'not-open' : 'unknown', source: 'search' };
+		const it = found.get(n);
+		info[n] = it ? { state: it.merged ? 'merged' : it.state, author: it.author, title: it.title, body: it.body, source: 'search' }
+			: { state: 'unknown', source: 'search' };
 	}
 	return info;
 }
@@ -177,6 +179,40 @@ function searchOpenPulls() {
 		else open.set(Number(num), { author, title });
 	}
 	return { open, complete: open.size >= total };
+}
+
+/**
+ * PR поиском GitHub: Map номер → {title, body, state, merged, author}. Номера — в самом запросе,
+ * по 30 (запрос не длиннее 256 знаков; md/review_batch.md, «Отсев»), — так находятся и закрытые,
+ * и старые PR. Поиск полнотекстовый: лишние (где число лишь упомянуто) отсекаются по номеру,
+ * а если выдача длиннее страницы (total_count больше, чем пришло), берутся и следующие страницы.
+ * Без gh или при сбое поиска — null.
+ */
+function searchPullBodies(numbers) {
+	const out = new Map();
+	for (let i = 0; i < numbers.length; i += 30) {
+		const chunk = numbers.slice(i, i + 30);
+		// Страницы — пока не пришла вся выдача (поиск отдаёт не больше 1000, это 10 страниц)
+		for (let page = 1, seen = 0; page <= 10; page++) {
+			let result;
+			try {
+				result = JSON.parse(execFileSync('gh', ['api', '-X', 'GET', 'search/issues', '-f', 'per_page=100',
+					'-f', 'page=' + page, '-f', 'q=repo:' + UPSTREAM_REPO + ' is:pr ' + chunk.join(' ')],
+				{ encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }));
+			} catch (e) {
+				return null;
+			}
+			const items = result.items || [];
+			for (const it of items) {
+				if (!chunk.includes(it.number)) continue;
+				out.set(it.number, { title: it.title, body: it.body || '', state: it.state,
+					merged: !!(it.pull_request && it.pull_request.merged_at), author: it.user ? it.user.login : null });
+			}
+			seen += items.length;
+			if (!items.length || seen >= (result.total_count || 0) || chunk.every((n) => out.has(n))) break;
+		}
+	}
+	return out;
 }
 
 /** Ветки форка: Map имя ветки → sha (git ls-remote, без авторизации) */
@@ -493,9 +529,57 @@ function consumersRuns(cache) {
 	}).filter(Boolean);
 }
 
+/**
+ * Правка ханка (строки start … start + count − 1 нового файла; count = 0 — удаление после строки
+ * start) не задевает тело функции верхнего уровня name: от «function name(» в начале строки
+ * до строки из одной «}» (или «};»). Строка, которая лишь начинается с «}», — не конец:
+ * у многострочной сигнатуры с параметрами по умолчанию она есть уже в заголовке
+ * («}, vertex2D = [], {» у autoScale, «}) {» у verticesInGivenRange), и правки тела
+ * такой функции считались бы правками снаружи. Если функции нет (метод, вложенная функция,
+ * имя не из «function name(»), — false: заголовок остаётся подсказкой, как раньше
+ */
+function outsideTopLevelFunction(lines, name, hunk) {
+	if (!name) return false;
+	const begin = lines.findIndex((l) => l.startsWith('function ') &&
+		l.slice('function '.length).trimStart().startsWith(name) &&
+		/^\s*\(/.test(l.slice('function '.length).trimStart().slice(name.length)));
+	if (begin < 0) return false;
+	const end = lines.findIndex((l, i) => i > begin && /^\};?\s*(\/\/.*)?$/.test(l));
+	if (end < 0) return false;
+	// Строки — с 1: функция занимает строки begin + 1 … end + 1
+	const first = hunk.count ? hunk.start : hunk.start + 0.5;
+	const last = hunk.count ? hunk.start + hunk.count - 1 : hunk.start + 0.5;
+	return last < begin + 1 || first > end + 1;
+}
+
+/**
+ * Метод объекта, внутри которого правка ханка: «name: function (…) {» или «name(…) {» с отступом
+ * (как setDilationTask внутри «chas2.task = {» в src/chas2/task.js). Заголовок ханка у такой
+ * правки — строка объекта («chas2.task = {»), и функции в нём нет. Ищется ближайшее определение
+ * метода выше правки, которое её содержит; конец метода — строка «}», «},» или «};» с тем же
+ * отступом. Если правка не внутри метода — null.
+ */
+function enclosingMethod(lines, hunk) {
+	const first = hunk.count ? hunk.start : hunk.start + 0.5;
+	const last = hunk.count ? hunk.start + hunk.count - 1 : hunk.start + 0.5;
+	const keywords = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'with', 'return']);
+	// Строки — с 1, как в ханке: i — индекс в lines, строка i + 1
+	for (let i = Math.min(Math.floor(first) - 1, lines.length - 1); i >= 0; i--) {
+		const m = /^(\s+)([A-Za-z_$][\w$]*)\s*(?::\s*(?:async\s+)?function\b[^(]*\(|\([^)]*\)\s*\{\s*$)/.exec(lines[i]);
+		if (!m || keywords.has(m[2])) continue;
+		const indent = m[1];
+		const end = lines.findIndex((l, j) => j > i && l.startsWith(indent + '}') && /^\s*\}[,;]?\s*(\/\/.*)?$/.test(l) &&
+			l.length - l.trimStart().length === indent.length);
+		// Правка внутри — этот метод; иначе метод выше (вложенный объект с методами внутри большого метода)
+		if (end >= 0 && last <= end + 1) return m[2];
+	}
+	return null;
+}
+
 module.exports = {
-	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH,
-	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, forkBranches, prBase,
+	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH, outsideTopLevelFunction,
+	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, searchPullBodies, forkBranches, prBase,
 	mergeCommit, tryMerge, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls, cacheUsage, pruneCache,
 	recordConsumersRun, consumersRuns,
 };
+module.exports.enclosingMethod = enclosingMethod;

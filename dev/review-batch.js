@@ -35,6 +35,8 @@
  *    имена упавших тестов и лог npm test (<кеш>/logs/<дерево>.test.log);
  *  - заводит рабочие копии ../wt-<N> на слиянии PR с базой, build — копия сборки
  *    (grunt в копии не трогает кеш), с --dist — и dist (нужен sh/headless-debug.mjs);
+ *  - последний раздел — описания PR (поиском GitHub, и у закрытых): утверждения о первых коммитах,
+ *    их сверяют с нынешним диффом;
  *  - в «Сборках» — таблица: сборка, дерево git, каталог, рабочая копия и прогоны
  *    dev/consumers-diff.js, у которых «после» — эта сборка (журнал <кеш>/consumers-runs.jsonl).
  *
@@ -54,6 +56,7 @@
  *   --cache DIR       каталог кеша сборок и состояния
  *   --no-build        без сборок и тестов (только карта пачки)
  *   --no-silentpr     не искать ветки PR и silentpr в форках
+ *   --no-bodies       без раздела «Описания PR» (описания — из того же запроса, что и состояние PR)
  *   --forks a,b       дополнительные форки для поиска silentpr
  *   --worktrees DIR   где заводить рабочие копии wt-<N> (по умолчанию — рядом с репозиторием)
  *   --no-worktrees    не заводить рабочие копии
@@ -81,26 +84,6 @@ const L = require('./review-lib.js');
 const LX_FILES = ['lib/lx.js', 'lib/lxnar.js', 'lib/lxsoch.js', 'lib/lxchisl.js'];
 // Словари, которые читает одна функция: их потребители — вызовы этой функции
 const DICT_READERS = { 'lib/lxskl.js': 'sklonlxkand', 'lib/lxglagol.js': 'selectVerbGender', 'lib/lxkratk.js': 'selectParticipleGender' };
-
-/**
- * Правка ханка (строки start … start + count − 1 нового файла; count = 0 — удаление после строки
- * start) не задевает тело функции верхнего уровня name: от «function name(» в начале строки
- * до первой «}» в начале строки после неё. Если такой функции нет (метод, вложенная функция,
- * имя не из «function name(»), — false: заголовок остаётся подсказкой, как раньше
- */
-function outsideTopLevelFunction(lines, name, hunk) {
-	if (!name) return false;
-	const begin = lines.findIndex((l) => l.startsWith('function ') &&
-		l.slice('function '.length).trimStart().startsWith(name) &&
-		/^\s*\(/.test(l.slice('function '.length).trimStart().slice(name.length)));
-	if (begin < 0) return false;
-	const end = lines.findIndex((l, i) => i > begin && l.startsWith('}'));
-	if (end < 0) return false;
-	// Строки — с 1: функция занимает строки begin + 1 … end + 1
-	const first = hunk.count ? hunk.start : hunk.start + 0.5;
-	const last = hunk.count ? hunk.start + hunk.count - 1 : hunk.start + 0.5;
-	return last < begin + 1 || first > end + 1;
-}
 
 /**
  * Синонимы функций из lib/namealias.js: пары [синоним, имя] из строк «var sl=sluchch;»
@@ -167,7 +150,12 @@ function consumerHints(root, from, to) {
 			(hunk.lines.concat(hunk.header).join('\n').match(/\bom\.([A-Za-z_]\w*)/g) || []).forEach((m) => om.add(m.slice(3)));
 		} else {
 			const h = /(?:function\s+([A-Za-z_$][\w$]*)\s*\(|([A-Za-z_$][\w$]*)\s*[:=]\s*function\b|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(hunk.header);
-			if (h && !outsideTopLevelFunction(newLines(file), h[1], hunk)) functions.add(h[1] || h[2] || h[3]);
+			if (h && !L.outsideTopLevelFunction(newLines(file), h[1], hunk)) functions.add(h[1] || h[2] || h[3]);
+			// Метод объекта («setDilationTask: function» внутри «chas2.task = {»): в заголовке ханка его нет
+			else if (!h) {
+				const method = L.enclosingMethod(newLines(file), hunk);
+				if (method) functions.add(method);
+			}
 			hunk.lines.filter((l) => l.startsWith('+')).forEach((l) => {
 				const m = /(?:\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|prototype\.([A-Za-z_$][\w$]*)\s*=)/.exec(l);
 				if (m) functions.add(m[1] || m[2]);
@@ -243,11 +231,11 @@ function shellQuote(s) {
 	return '\'' + s.replace(/'/g, '\'\\\'\'') + '\'';
 }
 
-const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--forks a,b] [--worktrees DIR | --no-worktrees] [--dist] [--prune]';
+const USAGE = 'Использование: node dev/review-batch.js N1 N2 … [--jobs N] [--cache DIR] [--no-build] [--no-silentpr] [--no-bodies] [--forks a,b] [--worktrees DIR | --no-worktrees] [--dist] [--prune]';
 
 function parseArgs(argv) {
 	const o = { prs: [], jobs: Math.max(1, Math.floor(os.cpus().length / 2)), cache: null, build: true,
-		silentpr: true, forks: [], worktrees: undefined, dist: false, prune: false, pruneHours: 24 };
+		silentpr: true, bodies: true, forks: [], worktrees: undefined, dist: false, prune: false, pruneHours: 24 };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		const value = () => {
@@ -259,6 +247,7 @@ function parseArgs(argv) {
 		else if (a === '--cache') o.cache = value();
 		else if (a === '--no-build') o.build = false;
 		else if (a === '--no-silentpr') o.silentpr = false;
+		else if (a === '--no-bodies') o.bodies = false;
 		else if (a === '--forks') o.forks = value().split(',').filter(Boolean);
 		else if (a === '--worktrees') o.worktrees = value();
 		else if (a === '--no-worktrees') o.worktrees = null;
@@ -404,7 +393,17 @@ async function main() {
 			// (так было у #3717 и #3806 в lib/rectilinearSolid.js после мержа #3798)
 			const side = (n) => (pr[n].merge.conflict ? pr[n].head : pr[n].merge.commit);
 			const m = L.tryMerge(root, side(a), side(b));
-			if (m.conflict) pairConflicts.push([a, b, m.conflict]);
+			if (!m.conflict) continue;
+			// Конфликт пары — только в файлах, которые меняют оба PR. У PR, слитых с базой, других
+			// и не бывает; а голова PR, который с базой не сливается, конфликтует со слиянием
+			// другого PR во всём, что база поменяла после ответвления, — и «конфликт» выходил
+			// у пар, где второй PR этих файлов вовсе не трогает (#3563 и #3913: main.js при
+			// правке одного dev/review-batch.js; ревью 01.12.2026). Сбой merge-tree — как есть
+			const files = m.failed ? m.conflict :
+				m.conflict.filter((f) => pr[a].files.includes(f) && pr[b].files.includes(f));
+			if (!files.length) continue;
+			const stale = [a, b].filter((n) => pr[n].merge.conflict);
+			pairConflicts.push([a, b, files, stale]);
 		}
 	}
 
@@ -573,7 +572,9 @@ async function main() {
 	shared.forEach(([f, ns]) => w('- `' + f + '`: ' + ns.map((x) => '#' + x).join(', ')));
 	w();
 	w('Конфликты между PR: ' + (pairConflicts.length ? '' : 'нет'));
-	pairConflicts.forEach(([a, b, files]) => w('- #' + a + ' и #' + b + ': ' + files.map((f) => '`' + f + '`').join(', ')));
+	pairConflicts.forEach(([a, b, files, stale]) => w('- #' + a + ' и #' + b + ': ' + files.map((f) => '`' + f + '`').join(', ') +
+		(stale.length ? ' (' + stale.map((x) => '#' + x).join(', ') + ' с базой не сливается — по ' +
+			(stale.length > 1 ? 'головам' : 'голове') + ': конфликт может быть и с тем, что база уже свела)' : '')));
 
 	// Потребители: готовая команда dev/consumers-diff.js на каждый PR в devel, который меняет lib/ или src/.
 	// Всегда с --after-src N: иначе «после» — шаблоны из базы, и шаблон, который PR сам чинит,
@@ -591,8 +592,18 @@ async function main() {
 		fs.mkdirSync(listDir, { recursive: true });
 		for (const n of consumerPrs) {
 			const p = pr[n];
-			const to = p.merge && !p.merge.conflict ? p.merge.commit : p.head;
-			const h = consumerHints(root, U + '/devel', to);
+			const merged = p.merge && !p.merge.conflict;
+			const to = merged ? p.merge.commit : p.head;
+			// PR, который с базой не сливается: слияния нет, и дифф devel..голова принёс бы
+			// все правки devel после ответвления PR (у #3218 — 60 «функций» и 70 «слов»,
+			// мужские имена из #3845). Тогда — от общего предка, то есть только правки самого PR
+			let from = U + '/devel';
+			if (!merged) {
+				try {
+					from = L.git(['merge-base', U + '/devel', p.head], root).trim();
+				} catch (e) { /* общего предка нет — как раньше, от devel */ }
+			}
+			const h = consumerHints(root, from, to);
 			const pats = wordPatterns(root, U + '/devel', h.words, h.om);
 			const tpl = wordTemplates(root, U + '/devel', pats);
 			const what = [];
@@ -601,7 +612,8 @@ async function main() {
 			if (h.om.length) what.push('массивы ' + h.om.map((x) => '`om.' + x + '`').join(', '));
 			w();
 			w('- #' + n + ': ' + (what.length ? what.join('; ') : 'ни функций, ни слов в диффе не нашлось — смотреть дифф') +
-				(tpl.length ? '; шаблонов со словами и массивами — ' + tpl.length : ''));
+				(tpl.length ? '; шаблонов со словами и массивами — ' + tpl.length : '') +
+				(merged ? '' : ' (PR не сливается с базой: функции и слова — по правкам самого PR от общего предка)'));
 			if (!h.functions.length && !pats.length) continue;
 			const args = ['--before', 'devel', '--after', String(n), '--after-src', String(n)];
 			if (tpl.length) {
@@ -654,6 +666,33 @@ async function main() {
 		if (o.prune) {
 			const r = L.pruneCache(cache, keep, o.pruneHours);
 			w('`--prune`: удалено сборок ' + r.count + ', ' + mb(r.kb) + '.');
+		}
+	}
+	// Описания — последним разделом: они длинные, а нужны с самого начала ревью (что PR обещает,
+	// с чем связан). Описание — утверждения о первых коммитах: сверять с нынешним диффом
+	// Описания — из того же запроса, что и состояние (githubInfo: REST или поиск с номерами)
+	if (o.bodies) {
+		const known = o.prs.filter((n) => gh[n] && gh[n].body !== undefined);
+		w();
+		w('## Описания PR');
+		if (!known.length) {
+			w();
+			w('Ни REST, ни поиск GitHub недоступны (нужен `gh`): описаний нет.');
+		}
+		for (const n of known.length ? o.prs : []) {
+			const b = gh[n];
+			w();
+			if (!b || b.body === undefined) {
+				w('### #' + n + ' — в поиске не нашёлся');
+				continue;
+			}
+			w('### #' + n + ' ' + b.title + (b.state === 'open' ? '' : b.state === 'merged' ? ' (смёржен)' : ' (закрыт)'));
+			w();
+			// Описание — как есть, в блоке кода: его заголовки и списки не ломают отчёт
+			const fence = '`'.repeat(Math.max(3, ...(b.body.match(/`+/g) || []).map((x) => x.length + 1)));
+			w(fence + 'markdown');
+			w(b.body.replace(/\r\n/g, '\n').trim() || '(описания нет)');
+			w(fence);
 		}
 	}
 	console.log(out.join('\n'));
