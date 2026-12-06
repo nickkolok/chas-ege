@@ -35,7 +35,7 @@
         };
 
         let point2DPar = par.verticesOfFigure.map((coord3D) => project3DTo2D(coord3D, camera));
-        genAssert((point2DPar[0].x - point2DPar[2].x).abs() > 20, 'Сечение не видно');
+        genAssert((point2DPar[0].x - point2DPar[2].x).abs() > 20, 'Слишком узкая проекция');
 
         point2DPar = autoScale(par.verticesOfFigure, camera, point2DPar, {
             startX: -180,
@@ -44,7 +44,7 @@
             finishY: 160,
             maxScale: 50,
         });
-        genAssert((point2DPar[0].x - point2DPar[2].x).abs() > 20, 'Сечение не видно');
+        genAssert((point2DPar[0].x - point2DPar[2].x).abs() > 20, 'Слишком узкая проекция');
 
 		let faces = par.faces;
 		let visibility = facesVisibility(par.verticesOfFigure, point2DPar, faces);
