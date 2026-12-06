@@ -59,13 +59,8 @@
 			// Равные шаги по t дают более мелкие шаги по x = t² у начала координат.
 			let maxT = Math.min(Math.sqrt(maxX), maxY / Math.abs(k));
 			let segments = Math.ceil(2 * scale * maxT);
-			ctx.beginPath();
-			ctx.moveTo(0, 0);
-			for (let i = 1; i <= segments; i++) {
-				let t = maxT * i / segments;
-				ctx.lineTo(t * t, k * t);
-			}
-			ctx.stroke();
+			let tValues = Array.from({length: segments + 1}, (_, i) => maxT * i / segments);
+			ctx.drawPolyline(tValues.map(t => t * t), tValues.map(t => k * t));
 			graph9AmarkCircles(ctx, points, 1, 4 / scale);
 		};
 
@@ -94,3 +89,4 @@
 	});
 })();
 //509113 509118
+
