@@ -22,8 +22,14 @@
 		});
 		NAtask.modifiers.addJqplot({
 			dataArray: [points], width: '700px', height: '640px',
-			options: {axesDefaults: {tickOptions: {fontSize: '12px', formatter: (format, value) => value.ts()}}, axes: {xaxis: {min: 0, max: anchors.length - 1, tickInterval: 0.5}, yaxis: {min: 0, max: 800, tickInterval: 40}},
-				seriesDefaults: {showMarker: false}},
+			options: {
+				axesDefaults: {tickOptions: {fontSize: '12px', formatter: (format, value) => value.ts()}},
+				axes: {
+					xaxis: {min: 0, max: anchors.length - 1, tickInterval: 0.5},
+					yaxis: {min: 0, max: 800, tickInterval: 40},
+				},
+				seriesDefaults: {showMarker: false},
+			},
 		});
 	}, 1000);
 })();
@@ -33,5 +39,3 @@
 // CEE895
 // 4D88F5, 19F40C, 828072, 25E1BB, 1D0D10, D854A4, C545CE, 98F499, 31C964, EDB549, 1C95FF, 291622, 050BAD, 780C9E
 // 0E17A8
-
-
