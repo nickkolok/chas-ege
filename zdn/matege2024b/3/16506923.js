@@ -22,7 +22,7 @@
 		});
 		NAtask.modifiers.addJqplot({
 			dataArray: [points], width: '700px', height: '640px',
-			options: {axesDefaults: {tickOptions: {fontSize: '12px', formatter: (format, value) => value.ts()}}, axes: {xaxis: {min: 0, max: anchors.length - 1, tickInterval: 0.5}, yaxis: {min: 0, max: 800, tickInterval: 20, tickOptions: {fontSize: '12px'}}},
+			options: {axesDefaults: {tickOptions: {fontSize: '12px', formatter: (format, value) => value.ts()}}, axes: {xaxis: {min: 0, max: anchors.length - 1, tickInterval: 0.5}, yaxis: {min: 0, max: 800, tickInterval: 40}},
 				seriesDefaults: {showMarker: false}},
 		});
 	}, 1000);
