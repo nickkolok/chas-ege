@@ -37,6 +37,18 @@ function setGlobal(key, value) {
     }
 }
 
+function exposeWindowGlobals(names, logEach = false) {
+    let count = 0;
+    for (const name of names) {
+        if (dom.window[name]) {
+            setGlobal(name, dom.window[name]);
+            count++;
+            if (logEach) console.log('  ↳ ' + name + ' проброшен в global');
+        }
+    }
+    return count;
+}
+
 // Базовое браузерное окружение
 setGlobal('window', dom.window);
 setGlobal('self', dom.window); // Многие UMD-бандлы проверяют self вместо window
@@ -63,12 +75,7 @@ try {
 }
 
 // 2.2. Пробрасываем появившиеся в window классы в глобальную область Node.js
-for (const name of ['Triangle', 'Square', 'Trapezoid', 'isValidTriangle']) {
-    if (dom.window[name]) {
-        global[name] = dom.window[name];
-        console.log('  ↳ ' + name + ' проброшен в global');
-    }
-}
+exposeWindowGlobals(['Triangle', 'Square', 'Trapezoid', 'isValidTriangle'], true);
 
 // 2.3. Загружаем @flatten-js/core (источник Circle, Point, Vector и др.)
 try {
@@ -83,14 +90,7 @@ try {
 
 // 2.4. УМНЫЙ ПРОБРОС: Находим все классы (с большой буквы) из @flatten-js/core и делаем их глобальными
 const flattenClassesToExpose = ['Circle', 'Point', 'Vector', 'Segment', 'Line', 'Arc', 'Box', 'Matrix', 'Ray'];
-let exposedCount = 0;
-
-flattenClassesToExpose.forEach(className => {
-    if (dom.window[className]) {
-        global[className] = dom.window[className];
-        exposedCount++;
-    }
-});
+const exposedCount = exposeWindowGlobals(flattenClassesToExpose);
 console.log(`  ↳ Проброшено классов из @flatten-js/core в global: ${exposedCount} (включая Circle)`);
 
 // 2.3. Теперь загружаем основную библиотеку, которая зависит от Triangle
@@ -159,3 +159,4 @@ QUnit.done(function (details) {
 
 console.log('🚀 Явный запуск QUnit...');
 QUnit.start();
+
