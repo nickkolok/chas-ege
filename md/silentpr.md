@@ -36,6 +36,34 @@
 Pull-Request-URL: https://...
 ```
 
+## Одной командой: `dev/silentpr.js`
+
+Скрипт делает то, что ниже расписано по шагам, и следит за трейлером:
+
+```bash
+node dev/silentpr.js 3201
+# PR #3201: Kalendar2:newtask-509583
+# silentpr: silentpr/kalendar2/newtask-509583
+# Рабочая копия: /home/user/sp-3201 (ветка sp-3201, с головы PR 30299fe13)
+# Хук commit-msg: …/.git/worktrees/sp-3201/silentpr-hooks — Pull-Request-URL: https://github.com/nickkolok/chas-ege/pull/3201 первым трейлером
+# Проверка перед push: node dev/silentpr.js 3201 --check
+# Push: git push origin sp-3201:refs/heads/silentpr/kalendar2/newtask-509583
+```
+
+- Автор — поиском GitHub, ветка — по хешу головы среди веток известных форков (как в `review-batch.js`).
+  Не нашлись — ключи `--author` и `--branch` (их видно в шапке страницы PR).
+- Если такой `silentpr` уже есть в своём форке и в нём есть непринятые коммиты, рабочая копия
+  начинается с него: новые коммиты лягут поверх, и push пройдёт без `--force`. Иначе — с головы PR.
+- Коммитить в рабочей копии `../sp-N` как обычно: хук `commit-msg` (только этой копии) сам ставит
+  `Pull-Request-URL` первым трейлером, перед `Co-Authored-By`, а коммит с трейлером другого PR
+  (сообщение скопировано из другого `silentpr`) отклоняет. Хук стоит в `config.worktree` копии,
+  поэтому скрипт включает `extensions.worktreeConfig` репозитория; другие копии хук не видят.
+- Перед push — `node dev/silentpr.js N --check`: у каждого ли коммита поверх головы PR трейлер этого PR
+  и первый ли он. Код 1 — есть замечания (коммиты перечислены).
+- Push — напечатанной командой: сам скрипт ничего не пушит. Remote своего форка — `me`, если есть,
+  иначе `origin` (ключ `--remote`).
+- Ветка `sp-N` уже выписана в другой рабочей копии — скрипт говорит где: продолжают там.
+
 ## По шагам
 
 В командах ниже `upstream` — основной репозиторий, `me` — remote своего форка
