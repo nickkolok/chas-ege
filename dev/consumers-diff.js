@@ -80,7 +80,9 @@
  *                    против PR, и видно, что стало падать или зависать. Режим — в строке итога
  *
  * У «изменился» в подробностях — что именно изменилось: до трёх самых частых замен слов в тексте
- * задач («Пётра → Петра» ×7) и первый изменившийся ответ. Если слова отличаются одним символом,
+ * задач («Пётра → Петра» ×7) и первый изменившийся ответ. Переименованные метки preference
+ * (их видят наборы — nabor.preferences в main.js) — «метки preference ≠ N» и до трёх замен
+ * сочетаний: «["curd: число"] → ["curdNumber"]». Если слова отличаются одним символом,
  * рядом — его код: «деcятый → десятый» (U+0063 → U+0441) с виду одинаковы.
  *
  * Ошибка в чертеже (поле drawError раннера) считается отдельно: «чертёж стал падать» —
@@ -321,21 +323,43 @@ function wordChanges(a, b) {
 	return [...seen].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, n]) => k + (n > 1 ? ' ×' + n : ''));
 }
 
+/**
+ * Как переименованы метки preference: до трёх разных замен сочетаний «до → после» по задачам
+ * с одним номером. Сочетание — из подписи раннера («Combination 2/5 [["curdNumber"]], Example 1/20»),
+ * без него — список меток из поля preference.
+ */
+function preferenceChanges(a, b) {
+	const combo = (t) => (/\[(\[.*\])\]/.exec(t.label || '') || [])[1] || JSON.stringify(t.preference || []);
+	const seen = new Map();
+	for (let i = 0; i < Math.min(a.length, b.length); i++) {
+		const ca = combo(a[i]);
+		const cb = combo(b[i]);
+		if (ca !== cb) seen.set(ca + ' → ' + cb, (seen.get(ca + ' → ' + cb) || 0) + 1);
+	}
+	return [...seen].slice(0, 3).map(([k, n]) => k.length > 160 ? k.slice(0, 160) + '…' : k);
+}
+
 function describe(a, b) {
 	const img = (t) => (t.txt.match(/<img[^>]*>/g) || []).join();
 	const txt = (t) => t.txt.replace(/<img[^>]*>/g, '');
-	const d = { ver: 0, img: 0, txt: 0, rsh: 0 };
+	const pref = (t) => JSON.stringify([t.label, t.preference]);
+	const d = { ver: 0, img: 0, txt: 0, rsh: 0, pref: 0 };
 	const n = Math.min(a.length, b.length);
 	for (let i = 0; i < n; i++) {
 		if (JSON.stringify(a[i].ver) !== JSON.stringify(b[i].ver)) d.ver++;
 		if (img(a[i]) !== img(b[i])) d.img++;
 		if (txt(a[i]) !== txt(b[i])) d.txt++;
 		if (a[i].rsh !== b[i].rsh) d.rsh++;
+		if (pref(a[i]) !== pref(b[i])) d.pref++;
 	}
 	const parts = [];
 	if (a.length !== b.length) parts.push('задач ' + a.length + ' → ' + b.length);
 	parts.push('ответ ≠ ' + d.ver, 'рисунок ≠ ' + d.img, 'текст ≠ ' + d.txt, 'решение ≠ ' + d.rsh + ' из ' + n);
+	// Метки preference видят генератор и наборы (nabor.preferences в main.js): переименование —
+	// тоже изменение, а без этой строки «изменился» стоял бы при нулях во всех столбцах
+	if (d.pref) parts.push('метки preference ≠ ' + d.pref);
 	let s = parts.join(', ');
+	if (d.pref) s += '; метки: ' + preferenceChanges(a, b).join(', ');
 	if (d.txt) s += '; текст: ' + wordChanges(a, b).join(', ');
 	const firstVer = [...Array(n).keys()].find((i) => JSON.stringify(a[i].ver) !== JSON.stringify(b[i].ver));
 	if (firstVer !== undefined) {
@@ -569,7 +593,12 @@ async function main() {
 	process.exit(bad ? 1 : 0);
 }
 
-main().catch((e) => {
-	console.error(e.message || e);
-	process.exit(2);
-});
+// Запуск — только как скрипт: тесты (test/consumers-diff/) подключают его ради describe
+if (require.main === module) {
+	main().catch((e) => {
+		console.error(e.message || e);
+		process.exit(2);
+	});
+}
+
+module.exports = { describe, preferenceChanges };
