@@ -1,0 +1,262 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * silentpr к чужому PR одной командой (md/silentpr.md): ветка PR, имя silentpr, рабочая копия
+ * и трейлер Pull-Request-URL в каждом коммите.
+ *
+ * Как пользоваться:
+ *   1. Завести silentpr к PR 1280 (рабочая копия ../sp-1280, ветка sp-1280):
+ *        node dev/silentpr.js 1280
+ *      Скрипт печатает автора и ветку PR, имя silentpr и готовую команду push.
+ *   2. Коммитить в ../sp-1280 как обычно: хук commit-msg этой рабочей копии сам ставит
+ *      «Pull-Request-URL: https://github.com/nickkolok/chas-ege/pull/1280» первым трейлером
+ *      (перед Co-Authored-By и др.), а коммит с трейлером другого PR отклоняет.
+ *   3. Перед push — проверка трейлеров всех своих коммитов:
+ *        node dev/silentpr.js 1280 --check
+ *   4. Push — командой, которую напечатал п. 1 (скрипт сам ничего не пушит).
+ *
+ * Что делает п. 1:
+ *  - скачивает голову PR (upstream/pr/N);
+ *  - автор — поиском GitHub (как dev/review-batch.js), ветка — по хешу головы среди веток
+ *    известных форков (KNOWN_FORKS в dev/review-lib.js, ключ --forks) и форка автора;
+ *    без сети или если ветка не нашлась — ключи --author и --branch;
+ *  - имя silentpr: silentpr/<автор в нижнем регистре>/<ветка>;
+ *  - если такой silentpr уже есть в своём форке и в нём есть непринятые коммиты, рабочая
+ *    копия начинается с него (новые коммиты — поверх непринятых, push пройдёт без --force),
+ *    иначе — с головы PR (md/silentpr.md: «silentpr строится от головы PR»);
+ *  - рабочая копия: git worktree add <каталог> -B sp-N <начало>; занятый каталог или ветка sp-N,
+ *    уже выписанная в другой рабочей копии, — ошибка (с подсказкой, где продолжать);
+ *  - хук commit-msg — только для этой рабочей копии: core.hooksPath в её config.worktree
+ *    (включает extensions.worktreeConfig репозитория — так git хранит настройки отдельной копии).
+ *
+ * Ключи:
+ *   --dir DIR        каталог рабочей копии (по умолчанию ../sp-N рядом с корнем репозитория)
+ *   --remote NAME    remote своего форка (по умолчанию me, если есть, иначе origin)
+ *   --author A, --branch B   автор и ветка PR, если их не найти автоматически
+ *   --forks a,b      ещё форки, где искать ветку PR
+ *   --check          не заводить копию, а проверить коммиты ветки sp-N поверх головы PR:
+ *                    у каждого ли трейлер Pull-Request-URL этого PR, и первый ли он
+ *
+ * Код возврата: 0 — готово (или --check без замечаний), 1 — замечания --check,
+ * 2 — не получилось (ключи, PR, ветка не найдена, каталог занят).
+ */
+
+const fs = require('fs');
+const path = require('path');
+const L = require('./review-lib.js');
+
+const USAGE = 'Использование: node dev/silentpr.js N [--dir DIR] [--remote NAME] [--author A --branch B] [--forks a,b] [--check]';
+
+/** Адрес PR: значение трейлера Pull-Request-URL */
+function prUrl(n) {
+	return 'https://github.com/' + L.UPSTREAM_REPO + '/pull/' + n;
+}
+
+/** Имя ветки silentpr: автор — в нижнем регистре, ветка — как есть (с «/» тоже) */
+function silentprName(author, branch) {
+	return 'silentpr/' + author.toLowerCase() + '/' + branch;
+}
+
+/**
+ * Ветка PR по хешу головы: первая ветка не silentpr/… с этим хешем; если автор известен —
+ * только в его форке (регистр ника не важен).
+ * @param {string} head - хеш головы PR
+ * @param {Map<string, Map<string, string>>} branchesByFork - форк → (ветка → хеш)
+ * @param {string} [author] - автор PR, если известен
+ * @returns {{author: string, branch: string}|null}
+ */
+function findPrBranch(head, branchesByFork, author) {
+	for (const [fork, branches] of branchesByFork) {
+		if (author && fork.toLowerCase() !== author.toLowerCase()) continue;
+		for (const [branch, sha] of branches) {
+			if (sha === head && !branch.startsWith('silentpr/')) return { author: author || fork, branch };
+		}
+	}
+	return null;
+}
+
+/**
+ * Текст хука commit-msg: ставит Pull-Request-URL этого PR первым трейлером, если его нет;
+ * трейлер другого PR — отказ (сообщение скопировали из другого silentpr).
+ */
+function hookScript(n) {
+	const url = prUrl(n);
+	return [
+		'#!/bin/sh',
+		'# Хук dev/silentpr.js: silentpr к PR ' + n + ' — первым трейлером Pull-Request-URL',
+		'url="' + url + '"',
+		'have=$(git interpret-trailers --parse "$1" | sed -n "s/^Pull-Request-URL: *//p")',
+		'if [ -n "$have" ]; then',
+		'	[ "$have" = "$url" ] && exit 0',
+		'	echo "silentpr к PR ' + n + ': в сообщении Pull-Request-URL другого PR — $have" >&2',
+		'	exit 1',
+		'fi',
+		'git interpret-trailers --in-place --where start --trailer "Pull-Request-URL: $url" "$1"',
+		'',
+	].join('\n');
+}
+
+/**
+ * Хук только для рабочей копии dir: файл в её личном каталоге git (.git/worktrees/…),
+ * core.hooksPath — в её config.worktree. Другие копии и основной репозиторий хук не видят.
+ */
+function installHook(dir, n) {
+	const gitDir = L.git(['rev-parse', '--absolute-git-dir'], dir);
+	const hooks = path.join(gitDir, 'silentpr-hooks');
+	fs.mkdirSync(hooks, { recursive: true });
+	fs.writeFileSync(path.join(hooks, 'commit-msg'), hookScript(n), { mode: 0o755 });
+	L.git(['config', 'extensions.worktreeConfig', 'true'], dir);
+	L.git(['config', '--worktree', 'core.hooksPath', hooks], dir);
+	return hooks;
+}
+
+/**
+ * Замечания к коммитам range (git rev-list): нет трейлера Pull-Request-URL этого PR или он не первый.
+ * Слияния не проверяются: их в silentpr быть не должно, а их сообщения пишет git.
+ * @returns {string[]} строки «хеш заголовок: что не так»
+ */
+function checkTrailers(root, range, n) {
+	const url = prUrl(n);
+	const commits = L.git(['rev-list', '--no-merges', '--reverse', range], root).split('\n').filter(Boolean);
+	const problems = [];
+	for (const c of commits) {
+		const trailers = L.git(['log', '-1', '--format=%(trailers:only,unfold)', c], root).split('\n').filter(Boolean);
+		const subject = L.git(['log', '-1', '--format=%h %s', c], root);
+		const values = trailers.filter((t) => /^Pull-Request-URL:/i.test(t)).map((t) => t.replace(/^[^:]*:\s*/, ''));
+		if (!values.length) problems.push(subject + ': нет Pull-Request-URL');
+		else if (values.some((v) => v !== url)) problems.push(subject + ': Pull-Request-URL другого PR — ' + values.join(', '));
+		else if (!/^Pull-Request-URL:/i.test(trailers[0])) problems.push(subject + ': Pull-Request-URL — не первый трейлер');
+	}
+	return problems;
+}
+
+function parseArgs(argv) {
+	const o = { n: null, forks: [], check: false };
+	for (let i = 0; i < argv.length; i++) {
+		const a = argv[i];
+		const val = () => {
+			if (i + 1 >= argv.length) throw new Error('Ключу ' + a + ' нужно значение.\n' + USAGE);
+			return argv[++i];
+		};
+		if (a === '--dir') o.dir = val();
+		else if (a === '--remote') o.remote = val();
+		else if (a === '--author') o.author = val();
+		else if (a === '--branch') o.branch = val();
+		else if (a === '--forks') o.forks = val().split(',').filter(Boolean);
+		else if (a === '--check') o.check = true;
+		else if (/^\d+$/.test(a) && o.n === null) o.n = Number(a);
+		else throw new Error('Непонятный ключ: ' + a + '\n' + USAGE);
+	}
+	if (o.n === null) throw new Error(USAGE);
+	return o;
+}
+
+/** Рабочая копия, где выписана ветка name, или null (git worktree list --porcelain) */
+function worktreeOfBranch(root, name) {
+	let dir = null;
+	for (const line of L.git(['worktree', 'list', '--porcelain'], root).split('\n')) {
+		if (line.startsWith('worktree ')) dir = line.slice('worktree '.length);
+		else if (line === 'branch refs/heads/' + name) return dir;
+	}
+	return null;
+}
+
+/** Remote своего форка: --remote, иначе me, иначе origin; ник — из его адреса */
+function ownRemote(root, wanted) {
+	const remotes = L.git(['remote'], root).split('\n').filter(Boolean);
+	const name = wanted || ['me', 'origin'].find((r) => remotes.includes(r));
+	if (!name || !remotes.includes(name)) throw new Error('Нет remote своего форка' + (wanted ? ' ' + wanted : ' (me или origin)') + '. Ключ --remote.');
+	const url = L.git(['remote', 'get-url', name], root);
+	const m = /github\.com[:/]([^/]+)\/chas-ege/i.exec(url);
+	return { name, nick: m ? m[1] : null };
+}
+
+async function main() {
+	const o = parseArgs(process.argv.slice(2));
+	const root = L.repoRoot();
+	const U = L.upstreamRemote(root);
+	const local = 'sp-' + o.n;
+
+	L.git(['fetch', '--quiet', '--no-tags', U, '+refs/pull/' + o.n + '/head:refs/remotes/' + L.prRef(U, o.n),
+		'+refs/heads/devel:refs/remotes/' + U + '/devel', '+refs/heads/' + L.DOC_BRANCH + ':refs/remotes/' + U + '/' + L.DOC_BRANCH], root);
+	const head = L.git(['rev-parse', L.prRef(U, o.n)], root);
+
+	if (o.check) {
+		if (!L.gitOk(['rev-parse', '--verify', '--quiet', local], root)) throw new Error('Нет ветки ' + local + ': сначала node dev/silentpr.js ' + o.n);
+		const problems = checkTrailers(root, head + '..' + local, o.n);
+		const count = L.git(['rev-list', '--count', '--no-merges', head + '..' + local], root);
+		if (!problems.length) {
+			console.log(local + ': коммитов поверх головы PR — ' + count + ', у всех первый трейлер Pull-Request-URL: ' + prUrl(o.n));
+			return 0;
+		}
+		console.log(local + ': замечания к трейлерам (' + problems.length + ' из ' + count + '):');
+		problems.forEach((p) => console.log('  ' + p));
+		return 1;
+	}
+
+	// Автор и ветка PR
+	let author = o.author;
+	let branch = o.branch;
+	if (!author) {
+		const info = L.githubInfo([o.n])[o.n];
+		if (info && info.author) author = info.author;
+		if (info && info.branch) branch = branch || info.branch;
+	}
+	if (!branch) {
+		const forks = [...new Set(L.KNOWN_FORKS.concat(o.forks, author ? [author] : []).map((f) => f.toLowerCase()))];
+		const branches = new Map(await L.pool(forks, 8, async (f) => [f, await L.forkBranches(f)]));
+		const found = findPrBranch(head, branches, author);
+		if (found) ({ author, branch } = found);
+	}
+	if (!author || !branch) {
+		throw new Error('Не нашлись автор и ветка PR ' + o.n + ' (голова ' + head.slice(0, 9) + ').\n' +
+			'Они — в шапке страницы PR («wants to merge … from автор:ветка»); дальше — с ключами --author и --branch.');
+	}
+	const name = silentprName(author, branch);
+
+	// Свой форк: есть ли уже такой silentpr и что в нём не принято
+	const me = ownRemote(root, o.remote);
+	let start = head;
+	let startNote = 'с головы PR ' + head.slice(0, 9);
+	if (L.gitOk(['ls-remote', '--exit-code', '--heads', me.name, name], root)) {
+		const ref = 'refs/remotes/' + me.name + '/' + name;
+		L.git(['fetch', '--quiet', '--no-tags', me.name, '+refs/heads/' + name + ':' + ref], root);
+		const pending = Number(L.git(['rev-list', '--count', '--cherry-pick', '--right-only', '--no-merges',
+			head + '...' + ref, '--not', U + '/devel', U + '/' + L.DOC_BRANCH], root));
+		if (pending > 0) {
+			start = ref;
+			startNote = 'с ' + me.name + '/' + name + ': в нём не принято коммитов — ' + pending + ', новые лягут поверх';
+		} else {
+			startNote += ' (' + me.name + '/' + name + ' уже есть и принят целиком: push его перезапишет только вперёд)';
+		}
+	}
+
+	console.log('PR #' + o.n + ': ' + author + ':' + branch);
+	console.log('silentpr: ' + name);
+
+	const dir = path.resolve(o.dir || path.join(root, '..', local));
+	if (fs.existsSync(dir)) throw new Error('Каталог занят: ' + dir + ' (ключ --dir или git worktree remove ' + dir + ')');
+	const busy = worktreeOfBranch(root, local);
+	if (busy) {
+		throw new Error('Ветка ' + local + ' уже в рабочей копии ' + busy + ': продолжайте там ' +
+			'(проверка трейлеров — node dev/silentpr.js ' + o.n + ' --check) или удалите её: git worktree remove ' + busy);
+	}
+	L.git(['worktree', 'add', '--quiet', '-B', local, dir, start], root);
+	const hooks = installHook(dir, o.n);
+
+	console.log('Рабочая копия: ' + dir + ' (ветка ' + local + ', ' + startNote + ')');
+	console.log('Хук commit-msg: ' + hooks + ' — Pull-Request-URL: ' + prUrl(o.n) + ' первым трейлером');
+	console.log('Проверка перед push: node dev/silentpr.js ' + o.n + ' --check');
+	console.log('Push: git push ' + me.name + ' ' + local + ':refs/heads/' + name);
+	return 0;
+}
+
+if (require.main === module) {
+	main().then((code) => process.exit(code), (e) => {
+		console.error(e.message || e);
+		process.exit(2);
+	});
+}
+
+module.exports = { prUrl, silentprName, findPrBranch, hookScript, installHook, checkTrailers, worktreeOfBranch };
