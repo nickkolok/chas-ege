@@ -166,9 +166,12 @@ function hookMarker(n) {
  * @returns {string} каталог хуков копии
  */
 function createCopy(root, dir, o) {
-	L.git(['clone', '--quiet', '--no-checkout', '--no-tags', root, dir], root);
+	// Remote клона — не origin: refs нередко лежат под refs/remotes/origin/ (свой форк — origin),
+	// а git remote remove удаляет и все ссылки remote
+	const source = 'silentpr-source';
+	L.git(['clone', '--quiet', '--no-checkout', '--no-tags', '--origin', source, root, dir], root);
 	L.git(['fetch', '--quiet', '--no-tags', root].concat(o.refs.map((r) => '+' + r + ':' + r)), dir);
-	L.git(['remote', 'remove', 'origin'], dir);
+	L.git(['remote', 'remove', source], dir);
 	for (const r of o.remotes) L.git(['remote', 'add', r.name, r.url], dir);
 	// Свои user.name и user.email этого репозитория (если заданы только в его .git/config)
 	for (const key of ['user.name', 'user.email']) {

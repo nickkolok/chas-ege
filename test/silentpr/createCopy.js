@@ -62,6 +62,20 @@ module.exports = function (QUnit) {
 				'https://github.com/nickkolok/chas-ege/pull/7');
 		});
 
+		QUnit.test('Свой форк — remote origin, копия начинается со своего silentpr под refs/remotes/origin/', function (assert) {
+			const ref = 'refs/remotes/origin/silentpr/someone/feature';
+			git(root, 'update-ref', ref, head);
+			const dirOrigin = path.join(tmp, 'sp-7-origin');
+			createCopy(root, dirOrigin, {
+				local: 'sp-7', n: 7, start: ref, refs: ['refs/remotes/upstream/pr/7', ref],
+				remotes: [{ name: 'origin', url: 'https://github.com/someone/chas-ege' }],
+			});
+			assert.strictEqual(git(dirOrigin, 'rev-parse', 'sp-7').stdout.trim(), head, 'ветка — со своего silentpr');
+			assert.strictEqual(git(dirOrigin, 'rev-parse', ref).stdout.trim(), head, 'ссылка silentpr в копии осталась');
+			assert.strictEqual(git(dirOrigin, 'remote').stdout.trim(), 'origin');
+			git(root, 'update-ref', '-d', ref);
+		});
+
 		QUnit.test('isCopyOf: копия этого PR — да; другого PR, исходный репозиторий, нет каталога — нет', function (assert) {
 			assert.strictEqual(isCopyOf(dir, 7), true);
 			assert.strictEqual(isCopyOf(dir, 8), false);
