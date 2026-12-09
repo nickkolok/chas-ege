@@ -58,6 +58,7 @@ retryWhileUndefined(function() {
 		answers: answ,
 		analys: ('$f(x)=' + `-`.esli(zn < 0) + '\\log_{' + a + '}(' + 'x+' + b + ')+' + c + '$').plusminus(),
 	});
+	NAtask.modifiers.allDecimalsToStandard(true);
 	chas2.task.modifiers.addCanvasIllustration({
 		width: 300,
 		height: 300,
