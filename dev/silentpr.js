@@ -28,7 +28,9 @@
  *    правки — прямо в ветку PR;
  *  - если такой silentpr уже есть в своём форке и в нём есть непринятые коммиты, рабочая
  *    копия начинается с него (новые коммиты — поверх непринятых, push пройдёт без --force),
- *    иначе — с головы PR (md/silentpr.md: «silentpr строится от головы PR»);
+ *    иначе — с головы PR (md/silentpr.md: «silentpr строится от головы PR»); если в нём нет
+ *    нынешней головы PR (автор с тех пор принял часть правок или слил devel) — предупреждение:
+ *    сколько коммитов головы в нём нет и сливаются ли непринятые коммиты с ней;
  *  - рабочая копия — отдельный локальный клон (git clone: объекты — жёсткими ссылками, место
  *    почти не занимает) с веткой sp-N от начала; remote своего форка и основного репозитория —
  *    те же, что здесь. Настройки и хуки этого репозитория (.git/config, .git/hooks) не меняются;
@@ -193,6 +195,37 @@ function isCopyOf(dir, n) {
 }
 
 /**
+ * Непринятые коммиты silentpr ref к PR с головой head — как колонка silentpr в dev/review-batch.js:
+ * коммита нет в PR и под другим хешем (перенесённый в PR через cherry-pick — принят), коммиты баз
+ * (devel, ветка документации) и слияния не считаются.
+ * @param {string[]} bases - ссылки баз
+ * @returns {string[]} «хеш заголовок», от старых к новым
+ */
+function pendingCommits(root, head, ref, bases) {
+	return L.git(['log', '--reverse', '--format=%h %s', '--cherry-pick', '--right-only', '--no-merges',
+		head + '...' + ref, '--not'].concat(bases), root).split('\n').filter(Boolean);
+}
+
+/**
+ * Построен ли silentpr ref на нынешней голове PR head. Если головы в нём нет (PR ушёл вперёд:
+ * автор принял часть правок, слил devel), новые коммиты лягут на старую основу,
+ * а непринятые могут уже не слиться с PR.
+ * @returns {null|{behind: number, conflict: string[]}} null — голова PR в ref есть;
+ *   behind — сколько коммитов головы PR нет в ref; conflict — файлы конфликта слияния ref с головой
+ *   ([] — сливается чисто)
+ */
+function staleBase(root, head, ref) {
+	if (L.gitOk(['merge-base', '--is-ancestor', head, ref], root)) return null;
+	const behind = Number(L.git(['rev-list', '--count', ref + '..' + head], root));
+	return { behind, conflict: L.tryMerge(root, head, ref).conflict || [] };
+}
+
+/** «сливается с головой PR чисто» или «конфликт с головой PR: файлы» — по staleBase */
+function mergeNote(stale) {
+	return stale.conflict.length ? 'конфликт с головой PR: ' + stale.conflict.join(', ') : 'с головой PR сливается чисто';
+}
+
+/**
  * Замечания к коммитам range (git rev-list): нет трейлера Pull-Request-URL этого PR или он не первый.
  * Слияния не проверяются: их в silentpr быть не должно, а их сообщения пишет git.
  * @returns {string[]} строки «хеш заголовок: что не так»
@@ -307,16 +340,18 @@ async function main() {
 	}
 
 	// Свой форк: есть ли уже такой silentpr и что в нём не принято
+	const bases = [U + '/devel', U + '/' + L.DOC_BRANCH];
 	let start = head;
 	let startNote = 'с головы PR ' + head.slice(0, 9);
+	let stale = null;
 	if (L.gitOk(['ls-remote', '--exit-code', '--heads', me.name, name], root)) {
 		const ref = 'refs/remotes/' + me.name + '/' + name;
 		L.git(['fetch', '--quiet', '--no-tags', me.name, '+refs/heads/' + name + ':' + ref], root);
-		const pending = Number(L.git(['rev-list', '--count', '--cherry-pick', '--right-only', '--no-merges',
-			head + '...' + ref, '--not', U + '/devel', U + '/' + L.DOC_BRANCH], root));
+		const pending = pendingCommits(root, head, ref, bases).length;
 		if (pending > 0) {
 			start = ref;
 			startNote = 'с ' + me.name + '/' + name + ': в нём не принято коммитов — ' + pending + ', новые лягут поверх';
+			stale = staleBase(root, head, ref);
 		} else {
 			startNote += ' (' + me.name + '/' + name + ' уже есть и принят целиком: push его перезапишет только вперёд)';
 		}
@@ -324,6 +359,11 @@ async function main() {
 
 	console.log('PR #' + o.n + ': ' + author + ':' + branch);
 	console.log('silentpr: ' + name);
+	if (stale) {
+		console.log('Внимание: ' + me.name + '/' + name + ' построен на старой голове PR — коммитов нынешней головы ' +
+			head.slice(0, 9) + ', которых в нём нет, — ' + stale.behind + ' (автор принял часть правок или слил devel). ' +
+			'Рабочая копия начнётся с него, новые коммиты лягут на старую основу; непринятые коммиты: ' + mergeNote(stale) + '.');
+	}
 
 	const prFull = 'refs/remotes/' + L.prRef(U, o.n);
 	const hooks = createCopy(root, dir, {
@@ -347,4 +387,5 @@ if (require.main === module) {
 	});
 }
 
-module.exports = { prUrl, silentprName, findPrBranch, hookScript, cherryPickHookScript, installHook, checkTrailers, createCopy, isCopyOf, isOwnPr };
+module.exports = { prUrl, silentprName, findPrBranch, hookScript, cherryPickHookScript, installHook, pendingCommits, staleBase, mergeNote,
+	checkTrailers, createCopy, isCopyOf, isOwnPr };
