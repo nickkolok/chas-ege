@@ -47,6 +47,11 @@
 
 		let moreThan = Math.max(start, A - lowerOffset);
 		let lessThan = Math.min(end, A + upperOffset);
+		// С одной границей в тексте есть «трёхзначное» (и т. п.), и граница на краю диапазона
+		// ничего не ограничивает: «трёхзначное … большее 100», «… меньшее 999». С двумя границами
+		// слова о числе цифр нет, и край диапазона — законная граница
+		genAssert(bound !== 1 || moreThan > start, 'Граница «большее» — наименьшее ' + d + '-значное число');
+		genAssert(bound !== 2 || lessThan < end, 'Граница «меньшее» — наибольшее ' + d + '-значное число');
 
 		let validAnswers = [];
 		for (let v of allValidForD) {
