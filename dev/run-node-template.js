@@ -38,6 +38,14 @@
  *                       например режим печати: --before-eval 'sluchch.forceIntegers = true'
  *                       («преимущественно натуральные») или 'sluchch.onlyIntegers = true'
  *                       («только целые»); можно указать несколько, выполняются по порядку
+ *   --record-paint      (только с --json) записать вызовы методов ctx в paint каждого чертежа
+ *                       addCanvasIllustration: у задачи — поле paint, по массиву на чертёж:
+ *                         [[["fillText","8",-100,-45],["drawLine",0,0,30,0],…], …]
+ *                       имя метода и аргументы как переданы (до translate и scale), числа
+ *                       округлены до 0,001, объекты и функции — null. Так проверяют числа,
+ *                       которые есть только на чертеже (подписи fillText), без копии шаблона.
+ *                       Запись идёт при настоящем рисовании, ГСЧ не сдвигается: задачи те же,
+ *                       что без ключа. Нужен бэкенд канвасов (npm-пакет «canvas»)
  *
  * Канвасы: если установлен npm-пакет «canvas» (node-canvas), jsdom получает
  * настоящие 2D-контексты: vopr.dey() рисует, а <canvas> в тексте задания
@@ -67,14 +75,14 @@ const projectRoot = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const opts = {
 	filepaths: [], batchStdin: false, iterations: 1,
-	seed: null, tex: true, json: false, text: false, quiet: false, evals: [], beforeEvals: [],
+	seed: null, tex: true, json: false, text: false, quiet: false, evals: [], beforeEvals: [], recordPaint: false,
 };
 // Ошибка в ключах — сразу выход с кодом 1: молча пропущенный ключ
 // (опечатка --iteration, забытое значение у --seed) даёт не те задачи,
 // и заметить это по выводу трудно
 const argError = function (message) {
 	console.error(message);
-	console.error('Ключи: --filepath <путь> --iterations N --seed S --eval <выражение> --before-eval <код> --batch-stdin --no-tex --json --text --quiet');
+	console.error('Ключи: --filepath <путь> --iterations N --seed S --eval <выражение> --before-eval <код> --batch-stdin --no-tex --json --text --quiet --record-paint');
 	process.exit(1);
 };
 // Значение ключа — следующий аргумент. Значение, начинающееся с «--», —
@@ -114,6 +122,8 @@ for (let i = 0; i < args.length; i++) {
 		opts.evals.push(takeValue(i++));
 	} else if (args[i] === '--before-eval') {
 		opts.beforeEvals.push(takeValue(i++));
+	} else if (args[i] === '--record-paint') {
+		opts.recordPaint = true;
 	} else if (args[i].startsWith('--')) {
 		argError('Неизвестный ключ ' + args[i] + '.');
 	} else {
@@ -128,7 +138,7 @@ if (opts.batchStdin) {
 }
 
 if (!opts.filepaths.length && !opts.evals.length) {
-	console.error('Использование: node dev/run-node-template.js --filepath <путь> [--iterations N] [--seed S] [--before-eval <код>] [--no-tex] [--json | --text] [--quiet] [--batch-stdin]');
+	console.error('Использование: node dev/run-node-template.js --filepath <путь> [--iterations N] [--seed S] [--before-eval <код>] [--no-tex] [--json [--record-paint] | --text] [--quiet] [--batch-stdin]');
 	console.error('         или: node dev/run-node-template.js --eval <выражение> [--eval …] [--seed S] [--before-eval <код>] [--json]');
 	process.exit(1);
 }
@@ -154,6 +164,14 @@ try {
 	require.resolve('canvas');
 	canvasBackend = 'node-canvas';
 } catch (e) { /* остаёмся без канвасов */ }
+// --record-paint: запись — в поле paint задачи из --json; без бэкенда канвасов чертежи
+// не рисуются, и записать нечего — лучше ошибка, чем молча пустые массивы
+if (opts.recordPaint && (!opts.json || opts.evals.length)) {
+	argError('--record-paint — только с --json и --filepath: запись идёт в поле paint задачи.');
+}
+if (opts.recordPaint && canvasBackend === 'none') {
+	argError('--record-paint: npm-пакет «canvas» не установлен — без него чертежи не рисуются, записывать нечего.');
+}
 
 // ---------------------------------------------------------------------------
 // 2. jsdom-окружение (приём обкатан в test/run-node-tests.js)
@@ -349,6 +367,47 @@ if (opts.seed !== null) {
 	window.Math.seedrandom(String(opts.seed));
 }
 
+// --record-paint: обёртка addCanvasIllustration подменяет ctx в paint на Proxy, который
+// передаёт вызовы настоящему ctx и записывает имя метода и аргументы. Запись — при
+// настоящем рисовании (vopr.dey() в renderAndSwapCanvases), а не вторым вызовом paint:
+// paint может брать случайные числа (graph9AmarkCircles — через .iz()), и лишний вызов
+// сдвинул бы ГСЧ — с тем же зерном вышли бы другие задачи. Записанное — в
+// window.__paintCalls, его заводит и забирает renderAndSwapCanvases.
+if (opts.recordPaint) {
+	evalInWindow(`
+		(function () {
+			var modifiers = window.chas2.task.modifiers;
+			var addCanvasIllustration = modifiers.addCanvasIllustration;
+			var arg = function (a) {
+				return typeof a === 'number' ? Math.round(a * 1000) / 1000 : typeof a === 'string' ? a : null;
+			};
+			modifiers.addCanvasIllustration = function (o) {
+				var paint = o.paint;
+				o.paint = function (ctx) {
+					var calls = [];
+					var rec = new Proxy(ctx, {
+						get: function (target, name) {
+							var value = target[name];
+							if (typeof value !== 'function') return value;
+							return function () {
+								calls.push([String(name)].concat([].map.call(arguments, arg)));
+								return value.apply(target, arguments);
+							};
+						},
+						set: function (target, name, value) { target[name] = value; return true; },
+					});
+					try {
+						return paint.call(this, rec);
+					} finally {
+						if (window.__paintCalls) window.__paintCalls.push(calls);
+					}
+				};
+				return addCanvasIllustration.call(this, o);
+			};
+		})();
+	`, '<record-paint>');
+}
+
 // --before-eval: настройка окружения до шаблонов и до --eval — например, режим печати
 // (sluchch.forceIntegers, sluchch.onlyIntegers), как флажки на странице sh/pechmat.html.
 // Без временной копии шаблона со строкой режима в начале
@@ -435,6 +494,7 @@ if (opts.evals.length) {
 function renderAndSwapCanvases(snapshot) {
 	snapshot.canvasBackend = canvasBackend;
 	snapshot.canvasImages = 0;
+	if (opts.recordPaint) snapshot.paint = []; // по массиву вызовов на чертёж; нет чертежей — пусто
 	if (canvasBackend === 'none' || !/<canvas/i.test(snapshot.txt)) return snapshot;
 	window.__snap = snapshot;
 	evalInWindow(`
@@ -442,9 +502,12 @@ function renderAndSwapCanvases(snapshot) {
 			var v = window.__snap;
 			var q = document.getElementById('question');
 			q.innerHTML = v.txt;
+			window.__paintCalls = v.paint; // без --record-paint — undefined, обёртки paint нет
 			try { window.vopr.dey(); } catch (e) {
 				// Чертёж недорисован: в JSON — поле drawError, в stderr — строка (см. reportDrawError)
 				v.drawError = e && e.message ? e.message : String(e);
+			} finally {
+				window.__paintCalls = undefined;
 			}
 			var canvases = q.getElementsByTagName('canvas');
 			for (var i = 0; i < canvases.length; i++) {
