@@ -50,7 +50,7 @@ npm install --no-save grunt-cli canvas   # одной командой, см. ho
 | Сырые файлы и патч PR | `curl https://raw.githubusercontent.com/…`, `curl https://patch-diff.githubusercontent.com/raw/nickkolok/chas-ege/pull/N.patch` | да |
 | Состояние, автор, заголовок, **описание** PR | `gh api -X GET search/issues` (ниже) | да |
 | REST `repos/nickkolok/chas-ege/…` (PR, база, ветка, **комментарии**, CI) | `gh api` / `curl api.github.com` | **нет**: 403 «GitHub access to this repository is not enabled for this session» |
-| **Комментарии** PR | зеркало `chas-ege-ellariya/chas-ege-comments`, `fullJSON/N.json` (ниже) | да, но с отставанием: последние комментарии могут не дойти — сверять с поиском (ниже) |
+| **Комментарии** и ревью PR | зеркало `chas-ege-ellariya/chas-ege-comments`, `fullJSON/N.json` (ниже) | да; обновляется обычно раз в 2 часа — свежесть сверять с поиском (ниже) |
 | REST по своему форку | `gh api repos/<свой ник>/chas-ege/…` | да |
 | GraphQL | `gh api graphql` | **нет**, ни для какого репозитория |
 | Страница PR на github.com | `curl` | **нет** (403); через WebFetch — да, но см. ниже |
@@ -109,34 +109,33 @@ for (const n of process.argv.slice(1).map(Number)) {
 `curl -sSf https://raw.githubusercontent.com/chas-ege-ellariya/chas-ege-comments/main/fullJSON/<N>.json`
 (на отсутствующий файл — код 22, 404).
 
-Файл `fullJSON/<N>.json` — `{"pr_number": N, "comments": […]}`, комментарии — как в REST GitHub:
-`user.login`, `created_at`, `body`, `html_url`; у замечаний к строкам кода ещё `path`, `line`, `diff_hunk`,
-`in_reply_to_id`. Сначала идут обычные комментарии (`html_url` с `#issuecomment-`), потом замечания
-к строкам (`#discussion_r`), поэтому для хронологии их сортируют по `created_at`.
+Файл `fullJSON/<N>.json` — `{"pr_number": N, "comments": […], "reviews": […], "cross_references": […], "incomplete": false}`:
+
+- `comments` — как в REST GitHub: `user.login`, `created_at`, `body`, `html_url`; у замечаний к строкам
+  кода ещё `path`, `line`, `diff_hunk`, `in_reply_to_id`. Сначала идут обычные комментарии (`html_url`
+  с `#issuecomment-`), потом замечания к строкам (`#discussion_r`), поэтому для хронологии их сортируют
+  по `created_at`.
+- `reviews` — ревью: `user.login`, `state` (`COMMENTED`, `CHANGES_REQUESTED`, `APPROVED`), `body`,
+  `html_url` (`#pullrequestreview-`); время — `submitted_at`, а не `created_at`. Замечания к строкам
+  из ревью лежат в `comments`, в `reviews` — только итог, и у большинства он пустой: 09.12.2026 —
+  739 ревью, с текстом 81. Ассистенты-ревьюеры пишут итог обычным комментарием.
+- `cross_references` — где упомянут PR: `source_number`, `source_title`, `source_is_pr`, `source_state`,
+  `created_at`.
+- `incomplete` — по названию, выгрузка PR неполная; 09.12.2026 у всех `false`.
+- У пяти старых файлов (#1047, #3577, #3664, #3822, #3859) есть только `pr_number` и `comments`,
+  поэтому ревью берут как `j.reviews || []`.
 
 - **У замечания к строке `line` часто `null`**: строку изменили следующие коммиты, номер остался
-  в `original_line` (02.12.2026 — у 473 замечаний из 665). Номер строки — `c.line ?? c.original_line`.
-- **Итоговых текстов ревью нет**: одобрение или «Request changes» с текстом (`…#pullrequestreview-N`)
-  в зеркало не попадает, только обычные комментарии и замечания к строкам. Ассистенты-ревьюеры пишут
-  итог обычным комментарием, он есть. Не появились ли итоги ревью — по видам ссылок во всех файлах:
+  в `original_line` (09.12.2026 — у 612 замечаний из 972). Номер строки — `c.line ?? c.original_line`.
+- Нет файла — PR в зеркале нет (09.12.2026 в нём 523 PR, от #495 до #4040).
 
-  ```bash
-  node -e 'const fs = require("fs"), dir = "../chas-ege-comments/fullJSON", n = {};
-  for (const f of fs.readdirSync(dir)) for (const c of JSON.parse(fs.readFileSync(dir + "/" + f)).comments) {
-  	const k = c.html_url.replace(/.*#/, "").replace(/[0-9]+$/, ""); n[k] = (n[k] || 0) + 1; }
-  console.log(n);'
-  # { 'issuecomment-': 11123, discussion_r: 665 }
-  ```
-- Нет файла — PR в зеркале нет (02.12.2026 в нём 345 PR, от #585 до #3963).
-
-**Свежесть — по каждому PR, а не по последнему коммиту зеркала.** Коммит зеркала мог быть недавно,
-а файлы PR — не обновлены: 02.12.2026 последний коммит зеркала был в 15:33 UTC, а самые новые
-комментарии в файлах — около 04:00 UTC; у 10 PR пачки из 12 в зеркале не было от 1 до 5 последних
-комментариев. Число обычных комментариев PR даёт поиск (`comments`, «Описание и состояние PR —
-поиском» выше); замечания к строкам он не считает, поэтому сравнивают только `#issuecomment-`:
+**Свежесть — по каждому PR.** Зеркало обновляется обычно раз в 2 часа, но бывают перерывы
+до 10 часов; комментариев новее последнего обновления в нём нет. Число обычных комментариев PR даёт
+поиск (`comments`, «Описание и состояние PR — поиском» выше); замечания к строкам и ревью он
+не считает, поэтому сравнивают только `#issuecomment-`:
 
 ```bash
-PRS="1078 1280 3963 4006"
+PRS="1078 1589 4003 4040"
 gh api -X GET search/issues -f per_page=100 -f q="repo:nickkolok/chas-ege is:pr $PRS" > /tmp/prs.json
 node -e '
 const fs = require("fs");
@@ -145,15 +144,17 @@ for (const n of process.argv.slice(2).map(Number)) {
 	const it = items.find((x) => x.number === n);
 	const f = `../chas-ege-comments/fullJSON/${n}.json`;
 	if (!fs.existsSync(f)) { console.log(`#${n}: нет в зеркале, в PR комментариев ${it.comments}`); continue; }
-	const comments = JSON.parse(fs.readFileSync(f, "utf8")).comments;
-	const inMirror = comments.filter((c) => c.html_url.includes("#issuecomment-")).length;
-	const last = comments.map((c) => c.created_at).sort().pop();
+	const j = JSON.parse(fs.readFileSync(f, "utf8"));
+	const inMirror = j.comments.filter((c) => c.html_url.includes("#issuecomment-")).length;
+	const times = j.comments.map((c) => c.created_at).concat((j.reviews || []).map((r) => r.submitted_at));
+	const last = times.sort().pop() || "—";
 	console.log(`#${n}: в зеркале ${inMirror} из ${it.comments}${inMirror < it.comments ? " — не хватает " + (it.comments - inMirror) : ""}, последний ${last}`);
 }' /tmp/prs.json $PRS
-# #1078: в зеркале 35 из 43 — не хватает 8, последний 2026-12-02T00:39:45Z
-# #1280: в зеркале 35 из 44 — не хватает 9, последний 2026-12-02T00:56:10Z
-# #3963: в зеркале 9 из 13 — не хватает 4, последний 2026-12-02T01:50:34Z
-# #4006: нет в зеркале, в PR комментариев 0
+# 09.12.2026, 09:40 UTC:
+# #1078: в зеркале 48 из 48, последний 2026-12-06T13:29:20Z
+# #1589: в зеркале 28 из 28, последний 2026-12-06T13:15:02Z
+# #4003: в зеркале 12 из 12, последний 2026-12-06T12:16:52Z
+# #4040: в зеркале 0 из 0, последний —
 ```
 
 Недостающие комментарии — самые новые (после «последнего»), их читают через WebFetch
@@ -162,7 +163,8 @@ for (const n of process.argv.slice(2).map(Number)) {
 **Что читать.** Почти половина комментариев — `chas-ege-taskbot` (примеры задач, `ПРИМЕРЫ_ЗАДАЧ`),
 ещё часть — отзывы «`ЗАМЕЧАНИЙ_НЕТ`». Бота можно пропускать, а у отзывов «`ЗАМЕЧАНИЙ_НЕТ`» бывает
 раздел «Вне скоупа / follow-up» — предложение отдельного PR (так из отзыва к #3963 вырос #4002).
-Ниже по строке на комментарий, по времени; у «`ЗАМЕЧАНИЙ_НЕТ`» — только такой раздел, если он есть:
+Ниже по строке на комментарий и на ревью с текстом, по времени; у «`ЗАМЕЧАНИЙ_НЕТ`» — только такой
+раздел, если он есть:
 
 ```bash
 node -e '
@@ -170,8 +172,10 @@ const fs = require("fs");
 for (const n of process.argv.slice(1)) {
 	const f = `../chas-ege-comments/fullJSON/${n}.json`;
 	if (!fs.existsSync(f)) { console.log(`#${n}: нет в зеркале`); continue; }
-	const comments = JSON.parse(fs.readFileSync(f, "utf8")).comments;
-	comments.sort((a, b) => a.created_at.localeCompare(b.created_at));
+	const j = JSON.parse(fs.readFileSync(f, "utf8"));
+	const reviews = (j.reviews || []).filter((r) => r.body)   // ревью — только с текстом итога
+		.map((r) => ({ ...r, created_at: r.submitted_at, body: `[${r.state}] ${r.body}` }));
+	const comments = j.comments.concat(reviews).sort((a, b) => a.created_at.localeCompare(b.created_at));
 	for (const c of comments) {
 		if (c.user.login === "chas-ege-taskbot") continue;
 		let body = c.body;
@@ -183,10 +187,11 @@ for (const n of process.argv.slice(1)) {
 		const where = c.path ? ` @${c.path}:${c.line ?? c.original_line}` : "";
 		console.log(`#${n} ${c.created_at.slice(0, 16)} ${c.user.login}${where}: ${body.replace(/\s+/g, " ").slice(0, 300)}`);
 	}
-}' 3963
+}' 3963 3941
 # #3963 2026-12-01T20:06 chas-ege-yuliya: В добавленных комментариях не закрыта открывающая кавычка `«`: …
 # #3963 2026-12-01T20:10 chas-ege-vega: ЗАМЕЧАНИЙ_НЕТ … Вне скоупа / follow-up: у несловарного «печенье» суффиксный шаблон даёт …
 # …
+# #3941 2026-12-02T08:30 chas-ege-yuliya: [COMMENTED] Проверила по сырым файлам на `a4ae633` (не по отрендеренному диффу). …
 ```
 
 Полный текст замечания — тот же `body` без `.slice`. На ревью 02.12.2026 так прочитаны комментарии
