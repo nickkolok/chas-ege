@@ -26,7 +26,8 @@
  * (`cross_references`, время — когда сослались, автор — кто) — «упомянут в PR #N «заголовок» (состояние,
  * автор)», со ссылкой на тот PR; --reviewer и --since отбирают и их. Зеркало отстаёт от GitHub на часы:
  * в stderr — по PR число записей и время последней записи.
- * Нет файла — PR в зеркале нет: строка в stderr, код 1.
+ * Нет файла — PR в зеркале нет: строка в stderr, код 1. Файл с incomplete: true (раздел не скачался,
+ * в нём null) — что показано, печатается, но в stderr — какие разделы не скачались, и тоже код 1.
  */
 
 const fs = require('fs');
@@ -92,6 +93,17 @@ function entriesOf(json, o = {}) {
 }
 
 /**
+ * Чего нет в файле зеркала, помеченном incomplete: true (сбой при скачивании — раздел записан null,
+ * например "reviews": null). Нет раздела вовсе (старые файлы без reviews) — это не неполнота.
+ * @returns {string[]} разделы, которые не скачались; пусто — файл полный
+ */
+function missingParts(json) {
+	if (json.incomplete !== true) return [];
+	const parts = ['comments', 'reviews', 'cross_references'].filter((k) => json[k] === null);
+	return parts.length ? parts : ['что именно — не отмечено'];
+}
+
+/**
  * Строка записи: «#N 2026-12-01T20:06 автор @путь:строка: текст».
  * Без full текст — в одну строку, первые 300 знаков, а у «ЗАМЕЧАНИЙ_НЕТ» — только раздел
  * «Вне скоупа / follow-up» (null, если его нет: такой отзыв нечего читать).
@@ -130,6 +142,7 @@ function main() {
 		process.exit(2);
 	}
 	let missing = 0;
+	let incomplete = 0;
 	for (const n of o.prs) {
 		const f = path.join(dir, n + '.json');
 		if (!fs.existsSync(f)) {
@@ -138,15 +151,21 @@ function main() {
 			continue;
 		}
 		const json = JSON.parse(fs.readFileSync(f, 'utf8'));
+		const lost = missingParts(json);
+		if (lost.length) {
+			console.error('#' + n + ': в зеркале неполные данные (incomplete) — не скачались: ' + lost.join(', ')
+				+ '; недостающее — на странице PR или в следующем обновлении зеркала');
+			incomplete++;
+		}
 		const all = entriesOf(json, { withBot: true });
 		const shown = entriesOf(json, o).map((e) => formatEntry(n, e, o)).filter((line) => line !== null);
 		shown.forEach((line) => console.log(line));
 		console.error('#' + n + ': показано ' + shown.length + ' из ' + all.length + ', последняя запись в зеркале — '
 			+ (all.length ? all[all.length - 1].at : 'нет'));
 	}
-	process.exit(missing ? 1 : 0);
+	process.exit(missing || incomplete ? 1 : 0);
 }
 
-module.exports = { parseArgs, entriesOf, formatEntry };
+module.exports = { parseArgs, entriesOf, missingParts, formatEntry };
 
 if (require.main === module) main();
