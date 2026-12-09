@@ -38,6 +38,23 @@ function gitOk(args, cwd) {
 }
 
 /**
+ * Полный хеш коммита по имени (хеш, в том числе короткий, ветка, тег, `HEAD~1`) — из репозитория root.
+ * Если там такого нет, а задан fetchFrom — каталог другого клона, например рабочей копии `../sp-N`
+ * от dev/silentpr.js, — имя разбирается там, и коммит забирается в root (`git fetch` по хешу,
+ * без новых веток: только объекты и FETCH_HEAD). Нет ни там, ни там — null.
+ * Коммиты, сделанные в клоне, в root не видны, пока их не забрать: без fetchFrom
+ * `--src <хеш из клона>` давал бы «не понимаю сборку».
+ */
+function resolveCommit(root, spec, fetchFrom) {
+	const inRoot = ['rev-parse', '--verify', '--quiet', spec + '^{commit}'];
+	if (gitOk(inRoot, root)) return git(inRoot, root);
+	if (!fetchFrom || !gitOk(inRoot, fetchFrom)) return null;
+	const full = git(inRoot, fetchFrom);
+	git(['fetch', '--no-tags', '--quiet', path.resolve(fetchFrom), full], root);
+	return git(['rev-parse', '--verify', '--quiet', full + '^{commit}'], root);
+}
+
+/**
  * Запуск процесса без блокировки: {code, out, stdout, timedOut}; out — stdout и stderr вместе
  * (и в файл log, если задан). timeout — миллисекунды: процесс, не закончившийся за это время
  * (например, шаблон с бесконечным циклом), убивается, а timedOut = true.
@@ -578,7 +595,7 @@ function enclosingMethod(lines, hunk) {
 
 module.exports = {
 	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH, outsideTopLevelFunction,
-	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, searchPullBodies, forkBranches, prBase,
+	git, gitOk, resolveCommit, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, searchPullBodies, forkBranches, prBase,
 	mergeCommit, tryMerge, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls, cacheUsage, pruneCache,
 	recordConsumersRun, consumersRuns,
 };
