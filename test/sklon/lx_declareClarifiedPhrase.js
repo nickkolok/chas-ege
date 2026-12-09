@@ -4,7 +4,25 @@
 // Раннер уже загрузил бандл (build/lib/chas-lib.js): sklonlxkand и lx_declareClarifiedPhrase — глобальные.
 
 module.exports = function registerSklonClarifiedPhraseTests(QUnit) {
-    QUnit.module('sklon: lx_declareClarifiedPhrase (lib/sklon.js)');
+    // lx_declareClarifiedPhrase заводит статью в глобальном lx. После каждого теста lx
+    // возвращается к прежнему виду: следующие файлы тестов видят словарь таким, каким его
+    // оставил бандл, а не со статьями «площадь поверхности» и т. п. из этого файла.
+    var lxBefore;
+    QUnit.module('sklon: lx_declareClarifiedPhrase (lib/sklon.js)', {
+        beforeEach: function () {
+            lxBefore = Object.assign({}, lx);
+        },
+        afterEach: function () {
+            Object.keys(lx).forEach(function (key) {
+                if (!Object.prototype.hasOwnProperty.call(lxBefore, key)) {
+                    delete lx[key];
+                }
+            });
+            Object.keys(lxBefore).forEach(function (key) {
+                lx[key] = lxBefore[key];
+            });
+        },
+    });
 
     QUnit.test('Без третьего аргумента уточнение не меняется по числам', function (assert) {
         lx_declareClarifiedPhrase('площадь', 'поверхности');
