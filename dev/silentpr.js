@@ -36,7 +36,10 @@
  *    те же, что здесь. Настройки и хуки этого репозитория (.git/config, .git/hooks) не меняются;
  *    занятый каталог — ошибка, а если там уже копия этого PR — подсказка, где продолжать;
  *  - хуки commit-msg и prepare-commit-msg (для cherry-pick: трейлер другого PR заменяется
- *    этим) — в .git/hooks клона, и только там.
+ *    этим) — в .git/hooks клона, и только там;
+ *  - silentpr других ревьюеров к этому PR (та же ветка silentpr/… в других форках): принят ли,
+ *    а если нет — непринятые коммиты и сливаются ли они с головой PR. Их ссылки есть и в копии,
+ *    верное переносится оттуда через git cherry-pick, а не повторяется.
  *
  * Ключи:
  *   --dir DIR        каталог рабочей копии (по умолчанию ../sp-N рядом с корнем репозитория)
@@ -220,6 +223,41 @@ function staleBase(root, head, ref) {
 	return { behind, conflict: L.tryMerge(root, head, ref).conflict || [] };
 }
 
+/**
+ * Форки, где есть ветка name, кроме своего (ник own; регистр не важен), — чужие silentpr к этому PR.
+ * @param {Map<string, Map<string, string>>} branchesByFork - форк → (ветка → хеш)
+ * @returns {string[]}
+ */
+function forksWithBranch(branchesByFork, name, own) {
+	return [...branchesByFork].filter(([fork, branches]) => branches.has(name) &&
+		fork.toLowerCase() !== String(own || '').toLowerCase()).map(([fork]) => fork);
+}
+
+/**
+ * Строки вывода о чужих silentpr: принят ли, а если нет — непринятые коммиты и слияние с головой PR.
+ * @param {{fork: string, ref: string, pending: string[], stale: object|null}[]} others
+ * @param {string} dir - рабочая копия: в ней есть ссылки ref, команда переноса — для неё
+ * @returns {string[]} пусто — чужих silentpr нет
+ */
+function othersReport(others, dir) {
+	if (!others.length) return [];
+	const lines = ['silentpr других ревьюеров к этому PR:'];
+	for (const s of others) {
+		if (!s.pending.length) {
+			lines.push('  ' + s.fork + ': принят');
+			continue;
+		}
+		lines.push('  ' + s.fork + ': не принято коммитов — ' + s.pending.length + ', ' +
+			(s.stale ? mergeNote(s.stale) : 'построен на нынешней голове PR') + ' (в копии — ' + s.ref + '):');
+		s.pending.forEach((c) => lines.push('    ' + c));
+	}
+	if (others.some((s) => s.pending.length)) {
+		lines.push('  Верное из них — в свой silentpr, не переписывая: git -C ' + dir + ' cherry-pick ХЕШ' +
+			' (автор коммита сохранится, трейлер Pull-Request-URL — этого PR).');
+	}
+	return lines;
+}
+
 /** «сливается с головой PR чисто» или «конфликт с головой PR: файлы» — по staleBase */
 function mergeNote(stale) {
 	return stale.conflict.length ? 'конфликт с головой PR: ' + stale.conflict.join(', ') : 'с головой PR сливается чисто';
@@ -322,9 +360,10 @@ async function main() {
 		if (info && info.author) author = info.author;
 		if (info && info.branch) branch = branch || info.branch;
 	}
+	// Ветки форков: по ним ищется ветка PR (если не нашлась поиском) и чужие silentpr к нему
+	const forks = [...new Set(L.KNOWN_FORKS.concat(o.forks, author ? [author] : []).map((f) => f.toLowerCase()))];
+	const branches = new Map(await L.pool(forks, 8, async (f) => [f, await L.forkBranches(f)]));
 	if (!branch) {
-		const forks = [...new Set(L.KNOWN_FORKS.concat(o.forks, author ? [author] : []).map((f) => f.toLowerCase()))];
-		const branches = new Map(await L.pool(forks, 8, async (f) => [f, await L.forkBranches(f)]));
 		const found = findPrBranch(head, branches, author);
 		if (found) ({ author, branch } = found);
 	}
@@ -365,14 +404,28 @@ async function main() {
 			'Рабочая копия начнётся с него, новые коммиты лягут на старую основу; непринятые коммиты: ' + mergeNote(stale) + '.');
 	}
 
+	// Чужие silentpr к этому PR: что прислали другие и ещё не принято — чтобы не делать ту же правку
+	// второй раз и не разойтись с ней (ссылки — те же, что у dev/review-batch.js)
+	const others = [];
+	for (const fork of forksWithBranch(branches, name, me.nick)) {
+		const ref = 'refs/remotes/review-silentpr/' + fork.toLowerCase() + '/' + author.toLowerCase() + '/' + branch;
+		if (!L.gitOk(['fetch', '--quiet', '--no-tags', 'https://github.com/' + fork + '/chas-ege', '+refs/heads/' + name + ':' + ref], root)) {
+			console.log('silentpr ' + fork + ': не скачался, пропущен');
+			continue;
+		}
+		const pending = pendingCommits(root, head, ref, bases);
+		others.push({ fork, ref, pending, stale: pending.length ? staleBase(root, head, ref) : null });
+	}
+
 	const prFull = 'refs/remotes/' + L.prRef(U, o.n);
 	const hooks = createCopy(root, dir, {
 		local, n: o.n,
 		start: start === head ? prFull : start,
-		refs: start === head ? [prFull] : [prFull, start],
+		refs: (start === head ? [prFull] : [prFull, start]).concat(others.filter((s) => s.pending.length).map((s) => s.ref)),
 		remotes: [{ name: me.name, url: me.url }].concat(U === me.name ? [] : [{ name: U, url: L.git(['remote', 'get-url', U], root) }]),
 	});
 
+	othersReport(others, dir).forEach((l) => console.log(l));
 	console.log('Рабочая копия: ' + dir + ' (отдельный клон, ветка ' + local + ', ' + startNote + ')');
 	console.log('Хуки commit-msg и prepare-commit-msg (cherry-pick): ' + hooks + ' — Pull-Request-URL: ' + prUrl(o.n) + ' первым трейлером');
 	console.log('Проверка перед push: node dev/silentpr.js ' + o.n + (o.dir ? ' --dir ' + dir : '') + ' --check');
@@ -388,4 +441,5 @@ if (require.main === module) {
 }
 
 module.exports = { prUrl, silentprName, findPrBranch, hookScript, cherryPickHookScript, installHook, pendingCommits, staleBase, mergeNote,
+	forksWithBranch, othersReport,
 	checkTrailers, createCopy, isCopyOf, isOwnPr };
