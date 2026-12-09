@@ -7,6 +7,9 @@
 		let B = 2 * A;
 		let preference = ['any', 'above'];
 		let mode = getSelectedPreferenceFromList('514131', preference);
+		// Как у ФИПИ: «состоит из цифр» (451EBF) или «составлено из цифр» (DFD319, ED9FDF)
+		let preferenceWording = ['consistsOf', 'composedOf'];
+		let composed = getSelectedPreferenceFromList('514131', preferenceWording);
 		// Порог — не первые две цифры A (иначе он почти подсказывает ответ), а сдвинутые
 		// на круглое число вверх или вниз; у ФИПИ — 1500, 2500, 3500
 		let lower = Math.floor(A / 100) * 100 + [-1, 1].iz() * sl(1, 5) * 100;
@@ -55,9 +58,9 @@
 		genAssert(!mode || validAnswers.length < allAnswers.length, 'Порог ничего не отсекает');
 		
 		NAtask.setTask({
-			text: 'Четырёхзначное число $A$ состоит из цифр ' + digitsA + ', а четырёхзначное число $B$ — из цифр ' + digitsB + '. Известно, что $B = 2A$. Найдите число $A$. В ответе укажите какое-нибудь одно такое число' + (mode ? ', большее $' + lower + '$.' : '.'),
+			text: 'Четырёхзначное число $A$ ' + (composed ? 'составлено' : 'состоит') + ' из цифр ' + digitsA + ', а четырёхзначное число $B$ — из цифр ' + digitsB + '. Известно, что $B = 2A$. Найдите число $A$. В ответе укажите какое-нибудь одно такое число' + (mode ? ', большее $' + lower + '$.' : '.'),
 			answers: validAnswers,
-			preference: [preference],
+			preference: [preference, preferenceWording],
 		});
 		NAtask.modifiers.allDecimalsToStandard();
 	}, 2000);
