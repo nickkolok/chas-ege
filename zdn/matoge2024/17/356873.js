@@ -27,7 +27,9 @@
         // округлённый angleB: иначе при дробной части 0,5 у обоих сумма была бы 181°
         let answer = 180 - givenAngle;
 
-        let points = autoScale(trp.vertices);
+        // Вершина A — в начале координат, трапеция — в первой четверти: без center она вписывалась
+        // только в четверть поля и выходила вдвое меньше, в углу холста
+        let points = autoScale(trp.vertices, undefined, [], {center: true});
 
         let paint1 = function (ctx) {
             ctx.translateToCenter();
