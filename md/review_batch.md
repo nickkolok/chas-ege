@@ -105,7 +105,7 @@ node dev/review-batch.js $PRS > /tmp/batch.md
 
 ```bash
 N=3660; F=zdn/physoge2026/6/3514.js
-rm -rf /tmp/t/$N && mkdir -p /tmp/t/$N && git archive upstream/pr/$N zdn | tar -x -C /tmp/t/$N
+rm -rf "/tmp/t/${N:?}" && mkdir -p /tmp/t/$N && git archive upstream/pr/$N zdn | tar -x -C /tmp/t/$N
 node sh/headless-debug.mjs --filepath /tmp/t/$N/$F --iterations 10 --headless --fast --screenshots /tmp/shots
 # /tmp/shots/3514-01.png … 3514-10.png — 10 графиков jqplot за 7 с (03.12.2026)
 ```
