@@ -9,7 +9,12 @@ const { spawnSync } = require('child_process');
 const { checkTrailers } = require('../../dev/silentpr.js');
 
 module.exports = function (QUnit) {
-	QUnit.module('silentpr: checkTrailers (dev/silentpr.js)');
+	// Временный репозиторий удаляется после последнего теста модуля
+	QUnit.module('silentpr: checkTrailers (dev/silentpr.js)', {
+		after() {
+			fs.rmSync(dir, { recursive: true, force: true });
+		},
+	});
 
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silentpr-check-'));
 	const git = (...args) => spawnSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args],

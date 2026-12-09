@@ -9,7 +9,12 @@ const { spawnSync } = require('child_process');
 const { hookScript } = require('../../dev/silentpr.js');
 
 module.exports = function (QUnit) {
-	QUnit.module('silentpr: hookScript (dev/silentpr.js)');
+	// Временный репозиторий удаляется после последнего теста модуля
+	QUnit.module('silentpr: hookScript (dev/silentpr.js)', {
+		after() {
+			fs.rmSync(dir, { recursive: true, force: true });
+		},
+	});
 
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silentpr-hook-'));
 	const git = (...args) => spawnSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args],
