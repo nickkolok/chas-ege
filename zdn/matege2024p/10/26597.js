@@ -24,7 +24,7 @@
 
 		NAtask.setTask({
 			text: tub_num[rand].toZagl() + ' ' + tub_naz.ie + ' ' + prop + ' на ' + chislitlx(b, 'литр', 'v') + ' в минуту ' + dol[rand][1] + ', чем ' + tub_num[1 - rand] + '. ' +
-				'Сколько литров ' + liquid.re + ' в минуту ' + prop + ' ' + tub_num[1 - v1] + ' ' + tub_naz.ie + esli + rez.ve + ' объёмом ' + chislitlx(A, 'литр', 'r') + ' ' +
+				'Сколько литров ' + liquid.re + ' в минуту ' + prop + ' ' + tub_num[1 - v1] + ' ' + tub_naz.ie + esli + rez.ve + ' объёмом ' + chislitlx(A, 'литр', 'v') + ' ' +
 				[ono + ' ' + ['заполняет', 'опустошает'].iz() + ' на ' + chislitlx(n, 'минута', 'v') + ' ' + dol[1 - v1][0] + ', чем ' + tub_num[v1] + ' ' + tub_naz.ie + '?',
 				' ' + tub_num[v1] + ' ' + tub_naz.ie + ' ' + ['заполняет', 'опустошает'].iz() + ' на ' + chislitlx(n, 'минута', 'v') + ' ' + dol[v1][0] + '?'].iz(),
 			answers: v1 == 1 ? x : x + b,
