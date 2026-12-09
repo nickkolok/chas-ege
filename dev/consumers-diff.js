@@ -60,7 +60,10 @@
  *   --fetch-from DIR коммиты --before, --after, --src и --after-src, которых нет в этом репозитории,
  *                    искать в клоне DIR и забирать оттуда (git fetch по хешу, без новых веток).
  *                    Так проверяют правку, закоммиченную в рабочей копии ../sp-N от dev/silentpr.js:
- *                    --before devel --after devel --src upstream/pr/N --after-src sp-N --fetch-from ../sp-N
+ *                    --before devel --after devel --src upstream/pr/N --after-src HEAD --fetch-from ../sp-N
+ *                    HEAD (и HEAD~2 и т. п.) — рабочей копии DIR; ветки слежения (upstream/pr/N, devel) —
+ *                    этого репозитория; своя ветка или тег, которые здесь и в DIR — разные коммиты, —
+ *                    ошибка с обоими хешами (L.resolveCommit)
  *
  * Прочее:
  *   --iterations N (10), --seed S (1), --jobs N (ядра), --out DIR (каталог JSON и копии отчёта report.md;
@@ -191,7 +194,7 @@ function specCommit(root, U, spec, fetchFrom) {
 		throw new Error('Не понимаю сборку «' + spec + '»: не каталог сборки, не номер PR и не коммит' +
 			(fetchFrom ? ' — ни здесь, ни в ' + fetchFrom + '.' : '. Коммит из другого клона (рабочей копии ../sp-N от silentpr.js) — с --fetch-from ../sp-N.'));
 	}
-	if (fetchFrom && !L.gitOk(['rev-parse', '--verify', '--quiet', ref + '^{commit}'], root)) say(spec + ': коммит ' + c.slice(0, 9) + ' забран из ' + fetchFrom);
+	if (fetchFrom && c !== L.resolveCommit(root, ref)) say(spec + ': коммит ' + c.slice(0, 9) + ' — из ' + fetchFrom);
 	return { commit: c, head: c };
 }
 
