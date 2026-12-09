@@ -182,12 +182,6 @@
 		};
 		let center = { x: scale * (xs.minE() + xs.maxE()) / 2, y: scale * (ys.minE() + ys.maxE()) / 2 };
 		let detailEdges = detail.edges().map((edge) => [toCanvas(edge[0]), toCanvas(edge[1])]);
-		let distanceToEdge = function(p, edge) {
-			let dx = edge[1].x - edge[0].x;
-			let dy = edge[1].y - edge[0].y;
-			let t = Math.max(0, Math.min(1, ((p.x - edge[0].x) * dx + (p.y - edge[0].y) * dy) / (dx * dx + dy * dy)));
-			return Math.hypot(p.x - edge[0].x - t * dx, p.y - edge[0].y - t * dy);
-		};
 		let placed = [];
 		labels = labels.map(function(label) {
 			let place = label.places.find(function(place) {
@@ -197,7 +191,7 @@
 				let p = place.direction ?
 					labelPositionAwayFrom(middle, { x: middle.x - place.direction[0], y: middle.y - place.direction[1] }, 14) :
 					labelPositionOutsideSegment(middle, a, b, center, 14);
-				if (detailEdges.some((edge) => distanceToEdge(p, edge) < 8) ||
+				if (detailEdges.some((edge) => distanceFromPointToSegment(p, edge[0], edge[1]) < 8) ||
 					placed.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 24)) {
 					return false;
 				}
