@@ -364,21 +364,57 @@ function droppedLabels(a, b) {
 }
 
 /**
- * Наборы со старыми метками: строки «window.nabor.preferences['ID'] = [...]» шаблона ID,
- * где встречается метка из dropped.
+ * Строки в кавычках внутри литерала массива, который начинается в text с позиции from (`[`):
+ * до парной `]`, с вложенными массивами, через переводы строк; скобки внутри строк
+ * и комментариев не считаются, комментарии пропускаются.
+ * @returns {string[]|null} содержимое строк по порядку; null — парной `]` нет
+ */
+function arrayStrings(text, from) {
+	const strings = [];
+	let depth = 0;
+	for (let i = from; i < text.length; i++) {
+		const c = text[i];
+		if (c === '/' && text[i + 1] === '/') {
+			const eol = text.indexOf('\n', i);
+			if (eol < 0) return null;
+			i = eol;
+		} else if (c === '/' && text[i + 1] === '*') {
+			const end = text.indexOf('*/', i + 2);
+			if (end < 0) return null;
+			i = end + 1;
+		} else if (c === '\'' || c === '"' || c === '`') {
+			let s = '';
+			for (i++; i < text.length && text[i] !== c; i++) {
+				if (text[i] === '\\') i++;
+				s += text[i];
+			}
+			if (i >= text.length) return null;
+			strings.push(s);
+		} else if (c === '[') {
+			depth++;
+		} else if (c === ']' && --depth === 0) {
+			return strings;
+		}
+	}
+	return null;
+}
+
+/**
+ * Наборы со старыми метками: присваивания «window.nabor.preferences['ID'] = [...]» шаблона ID,
+ * где встречается метка из dropped. Массив может быть вложенным и занимать несколько строк.
  * @param {{file: string, text: string}[]} mains - main.js «после»
  * @param {string} id - номер шаблона (имя файла без .js)
  * @param {string[]} dropped - пропавшие метки
  * @returns {string[]} «путь: метка, метка»
  */
 function staleSets(mains, id, dropped) {
-	const re = new RegExp('nabor\\.preferences\\[\\s*([\'"]?)' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\1\\s*\\]\\s*=\\s*(\\[[^\\]]*\\])');
+	const re = new RegExp('nabor\\.preferences\\[\\s*([\'"]?)' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\1\\s*\\]\\s*=\\s*\\[', 'g');
 	const found = [];
 	for (const { file, text } of mains) {
-		for (const line of text.split('\n')) {
-			const m = re.exec(line);
-			if (!m) continue;
-			const used = (m[2].match(/(['"])(?:(?!\1).)*\1/g) || []).map((q) => q.slice(1, -1)).filter((l) => dropped.includes(l));
+		re.lastIndex = 0;
+		let m;
+		while ((m = re.exec(text))) {
+			const used = (arrayStrings(text, re.lastIndex - 1) || []).filter((l) => dropped.includes(l));
 			if (used.length) found.push(file + ': ' + used.join(', '));
 		}
 	}
@@ -686,4 +722,4 @@ if (require.main === module) {
 	});
 }
 
-module.exports = { describe, preferenceChanges, onlyPreferenceLabels, droppedLabels, staleSets };
+module.exports = { describe, preferenceChanges, onlyPreferenceLabels, droppedLabels, arrayStrings, staleSets };
