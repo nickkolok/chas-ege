@@ -17,19 +17,11 @@
 		let matrixConnections = {
 			0: [1, [3, stroke], 5],
 			2: [1, [3, stroke], 7],
-			4: [
-				[3, stroke], 5, [11, stroke]
-			],
+			4: [[3, stroke], 5, [11, stroke]],
 			6: [1, 7, 9],
 			8: [5, [11, stroke], 13],
-			10: [
-				[7, stroke],
-				[9, stroke],
-				[15, stroke]
-			],
-			12: [
-				[11, stroke], 13, 15
-			],
+			10: [[7, stroke], [9, stroke], [15, stroke]],
+			12: [[11, stroke], 13, 15],
 			14: [9, 13, 15],
 		};
 
