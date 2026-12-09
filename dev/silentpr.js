@@ -22,6 +22,8 @@
  *    известных форков (KNOWN_FORKS в dev/review-lib.js, ключ --forks) и форка автора;
  *    без сети или если ветка не нашлась — ключи --author и --branch;
  *  - имя silentpr: silentpr/<автор в нижнем регистре>/<ветка>;
+ *  - PR свой (автор — владелец форка из remote --remote / me / origin) — отказ: silentpr не нужен,
+ *    правки — прямо в ветку PR;
  *  - если такой silentpr уже есть в своём форке и в нём есть непринятые коммиты, рабочая
  *    копия начинается с него (новые коммиты — поверх непринятых, push пройдёт без --force),
  *    иначе — с головы PR (md/silentpr.md: «silentpr строится от головы PR»);
@@ -192,6 +194,11 @@ function parseArgs(argv) {
 	return o;
 }
 
+/** Свой ли PR: автор — владелец своего форка (ник из адреса remote), регистр не важен */
+function isOwnPr(author, nick) {
+	return Boolean(author && nick) && author.toLowerCase() === nick.toLowerCase();
+}
+
 /** Remote своего форка: --remote, иначе me, иначе origin; ник — из его адреса */
 function ownRemote(root, wanted) {
 	const remotes = L.git(['remote'], root).split('\n').filter(Boolean);
@@ -254,9 +261,13 @@ async function main() {
 			'Они — в шапке страницы PR («wants to merge … from автор:ветка»); дальше — с ключами --author и --branch.');
 	}
 	const name = silentprName(author, branch);
+	const me = ownRemote(root, o.remote);
+	if (isOwnPr(author, me.nick)) {
+		throw new Error('PR ' + o.n + ' — свой (автор ' + author + ', remote ' + me.name + '): silentpr не нужен, ' +
+			'коммиты — прямо в ветку PR: git push ' + me.name + ' HEAD:' + branch);
+	}
 
 	// Свой форк: есть ли уже такой silentpr и что в нём не принято
-	const me = ownRemote(root, o.remote);
 	let start = head;
 	let startNote = 'с головы PR ' + head.slice(0, 9);
 	if (L.gitOk(['ls-remote', '--exit-code', '--heads', me.name, name], root)) {
@@ -297,4 +308,4 @@ if (require.main === module) {
 	});
 }
 
-module.exports = { prUrl, silentprName, findPrBranch, hookScript, installHook, checkTrailers, createCopy, isCopyOf };
+module.exports = { prUrl, silentprName, findPrBranch, hookScript, installHook, checkTrailers, createCopy, isCopyOf, isOwnPr };
