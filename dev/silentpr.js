@@ -322,7 +322,7 @@ async function main() {
 	});
 
 	console.log('Рабочая копия: ' + dir + ' (отдельный клон, ветка ' + local + ', ' + startNote + ')');
-	console.log('Хук commit-msg: ' + hooks + ' — Pull-Request-URL: ' + prUrl(o.n) + ' первым трейлером');
+	console.log('Хуки commit-msg и prepare-commit-msg (cherry-pick): ' + hooks + ' — Pull-Request-URL: ' + prUrl(o.n) + ' первым трейлером');
 	console.log('Проверка перед push: node dev/silentpr.js ' + o.n + (o.dir ? ' --dir ' + dir : '') + ' --check');
 	console.log('Push: git -C ' + dir + ' push ' + me.name + ' ' + local + ':refs/heads/' + name);
 	return 0;
