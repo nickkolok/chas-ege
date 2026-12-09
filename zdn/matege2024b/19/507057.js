@@ -91,4 +91,4 @@
 })();
 //https://mathb-ege.sdamgia.ru/test?likes=507057
 //zer00player
-// 0D9C49, 95E775
+// ФИПИ 0D9C49 95E775

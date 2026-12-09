@@ -58,4 +58,4 @@
 })();
 //https://mathb-ege.sdamgia.ru/test?likes=514131
 //zer00player
-// DFD319, 451EBF, 245014, A45957, 5CFF94, FEB655
+// ФИПИ DFD319 451EBF 245014 A45957 5CFF94 FEB655 ED9FDF 1745FB

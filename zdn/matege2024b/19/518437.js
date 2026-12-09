@@ -37,4 +37,4 @@
 })();
 //https://mathb-ege.sdamgia.ru/test?likes=518437
 //zer00player
-// 1CBB64, 6BDF9E, EB38AD
+// ФИПИ 1CBB64 6BDF9E EB38AD 1B5852 ADB6E3 818740 2EF775 B10D1E D10B26 F042BB

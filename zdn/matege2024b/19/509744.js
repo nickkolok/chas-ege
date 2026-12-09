@@ -59,4 +59,4 @@
 })();
 //https://mathb-ege.sdamgia.ru/test?likes=509744
 //zer00player
-// DA4AC4, 11F98F
+// ФИПИ DA4AC4 11F98F 610C21 B46137 687FA7 DBFA2A A8288D 0718B3 EDFBB5 6C90F0 68286C

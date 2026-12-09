@@ -48,4 +48,4 @@
 	}, 2000);
 })();
 //https://mathb-ege.sdamgia.ru/test?likes=522563
-// 91E8C3
+// ФИПИ 91E8C3 48DCF4 9C0409 EB910D 0AB8B2 BB28B4 AA2F19 C35E14 C158DB D89353 0F0FC8 C13E62
