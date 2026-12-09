@@ -5,7 +5,8 @@
 		let key = '510715';
 		let preference = ['3digit', '4digit', '5digit'];
 		let rand = getSelectedPreferenceFromList(key, preference);
-		let preferenceBound = ['between', 'above', 'below'];
+		// between — две границы без слова о числе цифр (D94C0F), sizeBetween — с ним (A118B8)
+		let preferenceBound = ['between', 'above', 'below', 'sizeBetween'];
 		let bound = getSelectedPreferenceFromList(key, preferenceBound);
 
 		let d = [3, 4, 5][rand];
@@ -50,8 +51,8 @@
 		// С одной границей в тексте есть «трёхзначное» (и т. п.), и граница на краю диапазона
 		// ничего не ограничивает: «трёхзначное … большее 100», «… меньшее 999». С двумя границами
 		// слова о числе цифр нет, и край диапазона — законная граница
-		genAssert(bound !== 1 || moreThan > start, 'Граница «большее» — наименьшее ' + d + '-значное число');
-		genAssert(bound !== 2 || lessThan < end, 'Граница «меньшее» — наибольшее ' + d + '-значное число');
+		genAssert(bound === 0 || bound === 2 || moreThan > start, 'Граница «большее» — наименьшее ' + d + '-значное число');
+		genAssert(bound === 0 || bound === 1 || lessThan < end, 'Граница «меньшее» — наибольшее ' + d + '-значное число');
 
 		let validAnswers = [];
 		for (let v of allValidForD) {
@@ -65,6 +66,7 @@
 			'Найдите натуральное число, большее $' + moreThan + '$, но меньшее $' + lessThan + '$',
 			'Найдите ' + size + ' натуральное число, большее $' + moreThan + '$',
 			'Найдите ' + size + ' натуральное число, меньшее $' + lessThan + '$',
+			'Найдите ' + size + ' натуральное число, большее $' + moreThan + '$, но меньшее $' + lessThan + '$',
 		][bound];
 		NAtask.setTask({
 			text: textStart + ', ' +
