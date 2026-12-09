@@ -53,6 +53,28 @@ module.exports = function (QUnit) {
 			assert.ok(r.stderr.includes('заменён'), 'о замене сказано: ' + r.stderr.trim());
 		});
 
+		QUnit.test('Строка «Pull-Request-URL:» в теле сообщения остаётся, убираются только трейлеры', function (assert) {
+			const body = 'Общая правка\n\nВ #9 трейлер был такой:\nPull-Request-URL: ' + other + '\nи его хук ставит сам.';
+			const sha = commitOnOther('c.txt', 'c\n', body + '\n\nPull-Request-URL: ' + other + '\nCo-Authored-By: X <x@example.com>');
+			const r = git('cherry-pick', sha);
+			assert.strictEqual(r.status, 0, r.stderr.trim());
+			assert.strictEqual(lastMessage(), body + '\n\nPull-Request-URL: ' + url + '\nCo-Authored-By: X <x@example.com>');
+		});
+
+		QUnit.test('Два трейлера Pull-Request-URL других PR — оба убраны, этого PR — один, первым', function (assert) {
+			const third = 'https://github.com/nickkolok/chas-ege/pull/10';
+			const sha = commitOnOther('d.txt', 'd\n', 'Правка двух PR\n\nPull-Request-URL: ' + other +
+				'\nCo-Authored-By: X <x@example.com>\nPull-Request-URL: ' + third);
+			assert.strictEqual(git('cherry-pick', sha).status, 0);
+			assert.strictEqual(lastMessage(), 'Правка двух PR\n\nPull-Request-URL: ' + url + '\nCo-Authored-By: X <x@example.com>');
+		});
+
+		QUnit.test('Однострочное сообщение «Pull-Request-URL: …» — это заголовок, не трейлер: остаётся', function (assert) {
+			const sha = commitOnOther('e.txt', 'e\n', 'Pull-Request-URL: ' + other);
+			assert.strictEqual(git('cherry-pick', sha).status, 0);
+			assert.strictEqual(lastMessage(), 'Pull-Request-URL: ' + other + '\n\nPull-Request-URL: ' + url);
+		});
+
 		QUnit.test('Коммит без трейлера — трейлер этого PR добавлен', function (assert) {
 			const sha = commitOnOther('b.txt', 'b\n', 'Правка без трейлера');
 			assert.strictEqual(git('cherry-pick', sha).status, 0);

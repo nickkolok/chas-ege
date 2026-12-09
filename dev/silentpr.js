@@ -109,8 +109,10 @@ function hookScript(n) {
 /**
  * Текст хука prepare-commit-msg — для cherry-pick: при нём git не вызывает commit-msg.
  * Перенос общей правки в несколько silentpr — штатный случай (md/silentpr.md: «меняется только
- * Pull-Request-URL»), поэтому трейлер другого PR здесь не отказ, а замена: все Pull-Request-URL
- * сообщения убираются, этого PR — ставится первым. Обычный коммит (нет CHERRY_PICK_HEAD) хук
+ * Pull-Request-URL»), поэтому трейлер другого PR здесь не отказ, а замена: все трейлеры
+ * Pull-Request-URL убираются, этого PR — ставится первым. Убираются только трейлеры —
+ * строки последнего абзаца сообщения (комментарии «#» не в счёт, заголовок — не трейлер);
+ * такая же строка в теле сообщения остаётся. Обычный коммит (нет CHERRY_PICK_HEAD) хук
  * не трогает: им занимается commit-msg. Cherry-pick с конфликтом доводится git commit —
  * тогда CHERRY_PICK_HEAD ещё есть, хук срабатывает так же.
  */
@@ -123,7 +125,14 @@ function cherryPickHookScript(n) {
 		'url="' + url + '"',
 		'other=$(git interpret-trailers --parse "$1" | sed -n "s/^Pull-Request-URL: *//p" | grep -vxF "$url")',
 		'[ -n "$other" ] && echo "silentpr к PR ' + n + ': cherry-pick — Pull-Request-URL другого PR ($other) заменён на $url" >&2',
-		'sed "/^Pull-Request-URL:/d" "$1" > "$1.silentpr" && mv "$1.silentpr" "$1"',
+		'# Трейлеры — последний абзац без строк-комментариев; первый абзац (заголовок) трейлеров не содержит',
+		'awk \'{ line[NR] = $0 }',
+		'END {',
+		'	for (last = NR; last > 0 && (line[last] ~ /^#/ || line[last] ~ /^[ \\t]*$/); last--) ;',
+		'	for (first = last; first > 1 && line[first - 1] !~ /^[ \\t]*$/; first--) ;',
+		'	for (i = 1; i <= NR; i++)',
+		'		if (!(first > 1 && i >= first && i <= last && tolower(line[i]) ~ /^pull-request-url:/)) print line[i]',
+		'}\' "$1" > "$1.silentpr" && mv "$1.silentpr" "$1"',
 		'git interpret-trailers --in-place --where start --trailer "Pull-Request-URL: $url" "$1"',
 		'',
 	].join('\n');
