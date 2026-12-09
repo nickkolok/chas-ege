@@ -50,9 +50,7 @@
 			x: 0,
 			y: 0,
 			z: -0.5 * (par1.height + par2.height),
-		})));
-
-		vertex3D = vertex3D.map((elem) => shiftCoordinate3D(elem, {
+		}))).map((elem) => shiftCoordinate3D(elem, {
 			x: 0,
 			y: 0,
 			z: 0.5 * par2.height,
@@ -69,9 +67,7 @@
 			rotationZ: Math.PI / sl(10, 14),
 		};
 
-		let point2D = vertex3D.map((coord3D) => project3DTo2D(coord3D, camera));
-
-		point2D = autoScale(vertex3D, camera, point2D, {
+		let point2D = autoScale(vertex3D, camera, vertex3D.map((coord3D) => project3DTo2D(coord3D, camera)), {
 			startX: -180,
 			finishX: 160,
 			startY: -160,
