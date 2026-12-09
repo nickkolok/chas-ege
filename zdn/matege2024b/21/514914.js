@@ -7,8 +7,10 @@
         // om.porchisl есть до 20, поэтому чисел не больше 19.
         let firstCountNumber = sluchch(4, 19, 1);
         let secondCountNumber = firstCountNumber + 1;
-        let firstArithmeticMean = firstCountNumber + sluchch(1, 25, 1);
-        let secondArithmeticMean = firstArithmeticMean + sluchch(1, 25, 1);
+        // У ФИПИ чисел от 4 до 10, среднее больше их количества на 1–10 и вырастает на 1–2,
+        // ответы — от 12 до 30. Здесь те же границы, прирост — до 3: ответы от 10 до 89.
+        let firstArithmeticMean = firstCountNumber + sluchch(1, 10, 1);
+        let secondArithmeticMean = firstArithmeticMean + sluchch(1, 3, 1);
         let wordVarious = [' различных ', ' '].iz();
 
         let cardinal = ['', '', '', '', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять', 'десять', 'одиннадцать',
