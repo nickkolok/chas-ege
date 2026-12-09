@@ -7,8 +7,8 @@
         // om.porchisl есть до 20, поэтому чисел не больше 19.
         let firstCountNumber = sluchch(4, 19, 1);
         let secondCountNumber = firstCountNumber + 1;
-        let firstArithmeticSum = firstCountNumber + sluchch(1, 25, 1);
-        let secondArithmeticSum = firstArithmeticSum + sluchch(1, 25, 1);
+        let firstArithmeticMean = firstCountNumber + sluchch(1, 25, 1);
+        let secondArithmeticMean = firstArithmeticMean + sluchch(1, 25, 1);
         let wordVarious = [' различных ', ' '].iz();
 
         let cardinal = ['', '', '', '', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять', 'десять', 'одиннадцать',
@@ -17,9 +17,9 @@
         let firstCountWord = lx[cardinal[firstCountNumber]].r;
 
         NAtask.setTask({
-            text: 'Среднее арифметическое ' + firstCountWord + wordVarious + 'натуральных чисел равно ' + '$' + firstArithmeticSum + '$' + '. Среднее арифметическое ' +
-                'этих чисел и ' + ordinalNumber(secondCountNumber, 'r', 2) + ' числа равно ' + '$' + secondArithmeticSum + '$' + '. Чему равно ' + ordinalNumber(secondCountNumber, 'i', 2) + ' число?',
-            answers: secondCountNumber * secondArithmeticSum - firstCountNumber * firstArithmeticSum,
+            text: 'Среднее арифметическое ' + firstCountWord + wordVarious + 'натуральных чисел равно ' + '$' + firstArithmeticMean + '$' + '. Среднее арифметическое ' +
+                'этих чисел и ' + ordinalNumber(secondCountNumber, 'r', 2) + ' числа равно ' + '$' + secondArithmeticMean + '$' + '. Чему равно ' + ordinalNumber(secondCountNumber, 'i', 2) + ' число?',
+            answers: secondCountNumber * secondArithmeticMean - firstCountNumber * firstArithmeticMean,
         });
     });
 })();
