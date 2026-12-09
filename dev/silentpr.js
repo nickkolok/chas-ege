@@ -25,18 +25,22 @@
  *  - если такой silentpr уже есть в своём форке и в нём есть непринятые коммиты, рабочая
  *    копия начинается с него (новые коммиты — поверх непринятых, push пройдёт без --force),
  *    иначе — с головы PR (md/silentpr.md: «silentpr строится от головы PR»);
- *  - рабочая копия: git worktree add <каталог> -B sp-N <начало>; занятый каталог или ветка sp-N,
- *    уже выписанная в другой рабочей копии, — ошибка (с подсказкой, где продолжать);
- *  - хук commit-msg — только для этой рабочей копии: core.hooksPath в её config.worktree
- *    (включает extensions.worktreeConfig репозитория — так git хранит настройки отдельной копии).
+ *  - рабочая копия — отдельный локальный клон (git clone: объекты — жёсткими ссылками, место
+ *    почти не занимает) с веткой sp-N от начала; remote своего форка и основного репозитория —
+ *    те же, что здесь. Настройки и хуки этого репозитория (.git/config, .git/hooks) не меняются;
+ *    занятый каталог — ошибка, а если там уже копия этого PR — подсказка, где продолжать;
+ *  - хук commit-msg — в .git/hooks клона, и только там.
  *
  * Ключи:
  *   --dir DIR        каталог рабочей копии (по умолчанию ../sp-N рядом с корнем репозитория)
  *   --remote NAME    remote своего форка (по умолчанию me, если есть, иначе origin)
  *   --author A, --branch B   автор и ветка PR, если их не найти автоматически
  *   --forks a,b      ещё форки, где искать ветку PR
- *   --check          не заводить копию, а проверить коммиты ветки sp-N поверх головы PR:
+ *   --check          не заводить копию, а проверить коммиты ветки sp-N копии поверх головы PR:
  *                    у каждого ли трейлер Pull-Request-URL этого PR, и первый ли он
+ *                    (с --dir — копия в DIR)
+ *
+ * Удалить рабочую копию — rm -rf ../sp-N: это отдельный клон, основной репозиторий о нём не знает.
  *
  * Код возврата: 0 — готово (или --check без замечаний), 1 — замечания --check,
  * 2 — не получилось (ключи, PR, ветка не найдена, каталог занят).
@@ -98,17 +102,53 @@ function hookScript(n) {
 }
 
 /**
- * Хук только для рабочей копии dir: файл в её личном каталоге git (.git/worktrees/…),
- * core.hooksPath — в её config.worktree. Другие копии и основной репозиторий хук не видят.
+ * Хук в клон dir: файл в его .git/hooks, core.hooksPath — в его .git/config (на случай, если
+ * глобально задан другой каталог хуков). Основной репозиторий и другие копии хук не видят.
  */
 function installHook(dir, n) {
-	const gitDir = L.git(['rev-parse', '--absolute-git-dir'], dir);
-	const hooks = path.join(gitDir, 'silentpr-hooks');
+	const hooks = path.join(L.git(['rev-parse', '--absolute-git-dir'], dir), 'hooks');
 	fs.mkdirSync(hooks, { recursive: true });
 	fs.writeFileSync(path.join(hooks, 'commit-msg'), hookScript(n), { mode: 0o755 });
-	L.git(['config', 'extensions.worktreeConfig', 'true'], dir);
-	L.git(['config', '--worktree', 'core.hooksPath', hooks], dir);
+	L.git(['config', 'core.hooksPath', hooks], dir);
 	return hooks;
+}
+
+/** Первая строка хука commit-msg из hookScript(n): по ней узнаётся копия этого PR */
+function hookMarker(n) {
+	return hookScript(n).split('\n')[1];
+}
+
+/**
+ * Рабочая копия silentpr к PR n в dir: отдельный клон с remote и хуком, ветка local — от start.
+ * Ничего не меняет в репозитории root: ни .git/config, ни .git/hooks, ни веток.
+ * @param {string} root - корень репозитория, откуда клонировать
+ * @param {string} dir - каталог копии (не должен существовать)
+ * @param {{local: string, start: string, n: number, refs: string[], remotes: {name: string, url: string}[]}} o
+ *   refs — ссылки root, которые нужны в копии (голова PR, свой silentpr); start — одна из них или хеш
+ * @returns {string} каталог хуков копии
+ */
+function createCopy(root, dir, o) {
+	L.git(['clone', '--quiet', '--no-checkout', '--no-tags', root, dir], root);
+	L.git(['fetch', '--quiet', '--no-tags', root].concat(o.refs.map((r) => '+' + r + ':' + r)), dir);
+	L.git(['remote', 'remove', 'origin'], dir);
+	for (const r of o.remotes) L.git(['remote', 'add', r.name, r.url], dir);
+	// Свои user.name и user.email этого репозитория (если заданы только в его .git/config)
+	for (const key of ['user.name', 'user.email']) {
+		const v = L.gitOk(['config', '--local', '--get', key], root) ? L.git(['config', '--local', '--get', key], root) : '';
+		if (v) L.git(['config', key, v], dir);
+	}
+	L.git(['checkout', '--quiet', '--no-track', '-B', o.local, o.start], dir);
+	return installHook(dir, o.n);
+}
+
+/** Есть ли в dir рабочая копия silentpr к PR n (её хук commit-msg) */
+function isCopyOf(dir, n) {
+	try {
+		const gitDir = L.git(['rev-parse', '--absolute-git-dir'], dir);
+		return fs.readFileSync(path.join(gitDir, 'hooks', 'commit-msg'), 'utf8').split('\n')[1] === hookMarker(n);
+	} catch (e) {
+		return false;
+	}
 }
 
 /**
@@ -152,16 +192,6 @@ function parseArgs(argv) {
 	return o;
 }
 
-/** Рабочая копия, где выписана ветка name, или null (git worktree list --porcelain) */
-function worktreeOfBranch(root, name) {
-	let dir = null;
-	for (const line of L.git(['worktree', 'list', '--porcelain'], root).split('\n')) {
-		if (line.startsWith('worktree ')) dir = line.slice('worktree '.length);
-		else if (line === 'branch refs/heads/' + name) return dir;
-	}
-	return null;
-}
-
 /** Remote своего форка: --remote, иначе me, иначе origin; ник — из его адреса */
 function ownRemote(root, wanted) {
 	const remotes = L.git(['remote'], root).split('\n').filter(Boolean);
@@ -169,7 +199,7 @@ function ownRemote(root, wanted) {
 	if (!name || !remotes.includes(name)) throw new Error('Нет remote своего форка' + (wanted ? ' ' + wanted : ' (me или origin)') + '. Ключ --remote.');
 	const url = L.git(['remote', 'get-url', name], root);
 	const m = /github\.com[:/]([^/]+)\/chas-ege/i.exec(url);
-	return { name, nick: m ? m[1] : null };
+	return { name, url, nick: m ? m[1] : null };
 }
 
 async function main() {
@@ -181,11 +211,15 @@ async function main() {
 	L.git(['fetch', '--quiet', '--no-tags', U, '+refs/pull/' + o.n + '/head:refs/remotes/' + L.prRef(U, o.n),
 		'+refs/heads/devel:refs/remotes/' + U + '/devel', '+refs/heads/' + L.DOC_BRANCH + ':refs/remotes/' + U + '/' + L.DOC_BRANCH], root);
 	const head = L.git(['rev-parse', L.prRef(U, o.n)], root);
+	const dir = path.resolve(o.dir || path.join(root, '..', local));
 
 	if (o.check) {
-		if (!L.gitOk(['rev-parse', '--verify', '--quiet', local], root)) throw new Error('Нет ветки ' + local + ': сначала node dev/silentpr.js ' + o.n);
-		const problems = checkTrailers(root, head + '..' + local, o.n);
-		const count = L.git(['rev-list', '--count', '--no-merges', head + '..' + local], root);
+		if (!isCopyOf(dir, o.n)) throw new Error('В ' + dir + ' нет рабочей копии silentpr к PR ' + o.n + ': сначала node dev/silentpr.js ' + o.n);
+		// Голова PR могла уйти вперёд: свежая — из этого репозитория
+		const prFull = 'refs/remotes/' + L.prRef(U, o.n);
+		L.git(['fetch', '--quiet', '--no-tags', root, '+' + prFull + ':' + prFull], dir);
+		const problems = checkTrailers(dir, head + '..' + local, o.n);
+		const count = L.git(['rev-list', '--count', '--no-merges', head + '..' + local], dir);
 		if (!problems.length) {
 			console.log(local + ': коммитов поверх головы PR — ' + count + ', у всех первый трейлер Pull-Request-URL: ' + prUrl(o.n));
 			return 0;
@@ -194,6 +228,12 @@ async function main() {
 		problems.forEach((p) => console.log('  ' + p));
 		return 1;
 	}
+
+	if (isCopyOf(dir, o.n)) {
+		throw new Error('Рабочая копия silentpr к PR ' + o.n + ' уже есть: ' + dir + ' — продолжайте там ' +
+			'(проверка трейлеров — node dev/silentpr.js ' + o.n + (o.dir ? ' --dir ' + dir : '') + ' --check) или удалите её: rm -rf ' + dir);
+	}
+	if (fs.existsSync(dir)) throw new Error('Каталог занят: ' + dir + ' (ключ --dir)');
 
 	// Автор и ветка PR
 	let author = o.author;
@@ -235,20 +275,18 @@ async function main() {
 	console.log('PR #' + o.n + ': ' + author + ':' + branch);
 	console.log('silentpr: ' + name);
 
-	const dir = path.resolve(o.dir || path.join(root, '..', local));
-	if (fs.existsSync(dir)) throw new Error('Каталог занят: ' + dir + ' (ключ --dir или git worktree remove ' + dir + ')');
-	const busy = worktreeOfBranch(root, local);
-	if (busy) {
-		throw new Error('Ветка ' + local + ' уже в рабочей копии ' + busy + ': продолжайте там ' +
-			'(проверка трейлеров — node dev/silentpr.js ' + o.n + ' --check) или удалите её: git worktree remove ' + busy);
-	}
-	L.git(['worktree', 'add', '--quiet', '-B', local, dir, start], root);
-	const hooks = installHook(dir, o.n);
+	const prFull = 'refs/remotes/' + L.prRef(U, o.n);
+	const hooks = createCopy(root, dir, {
+		local, n: o.n,
+		start: start === head ? prFull : start,
+		refs: start === head ? [prFull] : [prFull, start],
+		remotes: [{ name: me.name, url: me.url }].concat(U === me.name ? [] : [{ name: U, url: L.git(['remote', 'get-url', U], root) }]),
+	});
 
-	console.log('Рабочая копия: ' + dir + ' (ветка ' + local + ', ' + startNote + ')');
+	console.log('Рабочая копия: ' + dir + ' (отдельный клон, ветка ' + local + ', ' + startNote + ')');
 	console.log('Хук commit-msg: ' + hooks + ' — Pull-Request-URL: ' + prUrl(o.n) + ' первым трейлером');
-	console.log('Проверка перед push: node dev/silentpr.js ' + o.n + ' --check');
-	console.log('Push: git push ' + me.name + ' ' + local + ':refs/heads/' + name);
+	console.log('Проверка перед push: node dev/silentpr.js ' + o.n + (o.dir ? ' --dir ' + dir : '') + ' --check');
+	console.log('Push: git -C ' + dir + ' push ' + me.name + ' ' + local + ':refs/heads/' + name);
 	return 0;
 }
 
@@ -259,4 +297,4 @@ if (require.main === module) {
 	});
 }
 
-module.exports = { prUrl, silentprName, findPrBranch, hookScript, installHook, checkTrailers, worktreeOfBranch };
+module.exports = { prUrl, silentprName, findPrBranch, hookScript, installHook, checkTrailers, createCopy, isCopyOf };
