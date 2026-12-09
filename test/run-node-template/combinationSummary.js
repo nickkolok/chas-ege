@@ -11,7 +11,12 @@ const { spawnSync } = require('child_process');
 const RUNNER = path.join(__dirname, '..', '..', 'build', 'dev', 'run-node-template.js');
 
 module.exports = function (QUnit) {
-	QUnit.module('run-node-template: итог по сочетаниям preference (dev/run-node-template.js)');
+	// Временный каталог с шаблонами удаляется после последнего теста модуля
+	QUnit.module('run-node-template: итог по сочетаниям preference (dev/run-node-template.js)', {
+		after() {
+			fs.rmSync(dir, { recursive: true, force: true });
+		},
+	});
 
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rnt-summary-'));
 	// Сочетание broken не выдаёт задач никогда: retryWhileError исчерпывает попытки
