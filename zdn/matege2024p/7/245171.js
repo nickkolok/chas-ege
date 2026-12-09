@@ -15,6 +15,7 @@
         for (let radicand of [sqrt1, sqrt2]) {
             task.text = task.text.split('\\sqrt{' + radicand + '}').join(radicand.texsqrt(true));
         }
+        task.text = task.text.replace('выражения:$', 'выражения $');
         NAtask.setTask(task);
     }, 10000);
 })();
