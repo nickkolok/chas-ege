@@ -6,7 +6,8 @@
 		let preference = ['cube', 'fourthPower'];
 		let mode = getSelectedPreferenceFromList('518437', preference);
 		let power = mode ? 4 : 3;
-		let k = mode ? sl(3, 12) : sl(6, 15);
+		// У ФИПИ четвёртая степень — в 3, 4, 9 раз меньше, куб — в 3, 6, 7, 11, 12, 14, 15 (F042BB — в 3)
+		let k = mode ? sl(3, 12) : sl(3, 15);
 
 		let minN = Math.floor(Math.pow(1000 * k, 1 / power));
 		let maxN = Math.ceil(Math.pow(9999 * k, 1 / power));
@@ -26,7 +27,8 @@
 		genAssert(validNumbers.length > 0, `Не найдено четырёхзначных чисел для k = ${k}`);
 
 		NAtask.setTask({
-			text: 'Найдите четырёхзначное число, которое в $' + k + '$ раз меньше ' + (mode ? 'четвёртой степени' : 'куба') +
+			// «в 3 раза», «в 5 раз» — числом, как у ФИПИ
+			text: 'Найдите четырёхзначное число, которое ' + multiplierPhrase(k, false) + ' меньше ' + (mode ? 'четвёртой степени' : 'куба') +
 				' некоторого натурального числа. В ответе укажите какое-нибудь одно такое число.',
 			answers: validNumbers,
 			preference: [preference],
