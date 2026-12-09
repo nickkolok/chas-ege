@@ -115,7 +115,7 @@
 				ctx.drawLine(point2D[4].x, point2D[4].y, point.x, point.y);
 			}
 
-			ctx.font = "20px liberation_sans";
+			ctx.font = '20px liberation_sans';
 			ctx.signSegmentOnSide(point2D[2].x, point2D[2].y, point2D[7].x, point2D[7].y, par1.height, 10, 20, 1);
 			ctx.signSegmentOnSide(point2D[10].x, point2D[10].y, point2D[15].x, point2D[15].y, par2.height, 10, 20, 1);
 			ctx.signSegmentOnSide(point2D[12].x, point2D[12].y, point2D[15].x, point2D[15].y, par2.width, 10, 20, -1);
