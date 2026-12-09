@@ -23,6 +23,12 @@
  *   --no-tex            не печатать LaTeX-блок
  *   --json              машинный вывод: JSON-массив результатов; у задачи, чей чертёж
  *                       бросил исключение, есть поле drawError (и строка в stderr)
+ *   --text              тексты и ответы без разметки, по строке на задачу (для ревью: прочитать
+ *                       сотни задач подряд, grep, sort | uniq -c), через табуляцию:
+ *                         #<номер>  <сочетание preference>  <текст>  <ответ>
+ *                       номер — с нуля, сквозной по сочетаниям preference, как на листе картинок
+ *                       dev/contact-sheet.js; картинка — «[рис.]», <br> и ячейки таблицы — пробел;
+ *                       перед задачами шаблона — строка «== <путь>»; с --json и --eval не сочетается
  *   --quiet             не транслировать console.log из недр библиотек; одинаковые
  *                       console.warn — один раз, а в конце — сколько раз повторились (и с --json)
  *   --eval <выражение>  вычислить выражение в окружении бандла (как в консоли
@@ -40,6 +46,12 @@
  * Без пакета генерация работает, экспорт — без иллюстраций (фолбэка нет).
  *
  * Код возврата: 0 — все шаблоны отработали, 1 — хотя бы один упал.
+ *
+ * Если хоть одна задача шаблона не сгенерировалась, в конце его прогона в stderr — итог «Итог [путь]: …»:
+ * сколько задач выдало каждое сочетание preference («2/2 ["broken"]: 0 из 5 — ни одной задачи»),
+ * а после таймингов — общий список сочетаний, которые не выдали ни одной задачи. Иначе такое сочетание
+ * видно только по тому, что в JSON его задач нет: строки «Ошибка: Could get nothing but errors»
+ * тонут в статистике ошибок.
  */
 
 const fs = require('fs');
@@ -55,14 +67,14 @@ const projectRoot = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const opts = {
 	filepaths: [], batchStdin: false, iterations: 1,
-	seed: null, tex: true, json: false, quiet: false, evals: [], beforeEvals: [],
+	seed: null, tex: true, json: false, text: false, quiet: false, evals: [], beforeEvals: [],
 };
 // Ошибка в ключах — сразу выход с кодом 1: молча пропущенный ключ
 // (опечатка --iteration, забытое значение у --seed) даёт не те задачи,
 // и заметить это по выводу трудно
 const argError = function (message) {
 	console.error(message);
-	console.error('Ключи: --filepath <путь> --iterations N --seed S --eval <выражение> --before-eval <код> --batch-stdin --no-tex --json --quiet');
+	console.error('Ключи: --filepath <путь> --iterations N --seed S --eval <выражение> --before-eval <код> --batch-stdin --no-tex --json --text --quiet');
 	process.exit(1);
 };
 // Значение ключа — следующий аргумент. Значение, начинающееся с «--», —
@@ -93,6 +105,9 @@ for (let i = 0; i < args.length; i++) {
 	} else if (args[i] === '--json') {
 		opts.json = true;
 		opts.quiet = true;
+	} else if (args[i] === '--text') {
+		opts.text = true;
+		opts.quiet = true; // в stdout — только строки задач
 	} else if (args[i] === '--quiet') {
 		opts.quiet = true;
 	} else if (args[i] === '--eval') {
@@ -113,13 +128,16 @@ if (opts.batchStdin) {
 }
 
 if (!opts.filepaths.length && !opts.evals.length) {
-	console.error('Использование: node dev/run-node-template.js --filepath <путь> [--iterations N] [--seed S] [--before-eval <код>] [--no-tex] [--json] [--quiet] [--batch-stdin]');
+	console.error('Использование: node dev/run-node-template.js --filepath <путь> [--iterations N] [--seed S] [--before-eval <код>] [--no-tex] [--json | --text] [--quiet] [--batch-stdin]');
 	console.error('         или: node dev/run-node-template.js --eval <выражение> [--eval …] [--seed S] [--before-eval <код>] [--json]');
 	process.exit(1);
 }
 if (opts.filepaths.length && opts.evals.length) {
 	console.error('--eval не сочетается с --filepath: запустите их отдельными командами.');
 	process.exit(1);
+}
+if (opts.text && (opts.json || opts.evals.length)) {
+	argError('--text не сочетается с ' + (opts.json ? '--json' : '--eval') + ': это разные виды вывода.');
 }
 if (opts.evals.length) {
 	opts.quiet = true; // в stdout — только результаты выражений
@@ -236,7 +254,40 @@ evalInWindow(`
 		},
 		Ajax: { loadComplete: function () {}, Require: function () {} },
 	};
-	window.alert = function (msg) { console.log('[alert] ' + msg); };
+	// С --text alert — в stderr: в stdout он разорвал бы строки задач
+	window.alert = function (msg) { (opts.text ? console.error : console.log)('[alert] ' + msg); };
+	// jsdom не реализует URL.createObjectURL — на нём падают шаблоны, которые
+	// подкладывают картинку через Blob (например, matege2024p/9/324467).
+	// Отдаём data: URL: содержимое Blob достаём синхронно из его jsdom-реализации.
+	// Buffer внутри окна нет, поэтому base64 собираем через btoa.
+	// Картинку по такому адресу шаблон грузит в onload (new Image()), а раннер снимает холст
+	// сразу после paint: задача генерируется, но чертёж пустой. Об этом — одна строка в stderr.
+	if (typeof window.URL.createObjectURL !== 'function') {
+		var objectUrlWarned = false;
+		window.URL.createObjectURL = function (blob) {
+			if (!objectUrlWarned) {
+				objectUrlWarned = true;
+				console.error('[run-node-template] URL.createObjectURL: картинка из Blob грузится в onload, '
+					+ 'после того как раннер снял холст, — на чертеже её не будет');
+			}
+			try {
+				var implSym = Object.getOwnPropertySymbols(blob).find(function (s) {
+					return String(s).indexOf('impl') !== -1;
+				});
+				var bytes = implSym ? blob[implSym]._buffer : null;
+				if (bytes) {
+					var str = '';
+					for (var i = 0; i < bytes.length; i += 8192) {
+						str += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+					}
+					return 'data:' + (blob.type || 'application/octet-stream') +
+						';base64,' + window.btoa(str);
+				}
+			} catch (e) { /* незнакомый Blob — отдадим заглушку */ }
+			return 'blob:jsdom-stub';
+		};
+		window.URL.revokeObjectURL = function () {};
+	}
 	// lib/canvas.js расширяет CanvasRenderingContext2D.prototype при загрузке.
 	// С npm-пакетом «canvas» jsdom даёт настоящие 2D-контексты, но сам класс на
 	// window не выставляет — достаём его через пробный контекст, иначе
@@ -454,6 +505,43 @@ function toLatex(snapshot) {
 
 let hadFailures = false;
 const allResults = [];
+// Сочетания preference (или шаблоны без preference), которые не выдали ни одной задачи: «шаблон [сочетание]»
+const emptyCombinations = [];
+
+/**
+ * HTML задания — в одну строку обычного текста (для --text): картинка и холст — «[рис.]»,
+ * <br>, ячейки и строки таблицы — пробел, остальные теги убираются, сущности — символами.
+ * Формулы $…$ остаются как есть.
+ * @param {string} html - текст задания (vopr.txt)
+ * @returns {string}
+ */
+function plainText(html) {
+	return String(html)
+		.replace(/<(?:img|canvas)\b[^>]*>/gi, ' [рис.] ')
+		.replace(/<br\s*\/?>|<\/(?:td|th|tr|p|div|li)>/gi, ' ')
+		.replace(/<[^>]*>/g, '')
+		.replace(/&nbsp;/g, ' ')
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/&#(\d+);/g, (m, code) => String.fromCodePoint(Number(code)))
+		.replace(/&#x([0-9a-f]+);/gi, (m, code) => String.fromCodePoint(parseInt(code, 16)))
+		.replace(/&amp;/g, '&')
+		.replace(/\s+/g, ' ')
+		.trim();
+}
+
+/**
+ * Строка задачи для --text: «#номер», сочетание preference (или пусто), текст, ответ — через табуляцию
+ * @param {number} index - номер задачи в шаблоне, с нуля (как в JSON и на листе dev/contact-sheet.js)
+ * @param {Array|null} combination - сочетание preference
+ * @param {Object} snapshot - задача: txt, ver
+ * @returns {string}
+ */
+function textLine(index, combination, snapshot) {
+	return ['#' + index, combination ? JSON.stringify(combination) : '', plainText(snapshot.txt),
+		snapshot.ver.map(plainText).join(' ИЛИ ')].join('\t');
+}
 
 function processTemplate(filepath) {
 	const absoluteFilepath = path.resolve(process.cwd(), filepath);
@@ -464,6 +552,7 @@ function processTemplate(filepath) {
 	}
 	const isCpp = /\.cpp$/i.test(absoluteFilepath);
 	const templateCode = fs.readFileSync(absoluteFilepath, 'utf8');
+	if (opts.text) console.log('== ' + filepath);
 
 	// Предупреждение: шаблон рисует на <canvas>, а бэкенда нет (фолбэка на
 	// данном этапе не предусмотрено) — иллюстрации в экспорт не попадут.
@@ -477,6 +566,7 @@ function processTemplate(filepath) {
 	} catch (e) {
 		console.error('[' + filepath + '] Ошибка выполнения шаблона: ' + (e && e.message ? e.message : e));
 		hadFailures = true;
+		emptyCombinations.push(filepath + ' (первый прогон, до перебора preference)');
 		return;
 	}
 	if (canvasBackend === 'none' && /<canvas/i.test(first.txt)) {
@@ -501,6 +591,8 @@ function processTemplate(filepath) {
 		? combinations.length * opts.iterations
 		: opts.iterations;
 	const results = [];
+	// Сколько задач выдало каждое сочетание (без preference — одно «сочетание» на весь шаблон)
+	const comboStats = (combinations.length > 0 ? combinations : [null]).map(() => ({ ok: 0, failed: 0 }));
 
 	// Ошибка в paint не роняет генерацию, но чертёж недорисован: сообщаем при любых ключах
 	function reportDrawError(item) {
@@ -516,14 +608,20 @@ function processTemplate(filepath) {
 		} catch (e) {
 			console.error('[' + filepath + ' / ' + label + '] Ошибка: ' + (e && e.message ? e.message : e));
 			hadFailures = true;
+			comboStats[comboIdx].failed++;
 			return;
 		}
+		comboStats[comboIdx].ok++;
 		const item = Object.assign({ template: filepath, label: label }, snapshot);
 		results.push(item);
 		allResults.push(item);
 		reportDrawError(item);
 
 		if (opts.json) return;
+		if (opts.text) {
+			console.log(textLine(results.length - 1, combinations.length > 0 ? combinations[comboIdx] : null, snapshot));
+			return;
+		}
 
 		console.log('\n=== ' + filepath + ' :: ' + label + ' ===');
 		if (combinations.length > 0) {
@@ -559,11 +657,14 @@ function processTemplate(filepath) {
 		}
 	} else {
 		// Первый прогон засчитываем как Example 1 (он уже в first)
+		comboStats[0].ok++;
 		const item = Object.assign({ template: filepath, label: 'Example 1/' + opts.iterations }, first);
 		results.push(item);
 		allResults.push(item);
 		reportDrawError(item);
-		if (!opts.json) {
+		if (opts.text) {
+			console.log(textLine(0, null, first));
+		} else if (!opts.json) {
 			console.log('\n=== ' + filepath + ' :: Example 1/' + opts.iterations + ' ===');
 			console.log('--- Текст задания ---');
 			console.log(first.txt.replace(/<br\s*\/?>/g, '\n'));
@@ -579,6 +680,29 @@ function processTemplate(filepath) {
 			emitOne('Example ' + (i + 1) + '/' + opts.iterations, 0);
 		}
 	}
+	reportCombinationStats(filepath, combinations, comboStats);
+}
+
+/**
+ * Итог шаблона в stderr, если хоть одна задача не сгенерировалась: сколько задач выдало каждое
+ * сочетание preference. Сочетания без единой задачи запоминаются для общего списка в конце.
+ * @param {string} filepath - путь шаблона, как в --filepath
+ * @param {Array} combinations - сочетания preference (пусто — шаблон без preference)
+ * @param {Array<{ok: number, failed: number}>} comboStats - по сочетанию (без preference — один элемент)
+ */
+function reportCombinationStats(filepath, combinations, comboStats) {
+	if (!comboStats.some((st) => st.failed > 0)) return;
+	// Не «[путь] …»: так начинаются ошибки шаблона, и dev/consumers-diff.js берёт первую такую строку в отчёт
+	console.error('Итог [' + filepath + ']: выдано задач' + (combinations.length > 0 ? ' по сочетаниям preference:' : ':'));
+	comboStats.forEach((st, i) => {
+		const name = combinations.length > 0
+			? (i + 1) + '/' + combinations.length + ' ' + JSON.stringify(combinations[i])
+			: 'без preference';
+		console.error('  ' + name + ': ' + st.ok + ' из ' + (st.ok + st.failed) + (st.ok === 0 ? ' — ни одной задачи' : ''));
+		if (st.ok === 0) {
+			emptyCombinations.push(filepath + (combinations.length > 0 ? ' ' + JSON.stringify(combinations[i]) : ''));
+		}
+	});
 }
 
 for (const fp of opts.filepaths) {
@@ -594,6 +718,10 @@ console.error('\n--- Тайминги ---');
 console.error('Загрузка бандла chas-uijs.js: ' + (tBundle - t0) + ' мс');
 console.error('Генерация (' + allResults.length + ' примеров из ' + opts.filepaths.length + ' шаблонов): ' + (tEnd - tBundle) + ' мс');
 console.error('Итого: ' + (tEnd - t0) + ' мс');
+if (emptyCombinations.length > 0) {
+	console.error('\nНи одной задачи не выдали (' + emptyCombinations.length + '):');
+	emptyCombinations.forEach((name) => console.error('  ' + name));
+}
 exitAfterFlush(hadFailures ? 1 : 0);
 
 /**
