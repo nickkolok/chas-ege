@@ -255,6 +255,13 @@ ct.drawFigure(points2D, dashHiddenEdges(prism.connectionMatrix, faces, visibilit
   заднего ребра относительно переднего. Нужна, чтобы проверить положение подписей
   (`genAssert`), не переписывая формулу проекции в шаблоне; тот же `o` передаётся
   в `drawRectilinearSolid()`. Ср. `parallelepipedVertices()`/`parallelepipedSize()`.
+* `rectilinearSolidLayout(solid, o)` — раскладка `drawRectilinearSolid()`:
+  `{projection, scale, center, toCanvas, toCanvas2D, labelPosition}`. `center` — центр
+  рисунка в координатах холста, `toCanvas([x, y, z])` — точка холста `{x, y}`,
+  `labelPosition({from, to, direction, distance})` — где встанет подпись (`distance`
+  по умолчанию 14). Нужна, чтобы проверить положение подписей в пикселях (`genAssert`),
+  не переписывая масштаб и центрирование в шаблоне; те же `width`/`height`/`padding`/
+  `maxScale`, что в `drawRectilinearSolid()`.
 
 ```js
 // Ступенька: нижний параллелепипед a × d × c, сзади на нём верхний a × (d − s) × (h − c)
