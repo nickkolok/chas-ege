@@ -425,6 +425,106 @@ node dev/consumers-diff.js --before devel --after 3850 --list /tmp/frac.txt \
 - `--before-eval` есть в раннере с #3868; на более старой сборке —
   временная копия шаблона со строкой `sluchch.onlyIntegers = true;` в начале.
 
+### Числа с чертежа: вызовы `paint` через `--before-eval`
+
+Если числа задачи есть только на чертеже (подписи `fillText`), их можно не выводить в условие
+копией шаблона («Ответы своей формулой, когда чисел нет в условии» ниже), а записать вызовы `paint`.
+Программа для `--before-eval` подменяет `ctx` в `paint` на Proxy: тот передаёт вызовы настоящему `ctx`
+и записывает имя метода и аргументы. Запись дописывается в конец `txt` комментарием
+`<!--paint:[["fillText","8",-100,-45],…]-->`. Шаблон не трогают, и задачи те же: на всех 62 шаблонах
+с `fillText` в `matege2024b`, `matege2024p` и `matoge2024` (09.12.2026) прогон с записью совпал
+с прогоном без неё побайтно, с картинками.
+
+Программу записывают инструментом Write в файл, например `/tmp/record-paint.js`:
+
+```js
+// --before-eval: записать вызовы методов ctx в paint чертежа и дописать их в txt задачи
+// комментарием <!--paint:[["fillText","8",-100,-45],…]-->: имя метода и аргументы-числа/строки.
+// Запись — при настоящем рисовании (Proxy поверх ctx), а не вторым вызовом paint:
+// paint может брать случайные числа (graph9AmarkCircles — через .iz()), и лишний вызов
+// сдвинул бы ГСЧ — с тем же зерном вышли бы другие задачи.
+(function () {
+	var m = chas2.task.modifiers;
+	var orig = m.addCanvasIllustration;
+	m.addCanvasIllustration = function (o) {
+		var paint = o.paint;
+		o.paint = function (ctx) {
+			var calls = [];
+			var rec = new Proxy(ctx, {
+				get: function (t, name) {
+					var v = t[name];
+					if (typeof v !== 'function') return v;
+					return function () {
+						calls.push([String(name)].concat([].map.call(arguments, function (a) {
+							return typeof a === 'number' ? Math.round(a * 1000) / 1000 : typeof a === 'string' ? a : null;
+						})));
+						return v.apply(t, arguments);
+					};
+				},
+				set: function (t, name, v) { t[name] = v; return true; },
+			});
+			try {
+				return paint.call(this, rec);
+			} finally {
+				// window.__snap — задача, которую раннер сейчас рисует (renderAndSwapCanvases)
+				if (window.__snap) window.__snap.txt += '<!--paint:' + JSON.stringify(calls) + '-->';
+			}
+		};
+		return orig.call(this, o);
+	};
+})();
+```
+
+Пример — 11440438 (ОГЭ, задание 10): диаграмма Эйлера, числа исходов — только подписи в областях,
+а спрашивают вероятность одного из 10 событий. Ответ шаблона считается из тех же переменных, что
+и подписи, поэтому проверка от них не зависит: область каждой подписи определяется по её месту
+на чертеже, а событие — по тексту условия.
+
+```bash
+node build/dev/run-node-template.js --filepath zdn/matoge2024/10/11440438.js --iterations 30 --seed 1 \
+	--json --quiet --before-eval "$(cat /tmp/record-paint.js)" > p.json
+node -e '
+const tasks = JSON.parse(require("fs").readFileSync("p.json", "utf8"));
+const want = {   // событие из текста → какие области в него входят
+	"A": ["A", "AB"], "B": ["B", "AB"], "A \\cap B": ["AB"], "A \\cup B": ["A", "B", "AB"],
+	"\\overline{A} \\cap B": ["B"], "A \\cap \\overline{B}": ["A"],
+	"\\overline{A} \\cup B": ["B", "AB", "out"], "A \\cup \\overline{B}": ["A", "AB", "out"],
+	"\\overline{A \\cap B}": ["A", "B", "out"], "\\overline{A \\cup B}": ["out"],
+};
+let bad = 0;
+const seen = {};
+for (const t of tasks) {
+	const calls = JSON.parse(/<!--paint:(.*?)-->/.exec(t.txt)[1]);
+	const n = {};   // область диаграммы → число исходов
+	// подпись-число → область по месту на чертеже: над кругами — вне, слева — A, справа — B, посередине — оба
+	for (const [, s, x, y] of calls.filter((c) => c[0] === "fillText" && /^\d+$/.test(c[1])))
+		n[y < -90 ? "out" : x < -30 ? "A" : x > 30 ? "B" : "AB"] = Number(s);
+	if (Object.keys(n).length !== 4) { bad++; console.log("не все области:", n); continue; }
+	const event = /вероятность события \$(.*?)\$/.exec(t.txt)[1];
+	seen[event] = (seen[event] || 0) + 1;
+	const total = n.A + n.B + n.AB + n.out;
+	const p = want[event].reduce((s, k) => s + n[k], 0) / total;
+	if (Math.abs(p - Number(t.ver[0].replace(",", "."))) > 1e-9) { bad++; console.log(event, n, p, t.ver); }
+}
+console.log("задач:", tasks.length, "расхождений:", bad, "видов событий:", Object.keys(seen).length);'
+# задач: 300 расхождений: 0 видов событий: 10
+```
+
+В копии шаблона с намеренной ошибкой (у `$\overline{A} \cap B$` ответ `probabilityA` вместо `probabilityB`)
+та же проверка дала `расхождений: 30`, то есть все задачи этого вида.
+
+- **Запись — при настоящем рисовании, а не вторым вызовом `paint`.** `paint` может брать случайные
+  числа (у 11440438 `graph9AmarkCircles` выбирает точки через `.iz()`), и лишний вызов на заглушке
+  сдвигает ГСЧ: с тем же зерном выходят другие задачи (ответ первой — 0,52 вместо 0,65).
+- **В текст — через `window.__snap`, а не `getTask`/`setTask`.** `paint` вызывается позже, когда
+  раннер рисует чертёж (`renderAndSwapCanvases`), и `window.__snap` — задача, которую он рисует.
+  Кроме того, в тексте задачи библиотека меняет десятичную точку на запятую, и JSON бы испортился
+  (`247.784` → `247,784`). `window.__snap` — внутреннее имя раннера: если комментария в задачах
+  нет, первым делом проверяют, не переименовано ли оно.
+- Аргументы записаны как переданы, до `translate` и `scale`: область подписи определяют в тех же
+  единицах, что в коде шаблона. Числа округлены до 0,001, объекты и функции заменены на `null`.
+- Без бэкенда канвасов (`canvasBackend` в JSON — `none`) раннер чертежи не рисует, и записи нет.
+
 ### Несколько PR сразу: отдельный `git worktree` на каждый
 
 Если на ревью несколько PR, меняющих `lib/`, удобно не переключать одну рабочую копию,
@@ -556,7 +656,8 @@ console.log("задач:", ts.length, "с хвостами:", bad.length);' /tmp
 Ответ проверяют своей формулой по числам задачи. Если все числа есть в тексте условия,
 их достают из `txt` регулярным выражением. Если часть чисел только на чертеже
 (подписи рёбер, длины отрезков), их выводят в условие — во **временной копии** шаблона,
-сам шаблон не трогают. Копия лежит в другом каталоге по тому же относительному пути
+сам шаблон не трогают. Подписи `fillText` можно взять и без копии — записью вызовов `paint`
+(«Числа с чертежа: вызовы `paint` через `--before-eval`» выше). Копия лежит в другом каталоге по тому же относительному пути
 (см. п. 5 в «Проверке байт в байт»), а одна строка `sed` дописывает переменные
 шаблона в начало `text:`:
 
