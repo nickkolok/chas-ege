@@ -321,7 +321,7 @@ node dev/review-batch.js $PRS --no-build --no-worktrees > /tmp/batch.md   # ст
 ./node_modules/.bin/grunt        # сборка devel — одна на пачку, около 100 с
 B=$PWD/build
 for n in $PRS; do
-	rm -rf /tmp/t/$n && mkdir -p /tmp/t/$n && git archive upstream/pr/$n zdn | tar -x -C /tmp/t/$n
+	rm -rf "/tmp/t/${n:?}" && mkdir -p /tmp/t/$n && git archive upstream/pr/$n zdn | tar -x -C /tmp/t/$n
 	for f in $(git diff --name-only --diff-filter=AM upstream/devel...upstream/pr/$n -- zdn | grep -v -e '/main\.js$' -e '/fipi\.js$'); do
 		[ -L /tmp/t/$n/$f ] && continue   # симлинк — тот же шаблон, что по пути, куда он указывает
 		(cd /tmp/t/$n && node $B/dev/run-node-template.js --filepath $f --iterations 300 --seed 21 --json --quiet) \
