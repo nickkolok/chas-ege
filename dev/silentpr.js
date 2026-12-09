@@ -12,6 +12,8 @@
  *   2. Коммитить в ../sp-1280 как обычно: хук commit-msg этой рабочей копии сам ставит
  *      «Pull-Request-URL: https://github.com/nickkolok/chas-ege/pull/1280» первым трейлером
  *      (перед Co-Authored-By и др.), а коммит с трейлером другого PR отклоняет.
+ *      git cherry-pick коммита из другого silentpr (общая правка нескольких PR) — тоже можно:
+ *      его Pull-Request-URL хук заменяет на этот.
  *   3. Перед push — проверка трейлеров всех своих коммитов:
  *        node dev/silentpr.js 1280 --check
  *   4. Push — командой, которую напечатал п. 1 (скрипт сам ничего не пушит).
@@ -31,7 +33,8 @@
  *    почти не занимает) с веткой sp-N от начала; remote своего форка и основного репозитория —
  *    те же, что здесь. Настройки и хуки этого репозитория (.git/config, .git/hooks) не меняются;
  *    занятый каталог — ошибка, а если там уже копия этого PR — подсказка, где продолжать;
- *  - хук commit-msg — в .git/hooks клона, и только там.
+ *  - хуки commit-msg и prepare-commit-msg (для cherry-pick: трейлер другого PR заменяется
+ *    этим) — в .git/hooks клона, и только там.
  *
  * Ключи:
  *   --dir DIR        каталог рабочей копии (по умолчанию ../sp-N рядом с корнем репозитория)
@@ -104,6 +107,29 @@ function hookScript(n) {
 }
 
 /**
+ * Текст хука prepare-commit-msg — для cherry-pick: при нём git не вызывает commit-msg.
+ * Перенос общей правки в несколько silentpr — штатный случай (md/silentpr.md: «меняется только
+ * Pull-Request-URL»), поэтому трейлер другого PR здесь не отказ, а замена: все Pull-Request-URL
+ * сообщения убираются, этого PR — ставится первым. Обычный коммит (нет CHERRY_PICK_HEAD) хук
+ * не трогает: им занимается commit-msg. Cherry-pick с конфликтом доводится git commit —
+ * тогда CHERRY_PICK_HEAD ещё есть, хук срабатывает так же.
+ */
+function cherryPickHookScript(n) {
+	const url = prUrl(n);
+	return [
+		'#!/bin/sh',
+		'# Хук dev/silentpr.js: silentpr к PR ' + n + ' — Pull-Request-URL при cherry-pick',
+		'[ -f "$(git rev-parse --git-dir)/CHERRY_PICK_HEAD" ] || exit 0',
+		'url="' + url + '"',
+		'other=$(git interpret-trailers --parse "$1" | sed -n "s/^Pull-Request-URL: *//p" | grep -vxF "$url")',
+		'[ -n "$other" ] && echo "silentpr к PR ' + n + ': cherry-pick — Pull-Request-URL другого PR ($other) заменён на $url" >&2',
+		'sed "/^Pull-Request-URL:/d" "$1" > "$1.silentpr" && mv "$1.silentpr" "$1"',
+		'git interpret-trailers --in-place --where start --trailer "Pull-Request-URL: $url" "$1"',
+		'',
+	].join('\n');
+}
+
+/**
  * Хук в клон dir: файл в его .git/hooks, core.hooksPath — в его .git/config (на случай, если
  * глобально задан другой каталог хуков). Основной репозиторий и другие копии хук не видят.
  */
@@ -111,6 +137,7 @@ function installHook(dir, n) {
 	const hooks = path.join(L.git(['rev-parse', '--absolute-git-dir'], dir), 'hooks');
 	fs.mkdirSync(hooks, { recursive: true });
 	fs.writeFileSync(path.join(hooks, 'commit-msg'), hookScript(n), { mode: 0o755 });
+	fs.writeFileSync(path.join(hooks, 'prepare-commit-msg'), cherryPickHookScript(n), { mode: 0o755 });
 	L.git(['config', 'core.hooksPath', hooks], dir);
 	return hooks;
 }
@@ -308,4 +335,4 @@ if (require.main === module) {
 	});
 }
 
-module.exports = { prUrl, silentprName, findPrBranch, hookScript, installHook, checkTrailers, createCopy, isCopyOf, isOwnPr };
+module.exports = { prUrl, silentprName, findPrBranch, hookScript, cherryPickHookScript, installHook, checkTrailers, createCopy, isCopyOf, isOwnPr };
