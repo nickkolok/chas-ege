@@ -7,6 +7,12 @@
 		let rand = getSelectedPreferenceFromList(key, preference);
 		let preferenceRelation = ['average', 'sum'];
 		let isSum = getSelectedPreferenceFromList(key, preferenceRelation);
+		// Как у ФИПИ: «при делении и на 5, и на 16» (0D9C49) и «при делении на … и на …»;
+		// последняя цифра — и «первая цифра справа» (95E775)
+		let preferenceDivision = ['bothAnd', 'and'];
+		let isPlainAnd = getSelectedPreferenceFromList(key, preferenceDivision);
+		let preferenceDigit = ['first', 'middle', 'last', 'firstFromRight'];
+		let digit = preferenceDigit[getSelectedPreferenceFromList(key, preferenceDigit)];
 		let relation = isSum ? 'суммой' : 'средним арифметическим';
 		let digitMultiplier = isSum ? 1 : 2;
 
@@ -16,7 +22,7 @@
 		let B = pair[1];
 
 
-		let conditionType = ['middle', 'last', 'first'][sl(0, 2)];
+		let conditionType = digit === 'firstFromRight' ? 'last' : digit;
 
 		let validDigits = [];
 		for (let x = 100; x < 1000; x++) {
@@ -74,17 +80,19 @@
 		if (conditionType === 'middle') {
 			digitCondText = 'у которого средняя цифра является ' + relation + ' двух крайних цифр';
 		} else if (conditionType === 'last') {
-			digitCondText = 'у которого последняя цифра является ' + relation + ' двух других цифр';
+			digitCondText = 'у которого ' + (digit === 'firstFromRight' ? 'первая цифра справа' : 'последняя цифра') +
+				' является ' + relation + ' двух других цифр';
 		} else {
 			digitCondText = 'у которого первая цифра является ' + relation + ' двух других цифр';
 		}
 
-		let taskText = textPrefix + ', которое при делении на $' + A + '$ и на $' + B + '$ даёт равные ненулевые остатки и ' + digitCondText + textSuffix + '.';
+		let division = isPlainAnd ? 'на $' + A + '$ и на $' + B + '$' : 'и на $' + A + '$, и на $' + B + '$';
+		let taskText = textPrefix + ', которое при делении ' + division + ' даёт равные ненулевые остатки и ' + digitCondText + textSuffix + '.';
 
 		NAtask.setTask({
 			text: taskText,
 			answers: answers,
-			preference: [preference, preferenceRelation],
+			preference: [preference, preferenceRelation, preferenceDivision, preferenceDigit],
 		});
 		NAtask.modifiers.allDecimalsToStandard();
 	}, 20000);
