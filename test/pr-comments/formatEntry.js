@@ -31,6 +31,14 @@ module.exports = function (QUnit) {
 			'раздел ищется без учёта регистра');
 	});
 
+	QUnit.test('ссылка из другого PR: строкой, как комментарий; «ЗАМЕЧАНИЙ_НЕТ» в заголовке того PR её не прячет', function (assert) {
+		const ref = entry({ who: 'nickkolok', ref: true, url: 'https://github.com/nickkolok/chas-ege/pull/3976',
+			body: 'упомянут в PR #3976 «ЗАМЕЧАНИЙ_НЕТ: шаблон» (closed, автор chas-ege-ellariya)' });
+		assert.equal(formatEntry(4007, ref), '#4007 2026-12-01T20:06 nickkolok: упомянут в PR #3976 «ЗАМЕЧАНИЙ_НЕТ: шаблон» (closed, автор chas-ege-ellariya)');
+		assert.equal(formatEntry(4007, ref, { full: true }), '#4007 2026-12-01T20:06 nickkolok https://github.com/nickkolok/chas-ege/pull/3976\n'
+			+ 'упомянут в PR #3976 «ЗАМЕЧАНИЙ_НЕТ: шаблон» (closed, автор chas-ege-ellariya)\n');
+	});
+
 	QUnit.test('--full: заголовок со ссылкой, текст целиком с новой строки', function (assert) {
 		const body = 'ЗАМЕЧАНИЙ_НЕТ\n\nВсё хорошо.';
 		assert.equal(formatEntry(1, entry({ body, url: 'https://x#pullrequestreview-5' }), { full: true }),

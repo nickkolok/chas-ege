@@ -56,4 +56,30 @@ module.exports = function (QUnit) {
 	QUnit.test('старый файл зеркала без reviews', function (assert) {
 		assert.equal(entriesOf({ comments: json.comments.slice(0, 1) }).length, 1);
 	});
+
+	const refs = {
+		comments: [],
+		cross_references: [
+			{ actor: 'chas-ege-ellariya', created_at: '2026-12-03T18:56:27Z', source_number: 4032, source_title: '[md] review_batch: «Подготовка»',
+				source_url: 'https://github.com/nickkolok/chas-ege/pull/4032', source_is_pr: true, source_state: 'open', source_user: 'chas-ege-ellariya' },
+			{ actor: 'nickkolok', created_at: '2026-12-03T10:56:31Z', source_number: 3976, source_title: '[doc] review_batch',
+				source_url: 'https://github.com/nickkolok/chas-ege/pull/3976', source_is_pr: true, source_state: 'closed', source_user: 'chas-ege-ellariya' },
+			{ actor: 'SugarHedgehog', created_at: '2023-02-17T17:08:24Z', source_number: 987, source_title: 'Параллельные планы',
+				source_url: 'https://github.com/nickkolok/chas-ege/issues/987', source_is_pr: false, source_state: 'closed', source_user: 'SugarHedgehog' },
+		],
+	};
+
+	QUnit.test('cross_references: «упомянут в PR/задаче #N», по времени, со ссылкой на источник', function (assert) {
+		const e = entriesOf(refs);
+		assert.deepEqual(e.map((x) => x.url), ['https://github.com/nickkolok/chas-ege/issues/987',
+			'https://github.com/nickkolok/chas-ege/pull/3976', 'https://github.com/nickkolok/chas-ege/pull/4032']);
+		assert.equal(e[1].body, 'упомянут в PR #3976 «[doc] review_batch» (closed, автор chas-ege-ellariya)');
+		assert.equal(e[0].body, 'упомянут в задаче #987 «Параллельные планы» (closed, автор SugarHedgehog)');
+		assert.deepEqual([e[1].who, e[1].at, e[1].ref, e[1].state, e[1].where], ['nickkolok', '2026-12-03T10:56:31Z', true, '', '']);
+	});
+
+	QUnit.test('cross_references: --reviewer по тому, кто сослался, и --since', function (assert) {
+		assert.deepEqual(entriesOf(refs, { reviewers: ['NickKolok'] }).map((x) => x.body.slice(0, 18)), ['упомянут в PR #397']);
+		assert.equal(entriesOf(refs, { since: '2026-12-03T12' }).length, 1);
+	});
 };

@@ -22,7 +22,9 @@
  * Записи: обычные комментарии и замечания к строкам (`comments`, у замечания — @путь:строка,
  * строка — line, а если код с тех пор менялся, original_line) и ревью (`reviews`, время — submitted_at):
  * ревью с текстом — «[COMMENTED] текст», одобрение и «Request changes» без текста — одной пометкой,
- * пустое COMMENTED (обёртка замечаний к строкам) пропускается. Зеркало отстаёт от GitHub на часы:
+ * пустое COMMENTED (обёртка замечаний к строкам) пропускается; ссылки на PR из других PR и задач
+ * (`cross_references`, время — когда сослались, автор — кто) — «упомянут в PR #N «заголовок» (состояние,
+ * автор)», со ссылкой на тот PR; --reviewer и --since отбирают и их. Зеркало отстаёт от GitHub на часы:
  * в stderr — по PR число записей и время последней записи.
  * Нет файла — PR в зеркале нет: строка в stderr, код 1.
  */
@@ -56,10 +58,10 @@ function parseArgs(argv) {
 }
 
 /**
- * Записи одного файла зеркала: комментарии и ревью, отобранные и по времени.
- * @param {{ comments: object[], reviews?: object[] }} json  fullJSON/<N>.json
+ * Записи одного файла зеркала: комментарии, ревью и ссылки из других PR и задач, отобранные и по времени.
+ * @param {{ comments: object[], reviews?: object[], cross_references?: object[] }} json  fullJSON/<N>.json
  * @param {{ reviewers?: string[], since?: string, withBot?: boolean }} o
- * @returns {{ at: string, who: string, where: string, state: string, body: string, url: string }[]}
+ * @returns {{ at: string, who: string, where: string, state: string, body: string, url: string, ref?: boolean }[]}
  */
 function entriesOf(json, o = {}) {
 	const wanted = new Set((o.reviewers || []).map((s) => s.toLowerCase()));
@@ -75,6 +77,14 @@ function entriesOf(json, o = {}) {
 		if (!(r.body || '').trim() && r.state !== 'APPROVED' && r.state !== 'CHANGES_REQUESTED') continue;
 		out.push({ at: r.submitted_at || '', who: (r.user && r.user.login) || '?', state: r.state || '', body: r.body || '', url: r.html_url || '', where: '' });
 	}
+	// Ссылки на этот PR из других PR и задач: связанные правки, продолжение, замена
+	for (const x of json.cross_references || []) {
+		out.push({
+			at: x.created_at || '', who: x.actor || '?', state: '', where: '', url: x.source_url || '', ref: true,
+			body: 'упомянут в ' + (x.source_is_pr ? 'PR' : 'задаче') + ' #' + x.source_number + ' «' + (x.source_title || '') + '» ('
+				+ [x.source_state, x.source_user && 'автор ' + x.source_user].filter(Boolean).join(', ') + ')',
+		});
+	}
 	return out
 		.filter((e) => (wanted.size ? wanted.has(e.who.toLowerCase()) : o.withBot || e.who !== BOT))
 		.filter((e) => !o.since || e.at >= o.since)
@@ -89,7 +99,7 @@ function entriesOf(json, o = {}) {
  */
 function formatEntry(n, e, o = {}) {
 	let body = e.body.replace(/\r/g, '');
-	if (!o.full && body.slice(0, 200).includes('ЗАМЕЧАНИЙ_НЕТ')) {
+	if (!o.full && !e.ref && body.slice(0, 200).includes('ЗАМЕЧАНИЙ_НЕТ')) {
 		const k = body.search(/Вне скоупа|follow-up/i);
 		if (k < 0) return null;
 		body = 'ЗАМЕЧАНИЙ_НЕТ … ' + body.slice(k);
