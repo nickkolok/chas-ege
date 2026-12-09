@@ -85,6 +85,12 @@
  * сочетаний: «["curd: число"] → ["curdNumber"]». Если слова отличаются одним символом,
  * рядом — его код: «деcятый → десятый» (U+0063 → U+0441) с виду одинаковы.
  *
+ * Задачи те же, а переименованы только метки preference, — отдельный итог «только метки
+ * preference»: это не изменение заданий, и кода 1 он сам не даёт. Но наборы ссылаются на метки
+ * по имени (window.nabor.preferences['ID'] = ['метка'] в main.js), поэтому main.js «после»
+ * (из --after-src или базы; из --after-dir, если он там есть) проверяются: набор со старой,
+ * пропавшей меткой — итог «метки preference: наборы со старыми» и код 1.
+ *
  * Ошибка в чертеже (поле drawError раннера) считается отдельно: «чертёж стал падать» —
  * неожиданное изменение, даже если картинки совпали.
  *
@@ -339,6 +345,76 @@ function preferenceChanges(a, b) {
 	return [...seen].slice(0, 3).map(([k, n]) => k.length > 160 ? k.slice(0, 160) + '…' : k);
 }
 
+/**
+ * Задачи те же, отличаются только метки preference: у каждой пары задач совпадает всё,
+ * кроме поля preference и сочетания в подписи раннера («Combination 2/5 [["curdNumber"]], …»).
+ */
+function onlyPreferenceLabels(a, b) {
+	if (!a.length || a.length !== b.length) return false;
+	const rest = (t) => JSON.stringify(Object.assign({}, t, { preference: null, label: String(t.label || '').replace(/\[\[.*\]\]/, '[[…]]') }));
+	const pref = (t) => JSON.stringify([t.label, t.preference]);
+	return a.every((t, i) => rest(t) === rest(b[i])) && a.some((t, i) => pref(t) !== pref(b[i]));
+}
+
+/** Метки preference, которые есть в задачах a и пропали в задачах b (переименованы или убраны) */
+function droppedLabels(a, b) {
+	const labels = (ts) => new Set(ts.flatMap((t) => [].concat(...(t.preference || []).map((p) => [].concat(p)))));
+	const after = labels(b);
+	return [...labels(a)].filter((l) => !after.has(l));
+}
+
+/**
+ * Наборы со старыми метками: строки «window.nabor.preferences['ID'] = [...]» шаблона ID,
+ * где встречается метка из dropped.
+ * @param {{file: string, text: string}[]} mains - main.js «после»
+ * @param {string} id - номер шаблона (имя файла без .js)
+ * @param {string[]} dropped - пропавшие метки
+ * @returns {string[]} «путь: метка, метка»
+ */
+function staleSets(mains, id, dropped) {
+	const re = new RegExp('nabor\\.preferences\\[\\s*([\'"]?)' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\1\\s*\\]\\s*=\\s*(\\[[^\\]]*\\])');
+	const found = [];
+	for (const { file, text } of mains) {
+		for (const line of text.split('\n')) {
+			const m = re.exec(line);
+			if (!m) continue;
+			const used = (m[2].match(/(['"])(?:(?!\1).)*\1/g) || []).map((q) => q.slice(1, -1)).filter((l) => dropped.includes(l));
+			if (used.length) found.push(file + ': ' + used.join(', '));
+		}
+	}
+	return found;
+}
+
+/** Все main.js под zdn/ каталога dir (правленая копия --after-dir), пути — относительно dir */
+function mainFilesIn(dir) {
+	const out = [];
+	const walk = (rel) => {
+		for (const ent of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+			const r = path.join(rel, ent.name);
+			if (ent.isDirectory()) walk(r);
+			else if (ent.name === 'main.js') out.push(r.split(path.sep).join('/'));
+		}
+	};
+	if (fs.existsSync(path.join(dir, 'zdn'))) walk('zdn');
+	return out;
+}
+
+/**
+ * main.js «после», где упомянут шаблон id: из ref (дерево «после»), а из afterDir — если файл есть
+ * там (правленая копия важнее; main.js, которого в ref нет, тоже берётся)
+ */
+function setsAfter(root, ref, afterDir, id) {
+	const fromRef = L.gitOk(['grep', '-q', '-F', 'nabor.preferences', ref, '--', 'zdn/*main.js'], root)
+		? L.git(['grep', '-l', '-F', 'nabor.preferences', ref, '--', 'zdn/*main.js'], root).split('\n').filter(Boolean)
+			.map((h) => h.slice(ref.length + 1))
+		: [];
+	const fromDir = afterDir ? mainFilesIn(afterDir) : [];
+	return [...new Set(fromRef.concat(fromDir))].map((file) => {
+		const local = afterDir && path.join(afterDir, file);
+		return { file, text: local && fs.existsSync(local) ? fs.readFileSync(local, 'utf8') : L.git(['show', ref + ':' + file], root) };
+	}).filter((m) => m.text.includes('nabor.preferences') && m.text.includes(id));
+}
+
 function describe(a, b) {
 	const img = (t) => (t.txt.match(/<img[^>]*>/g) || []).join();
 	const txt = (t) => t.txt.replace(/<img[^>]*>/g, '');
@@ -515,6 +591,15 @@ async function main() {
 			kind = 'эталон не повторяется';
 		} else if (b1.text === a.text) {
 			kind = 'байт в байт';
+		} else if (onlyPreferenceLabels(b1.tasks, a.tasks)) {
+			kind = 'только метки preference';
+			note = describe(b1.tasks, a.tasks);
+			const stale = staleSets(setsAfter(root, afterSrcRef, o.afterDir, path.basename(it.file, '.js')),
+				path.basename(it.file, '.js'), droppedLabels(b1.tasks, a.tasks));
+			if (stale.length) {
+				kind = 'метки preference: наборы со старыми';
+				note += '; наборы со старыми метками — ' + stale.join('; ');
+			}
 		} else {
 			kind = 'изменился';
 			note = describe(b1.tasks, a.tasks);
@@ -548,7 +633,7 @@ async function main() {
 		if (kind === 'байт в байт' && expected) kind = 'ожидали изменений, их нет';
 		// Без --expect-change и --allow-change изменений не ждём нигде: любое изменение — неожиданное
 		const unexpected = ['стал падать', 'изменился неожиданно', 'чертёж стал падать', 'эталон не повторяется',
-			'ожидали изменений, их нет'];
+			'ожидали изменений, их нет', 'метки preference: наборы со старыми'];
 		if (unexpected.includes(kind) || (kind === 'изменился' && !expect)) bad++;
 		count[kind] = (count[kind] || 0) + 1;
 		if (kind !== 'байт в байт' || note) rows.push('| ' + it.label + ' | ' + kind + ' | ' + note.replace(/\|/g, '\\|') + ' |');
@@ -601,4 +686,4 @@ if (require.main === module) {
 	});
 }
 
-module.exports = { describe, preferenceChanges };
+module.exports = { describe, preferenceChanges, onlyPreferenceLabels, droppedLabels, staleSets };
