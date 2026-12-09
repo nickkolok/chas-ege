@@ -25,18 +25,20 @@
 			14: [9, 13, 15],
 		};
 
-		// Для площади нижний параллелепипед — с запасом под выбранный паз: те же ограничения,
-		// что у объёма (паз не глубже par1.height − 4, ширина верха не меньше 5)
+		// Ограничения размеров — общие для площади и объёма
+		const minBottom = 4; // запас под пазом: паз не глубже par1.height − minBottom
+		const minTopWidth = 5; // ширина верхней части
+		// Для площади нижний параллелепипед — с запасом под выбранный паз
 		let par1 = new Parallelepiped({
 			depth: sl(10, 20),
-			height: groove ? sl(Math.max(10, groove[1] + 4), 20) : sl(10, 20),
-			width: groove ? sl(Math.max(10, 2 * groove[0] + 5), 20) : sl(10, 20),
+			height: groove ? sl(Math.max(10, groove[1] + minBottom), 20) : sl(10, 20),
+			width: groove ? sl(Math.max(10, 2 * groove[0] + minTopWidth), 20) : sl(10, 20),
 		});
 
 		let par2 = new Parallelepiped({
 			depth: par1.depth,
-			height: groove ? groove[1] : sl(5, par1.height - 4),
-			width: groove ? par1.width - 2 * groove[0] : sl(5, par1.width - 5),
+			height: groove ? groove[1] : sl(5, par1.height - minBottom),
+			width: groove ? par1.width - 2 * groove[0] : sl(minTopWidth, par1.width - 5),
 		});
 
 		let deltaWidth = par1.width - par2.width;
