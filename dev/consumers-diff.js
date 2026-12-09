@@ -57,6 +57,13 @@
  *                    в отчёте) — иначе «после» показал бы старый шаблон на новой библиотеке
  *   --before-dir DIR, --after-dir DIR
  *                    правленые копии: если в DIR есть файл по тому же пути, берётся он
+ *   --fetch-from DIR коммиты --before, --after, --src и --after-src, которых нет в этом репозитории,
+ *                    искать в клоне DIR и забирать оттуда (git fetch по хешу, без новых веток).
+ *                    Так проверяют правку, закоммиченную в рабочей копии ../sp-N от dev/silentpr.js:
+ *                    --before devel --after devel --src upstream/pr/N --after-src HEAD --fetch-from ../sp-N
+ *                    HEAD (и HEAD~2 и т. п.) — рабочей копии DIR; ветки слежения (upstream/pr/N, devel) —
+ *                    этого репозитория; своя ветка или тег, которые здесь и в DIR — разные коммиты, —
+ *                    ошибка с обоими хешами (L.resolveCommit)
  *
  * Прочее:
  *   --iterations N (10), --seed S (1), --jobs N (ядра), --out DIR (каталог JSON и копии отчёта report.md;
@@ -109,7 +116,7 @@ const path = require('path');
 const L = require('./review-lib.js');
 
 const USAGE = 'Использование: node dev/consumers-diff.js --before СБОРКА --after СБОРКА [пути…] [--grep RE] [--list FILE] [--from-prs [--prs N,M]] ' +
-	'[--src REF] [--after-src REF] [--before-dir DIR] [--after-dir DIR] [--iterations N] [--seed S] [--jobs N] [--out DIR] [--expect-change RE] [--allow-change RE] [--no-repeat] [--timeout S] [--cache DIR] [--before-eval КОД]';
+	'[--src REF] [--after-src REF] [--before-dir DIR] [--after-dir DIR] [--fetch-from DIR] [--iterations N] [--seed S] [--jobs N] [--out DIR] [--expect-change RE] [--allow-change RE] [--no-repeat] [--timeout S] [--cache DIR] [--before-eval КОД]';
 
 function parseArgs(argv) {
 	const o = { files: [], grep: [], iterations: 10, seed: 1, jobs: os.cpus().length, repeat: true, fromPrs: false, prs: null, runner: 'current', timeout: 120, beforeEval: [] };
@@ -120,7 +127,7 @@ function parseArgs(argv) {
 			return argv[++i];
 		};
 		const opt = { '--before': 'before', '--after': 'after', '--src': 'src', '--after-src': 'afterSrc', '--before-dir': 'beforeDir',
-			'--after-dir': 'afterDir', '--out': 'out', '--cache': 'cache', '--expect-change': 'expect', '--allow-change': 'allow', '--list': 'list' }[a];
+			'--after-dir': 'afterDir', '--fetch-from': 'fetchFrom', '--out': 'out', '--cache': 'cache', '--expect-change': 'expect', '--allow-change': 'allow', '--list': 'list' }[a];
 		if (opt) o[opt] = value();
 		else if (a === '--grep') o.grep.push(value());
 		else if (a === '--iterations') o.iterations = parseInt(value(), 10);
@@ -143,6 +150,7 @@ function parseArgs(argv) {
 	if (!(o.iterations > 0)) throw new Error('--iterations — целое число больше 0.');
 	if (!(o.timeout > 0)) throw new Error('--timeout — число секунд больше 0.');
 	if (o.runner !== 'current' && o.runner !== 'build') throw new Error('--runner — current или build.');
+	if (o.fetchFrom && !fs.existsSync(path.join(o.fetchFrom, '.git'))) throw new Error('--fetch-from ' + o.fetchFrom + ': не клон git (нет .git).');
 	return o;
 }
 
@@ -170,7 +178,7 @@ function codeSpan(s) {
 }
 
 /** Коммит, который обозначает спецификация (или null для каталога сборки) */
-function specCommit(root, U, spec) {
+function specCommit(root, U, spec, fetchFrom) {
 	if (/^#?\d+$/.test(spec)) {
 		const n = Number(spec.replace('#', ''));
 		const head = L.prRef(U, n);
@@ -181,15 +189,19 @@ function specCommit(root, U, spec) {
 		return { commit: m.conflict ? L.git(['rev-parse', head], root) : m.commit, head: L.git(['rev-parse', head], root) };
 	}
 	const ref = spec === 'devel' ? U + '/devel' : spec;
-	if (!L.gitOk(['rev-parse', '--verify', '--quiet', ref + '^{commit}'], root)) throw new Error('Не понимаю сборку «' + spec + '»: не каталог сборки, не номер PR и не коммит.');
-	const c = L.git(['rev-parse', ref + '^{commit}'], root);
+	const c = L.resolveCommit(root, ref, fetchFrom);
+	if (!c) {
+		throw new Error('Не понимаю сборку «' + spec + '»: не каталог сборки, не номер PR и не коммит' +
+			(fetchFrom ? ' — ни здесь, ни в ' + fetchFrom + '.' : '. Коммит из другого клона (рабочей копии ../sp-N от silentpr.js) — с --fetch-from ../sp-N.'));
+	}
+	if (fetchFrom && c !== L.resolveCommit(root, ref)) say(spec + ': коммит ' + c.slice(0, 9) + ' — из ' + fetchFrom);
 	return { commit: c, head: c };
 }
 
-async function resolveBuild(root, U, spec, cache) {
+async function resolveBuild(root, U, spec, cache, fetchFrom) {
 	const asDir = path.resolve(spec);
 	if (fs.existsSync(path.join(asDir, 'dev', 'run-node-template.js'))) return { dir: asDir, commit: null, head: null };
-	const c = specCommit(root, U, spec);
+	const c = specCommit(root, U, spec, fetchFrom);
 	const b = await L.buildCommit(root, c.commit, { cache });
 	if (!b.dir) throw new Error('Сборка «' + spec + '» не удалась: ' + b.error);
 	say('сборка ' + spec + ': ' + (b.cached ? 'из кеша' : 'собрана') + ' — ' + b.dir);
@@ -356,8 +368,8 @@ async function main() {
 	// (materialize не перезаписывает уже лежащий файл)
 	for (const d of ['src', 'runner']) fs.rmSync(path.join(out, d), { recursive: true, force: true });
 
-	const before = await resolveBuild(root, U, o.before, cache);
-	const after = await resolveBuild(root, U, o.after, cache);
+	const before = await resolveBuild(root, U, o.before, cache, o.fetchFrom);
+	const after = await resolveBuild(root, U, o.after, cache, o.fetchFrom);
 	before.runner = prepareRunner(root, before, 'before', o, out);
 	after.runner = prepareRunner(root, after, 'after', o, out);
 	// Раннер старше #3868 --before-eval не знает и принимает код за путь к шаблону: все шаблоны
@@ -372,8 +384,8 @@ async function main() {
 	}
 	// Шаблоны PR — из PR, слитого с базой (commit), а не из головы: у PR со старой базой
 	// в голове нет шаблонов, добавленных в devel позже, и они «стали бы падать»
-	const srcRef = o.src ? specCommit(root, U, o.src).commit : before.commit || L.git(['rev-parse', U + '/devel'], root);
-	const afterSrcRef = o.afterSrc ? specCommit(root, U, o.afterSrc).commit : srcRef;
+	const srcRef = o.src ? specCommit(root, U, o.src, o.fetchFrom).commit : before.commit || L.git(['rev-parse', U + '/devel'], root);
+	const afterSrcRef = o.afterSrc ? specCommit(root, U, o.afterSrc, o.fetchFrom).commit : srcRef;
 
 	// Список: {file, label, src: {before: cwd, after: cwd}}
 	let files = o.files.slice();
