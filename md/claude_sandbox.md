@@ -119,9 +119,10 @@ for (const n of process.argv.slice(1).map(Number)) {
   `html_url` (`#pullrequestreview-`); время — `submitted_at`, а не `created_at`. Замечания к строкам
   из ревью лежат в `comments`, в `reviews` — только итог, и у большинства он пустой: 09.12.2026 —
   739 ревью, с текстом 81. Ассистенты-ревьюеры пишут итог обычным комментарием.
-- `cross_references` — где упомянут PR: `source_number`, `source_title`, `source_is_pr`, `source_state`,
-  `created_at`.
-- `incomplete` — по названию, выгрузка PR неполная; 09.12.2026 у всех `false`.
+- `cross_references` — где упомянут PR: `source_number`, `source_title`, `source_url`, `source_is_pr`,
+  `source_state`, `source_user` (автор того PR или задачи); `actor` и `created_at` — кто и когда сослался.
+- `incomplete: true` — раздел не скачался, в нём `null` вместо массива (в выгрузке 07.12.2026 так было
+  у #3823: `"reviews": null`); 09.12.2026 у всех `false`.
 - У пяти старых файлов (#1047, #3577, #3664, #3822, #3859) есть только `pr_number` и `comments`,
   поэтому ревью берут как `j.reviews || []`.
 
@@ -160,41 +161,21 @@ for (const n of process.argv.slice(2).map(Number)) {
 Недостающие комментарии — самые новые (после «последнего»), их читают через WebFetch
 («Чтение страниц» ниже) с просьбой пересказать только то, что написано после этого времени.
 
-**Что читать.** Почти половина комментариев — `chas-ege-taskbot` (примеры задач, `ПРИМЕРЫ_ЗАДАЧ`),
-ещё часть — отзывы «`ЗАМЕЧАНИЙ_НЕТ`». Бота можно пропускать, а у отзывов «`ЗАМЕЧАНИЙ_НЕТ`» бывает
-раздел «Вне скоупа / follow-up» — предложение отдельного PR (так из отзыва к #3963 вырос #4002).
-Ниже по строке на комментарий и на ревью с текстом, по времени; у «`ЗАМЕЧАНИЙ_НЕТ`» — только такой
-раздел, если он есть:
+**Что читать** — `dev/pr-comments.js` (#4043): по строке на комментарий, замечание к строке, ревью
+с текстом и ссылку из другого PR или задачи (`cross_references`), по времени. Почти половина комментариев —
+`chas-ege-taskbot` (примеры задач, `ПРИМЕРЫ_ЗАДАЧ`), их скрипт пропускает (`--with-bot` — показать);
+у отзывов «`ЗАМЕЧАНИЙ_НЕТ`» оставляет только раздел «Вне скоупа / follow-up», если он есть, — это
+предложение отдельного PR (так из отзыва к #3963 вырос #4002):
 
 ```bash
-node -e '
-const fs = require("fs");
-for (const n of process.argv.slice(1)) {
-	const f = `../chas-ege-comments/fullJSON/${n}.json`;
-	if (!fs.existsSync(f)) { console.log(`#${n}: нет в зеркале`); continue; }
-	const j = JSON.parse(fs.readFileSync(f, "utf8"));
-	const reviews = (j.reviews || []).filter((r) => r.body)   // ревью — только с текстом итога
-		.map((r) => ({ ...r, created_at: r.submitted_at, body: `[${r.state}] ${r.body}` }));
-	const comments = j.comments.concat(reviews).sort((a, b) => a.created_at.localeCompare(b.created_at));
-	for (const c of comments) {
-		if (c.user.login === "chas-ege-taskbot") continue;
-		let body = c.body;
-		if (body.slice(0, 200).includes("ЗАМЕЧАНИЙ_НЕТ")) {
-			const k = body.search(/Вне скоупа|follow-up/i);
-			if (k < 0) continue;
-			body = "ЗАМЕЧАНИЙ_НЕТ … " + body.slice(k);
-		}
-		const where = c.path ? ` @${c.path}:${c.line ?? c.original_line}` : "";
-		console.log(`#${n} ${c.created_at.slice(0, 16)} ${c.user.login}${where}: ${body.replace(/\s+/g, " ").slice(0, 300)}`);
-	}
-}' 3963 3941
-# #3963 2026-12-01T20:06 chas-ege-yuliya: В добавленных комментариях не закрыта открывающая кавычка `«`: …
-# #3963 2026-12-01T20:10 chas-ege-vega: ЗАМЕЧАНИЙ_НЕТ … Вне скоупа / follow-up: у несловарного «печенье» суффиксный шаблон даёт …
-# …
-# #3941 2026-12-02T08:30 chas-ege-yuliya: [COMMENTED] Проверила по сырым файлам на `a4ae633` (не по отрендеренному диффу). …
+node dev/pr-comments.js 3963 3941                       # всё по двум PR
+node dev/pr-comments.js 1589 2372 --reviewer kira-dry-everywhere,chas-ege-yuliya
+node dev/pr-comments.js 3963 --since 2026-12-08 --full  # только новое, тексты целиком
 ```
 
-Полный текст замечания — тот же `body` без `.slice`. На ревью 02.12.2026 так прочитаны комментарии
+Без `--full` текст обрезан до 300 знаков. В stderr — по PR число записей и время последней (свежесть —
+см. выше); нет файла или `incomplete: true` — тоже в stderr, с кодом 1. Клон зеркала ищется
+в `../chas-ege-comments`, другой каталог — `--mirror DIR`. На ревью 02.12.2026 из зеркала прочитаны комментарии
 пачек в 44 и в 28 PR за секунды, без WebFetch.
 
 ### База PR без REST
