@@ -11,16 +11,18 @@
 		// в сантиметрах» (ФИПИ 40EDBF, все 10 заданий группы). Про площадь поверхности — три:
 		// так же (ФИПИ 6E952C), «…длины рёбер (в сантиметрах)» (ФИПИ 6DF52F) и «Цифры на рисунке…»
 		// (ФИПИ 4FA3F3). Оттуда взята только формулировка: фигуры у этих заданий про площадь
-		// другие (П- и С-образные), ступеньки среди них нет
-		let preferenceVariant = [
-			['объём', 'многогранник'],
-			['объём', 'деталь'],
-			['площадь поверхности', 'многогранник'],
-			['площадь поверхности', 'деталь'],
-			['площадь поверхности', 'деталь, в скобках'],
-			['площадь поверхности', 'деталь, цифры'],
-		].map((pair) => pair.join(': '));
-		let [question, wording] = preferenceVariant[getSelectedPreferenceFromList(key, preferenceVariant)].split(': ');
+		// другие (П- и С-образные), ступеньки среди них нет.
+		// Метки preference — идентификаторы (как в 27193), вопрос и формулировка — по метке
+		let variants = {
+			volumePolyhedron: ['объём', 'многогранник'],
+			volumeDetail: ['объём', 'деталь'],
+			surfaceAreaPolyhedron: ['площадь поверхности', 'многогранник'],
+			surfaceAreaDetail: ['площадь поверхности', 'деталь'],
+			surfaceAreaDetailCmInBrackets: ['площадь поверхности', 'деталь, в скобках'],
+			surfaceAreaDetailDigits: ['площадь поверхности', 'деталь, цифры'],
+		};
+		let preferenceVariant = Object.keys(variants);
+		let [question, wording] = variants[preferenceVariant[getSelectedPreferenceFromList(key, preferenceVariant)]];
 		let isDetail = wording !== 'многогранник';
 
 		// Нижний параллелепипед a × d × (H − c), на нём в заднем левом углу
