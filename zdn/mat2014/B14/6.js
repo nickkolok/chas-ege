@@ -21,6 +21,8 @@ window.vopr.txt='Два '+t3+' одновременно отправились �
 				t4+', пришедшего к финишу '+t5[v5]+'. Ответ дайте в км/ч.';
 
 
+window.vopr.txt = window.vopr.txt.replace(/"([^"]+)"/g, '«$1»');
+
 window.vopr.ver=[p5[v5]];
 
 window.vopr.kat['log']=0;
