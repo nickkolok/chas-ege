@@ -9,7 +9,7 @@ var n = q==2? sluchch(3,13,2) : [3,5].iz();
 var sgn=[-1,1].iz();
 var part;
 
-if((a*a-a*b+sgn*2)!=0)
+if((a*a-a*b+sgn*q)!=0)
     part='('+(b-a)+'x+'+(a*a-a*b+sgn*q)+')^{'+n+'}';
 else if(b-a!=1)
     part='('+(b-a)+'x'+')^{'+n+'}';

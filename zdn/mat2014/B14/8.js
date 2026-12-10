@@ -1,6 +1,6 @@
 (function() {
 
-for(var b=0.5; !(b.isZ()&&b>0);){
+for(var b=0.5; !(b.isZ()&&b>0&&b<=48);){
 	var x=sluchch(5,20);
 	var a=sluchch(2,x-1);
 	var s=sluchch(10,200);
