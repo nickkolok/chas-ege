@@ -50,7 +50,7 @@ npm install --no-save grunt-cli canvas   # одной командой, см. ho
 | Сырые файлы и патч PR | `curl https://raw.githubusercontent.com/…`, `curl https://patch-diff.githubusercontent.com/raw/nickkolok/chas-ege/pull/N.patch` | да |
 | Состояние, автор, заголовок, **описание** PR | `gh api -X GET search/issues` (ниже) | да |
 | REST `repos/nickkolok/chas-ege/…` (PR, база, ветка, **комментарии**, CI) | `gh api` / `curl api.github.com` | **нет**: 403 «GitHub access to this repository is not enabled for this session» |
-| **Комментарии** и ревью PR | зеркало `chas-ege-ellariya/chas-ege-comments`, `fullJSON/N.json` (ниже) | да; отстаёт от GitHub на часы, у разных PR по-разному — свежесть сверять с поиском (ниже) |
+| **Комментарии** и ревью PR | зеркало `chas-ege-ellariya/chas-ege-comments`, `fullJSON/N.json` (ниже) | да; отстаёт от GitHub на часы, у разных PR по-разному — `dev/pr-comments.js` сверяет с поиском (ниже) |
 | REST по своему форку | `gh api repos/<свой ник>/chas-ege/…` | да |
 | GraphQL | `gh api graphql` | **нет**, ни для какого репозитория |
 | Страница PR на github.com | `curl` | **нет** (403); через WebFetch — да, но см. ниже |
@@ -109,58 +109,7 @@ for (const n of process.argv.slice(1).map(Number)) {
 `curl -sSf https://raw.githubusercontent.com/chas-ege-ellariya/chas-ege-comments/main/fullJSON/<N>.json`
 (на отсутствующий файл — код 22, 404).
 
-Файл `fullJSON/<N>.json` — `{"pr_number": N, "comments": […], "reviews": […], "cross_references": […], "incomplete": false}`:
-
-- `comments` — как в REST GitHub: `user.login`, `created_at`, `body`, `html_url`; у замечаний к строкам
-  кода ещё `path`, `line`, `diff_hunk`, `in_reply_to_id`. Сначала идут обычные комментарии (`html_url`
-  с `#issuecomment-`), потом замечания к строкам (`#discussion_r`), поэтому для хронологии их сортируют
-  по `created_at`.
-- `reviews` — ревью: `user.login`, `state` (`COMMENTED`, `CHANGES_REQUESTED`, `APPROVED`), `body`,
-  `html_url` (`#pullrequestreview-`); время — `submitted_at`, а не `created_at`. Замечания к строкам
-  из ревью лежат в `comments`, в `reviews` — только итог, и у большинства он пустой.
-  Ассистенты-ревьюеры пишут итог обычным комментарием.
-- `cross_references` — где упомянут PR: `source_number`, `source_title`, `source_url`, `source_is_pr`,
-  `source_state`, `source_user` (автор того PR или задачи); `actor` и `created_at` — кто и когда сослался.
-- `incomplete: true` — раздел не скачался, в нём `null` вместо массива (например, `"reviews": null`).
-- У пяти старых файлов (#1047, #3577, #3664, #3822, #3859) есть только `pr_number` и `comments`,
-  поэтому ревью берут как `j.reviews || []`.
-
-- **У замечания к строке `line` часто `null`**: строку изменили следующие коммиты, номер остался
-  в `original_line`. Номер строки — `c.line ?? c.original_line`.
-- Нет файла — PR в зеркале нет.
-
-**Свежесть — по каждому PR.** Зеркало отстаёт от GitHub на часы, у разных PR по-разному:
-комментариев новее выгрузки этого PR в нём нет, даже если зеркало только что обновилось. Число обычных комментариев PR даёт
-поиск (`comments`, «Описание и состояние PR — поиском» выше); замечания к строкам и ревью он
-не считает, поэтому сравнивают только `#issuecomment-`:
-
-```bash
-PRS="1078 1589 4003 4040"
-gh api -X GET search/issues -f per_page=100 -f q="repo:nickkolok/chas-ege is:pr $PRS" > /tmp/prs.json
-node -e '
-const fs = require("fs");
-const items = JSON.parse(fs.readFileSync(process.argv[1], "utf8")).items;
-for (const n of process.argv.slice(2).map(Number)) {
-	const it = items.find((x) => x.number === n);
-	const f = `../chas-ege-comments/fullJSON/${n}.json`;
-	if (!fs.existsSync(f)) { console.log(`#${n}: нет в зеркале, в PR комментариев ${it.comments}`); continue; }
-	const j = JSON.parse(fs.readFileSync(f, "utf8"));
-	const inMirror = j.comments.filter((c) => c.html_url.includes("#issuecomment-")).length;
-	const times = j.comments.map((c) => c.created_at).concat((j.reviews || []).map((r) => r.submitted_at));
-	const last = times.sort().pop() || "—";
-	console.log(`#${n}: в зеркале ${inMirror} из ${it.comments}${inMirror < it.comments ? " — не хватает " + (it.comments - inMirror) : ""}, последний ${last}`);
-}' /tmp/prs.json $PRS
-# 09.12.2026, 09:40 UTC:
-# #1078: в зеркале 48 из 48, последний 2026-12-06T13:29:20Z
-# #1589: в зеркале 28 из 28, последний 2026-12-06T13:15:02Z
-# #4003: в зеркале 12 из 12, последний 2026-12-06T12:16:52Z
-# #4040: в зеркале 0 из 0, последний —
-```
-
-Недостающие комментарии — самые новые (после «последнего»), их читают через WebFetch
-(«Чтение страниц» ниже) с просьбой пересказать только то, что написано после этого времени.
-
-**Что читать** — `dev/pr-comments.js` (#4043): по строке на комментарий, замечание к строке, ревью
+Читают его через `dev/pr-comments.js`: по строке на комментарий, замечание к строке, ревью
 с текстом и ссылку из другого PR или задачи (`cross_references`), по времени. Почти половина комментариев —
 `chas-ege-taskbot` (примеры задач, `ПРИМЕРЫ_ЗАДАЧ`), их скрипт пропускает (`--with-bot` — показать);
 у отзывов «`ЗАМЕЧАНИЙ_НЕТ`» оставляет только раздел «Вне скоупа / follow-up», если он есть, — это
@@ -172,9 +121,32 @@ node dev/pr-comments.js 1589 2372 --reviewer kira-dry-everywhere,chas-ege-yuliya
 node dev/pr-comments.js 3963 --since 2026-12-08 --full  # только новое, тексты целиком
 ```
 
-Без `--full` текст обрезан до 300 знаков. В stderr — по PR число записей и время последней (свежесть —
-см. выше); нет файла или `incomplete: true` — тоже в stderr, с кодом 1. Клон зеркала ищется
-в `../chas-ege-comments`, другой каталог — `--mirror DIR`.
+Без `--full` текст обрезан до 300 знаков. Клон зеркала ищется в `../chas-ege-comments`, другой
+каталог — `--mirror DIR`. Нет файла — PR в зеркале нет; файл с `incomplete: true` — раздел
+не скачался. И то и другое — строка в stderr и код 1.
+
+**Свежесть — по каждому PR.** Зеркало отстаёт от GitHub на часы, у разных PR по-разному:
+комментариев новее выгрузки этого PR в нём нет. Поэтому `pr-comments.js` сверяет зеркало
+с поиском GitHub (один запрос на 30 PR) и пишет в stderr, сколько обычных комментариев в зеркале
+из скольких в PR. Замечания к строкам и ревью поиск не считает; о них подсказывает время
+изменения PR. Только сверка, без самих комментариев:
+
+```bash
+node dev/pr-comments.js 1078 4047 > /dev/null
+# #1078: показано 31 из 57, последняя запись в зеркале — 2026-12-06T13:29:20Z
+# #1078: в зеркале обычных комментариев 48 из 53 — не хватает 5, свежие — на странице PR; PR менялся на GitHub 2026-12-09T23:46
+# #4047: нет в зеркале
+# #4047: в PR обычных комментариев 6; PR менялся на GitHub 2026-12-09T23:55
+```
+
+Не хватает комментариев — тоже код 1. Недостающие — самые новые (после последней записи),
+их читают через WebFetch («Чтение страниц» ниже) с просьбой пересказать только то, что написано
+после этого времени. Без `gh` сверки нет (строка об этом в stderr), `--offline` — не пробовать.
+
+Свой разбор файла обычно не нужен. Если всё же нужен: формат — как в REST GitHub,
+`{"pr_number", "comments", "reviews", "cross_references", "incomplete"}`; у замечания к строке
+номер часто только в `original_line` (строку изменили следующие коммиты), у старых файлов нет
+`reviews` и `cross_references`. Как это читать — `entriesOf` в `dev/pr-comments.js`.
 
 ### База PR без REST
 
