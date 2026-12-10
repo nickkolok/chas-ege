@@ -50,7 +50,7 @@ npm install --no-save grunt-cli canvas   # одной командой, см. ho
 | Сырые файлы и патч PR | `curl https://raw.githubusercontent.com/…`, `curl https://patch-diff.githubusercontent.com/raw/nickkolok/chas-ege/pull/N.patch` | да |
 | Состояние, автор, заголовок, **описание** PR | `gh api -X GET search/issues` (ниже) | да |
 | REST `repos/nickkolok/chas-ege/…` (PR, база, ветка, **комментарии**, CI) | `gh api` / `curl api.github.com` | **нет**: 403 «GitHub access to this repository is not enabled for this session» |
-| **Комментарии** и ревью PR | зеркало `chas-ege-ellariya/chas-ege-comments`, `fullJSON/N.json` (ниже) | да; обновляется обычно раз в 2 часа — свежесть сверять с поиском (ниже) |
+| **Комментарии** и ревью PR | зеркало `chas-ege-ellariya/chas-ege-comments`, `fullJSON/N.json` (ниже) | да; отстаёт от GitHub на часы, у разных PR по-разному — свежесть сверять с поиском (ниже) |
 | REST по своему форку | `gh api repos/<свой ник>/chas-ege/…` | да |
 | GraphQL | `gh api graphql` | **нет**, ни для какого репозитория |
 | Страница PR на github.com | `curl` | **нет** (403); через WebFetch — да, но см. ниже |
@@ -129,8 +129,8 @@ for (const n of process.argv.slice(1).map(Number)) {
   в `original_line`. Номер строки — `c.line ?? c.original_line`.
 - Нет файла — PR в зеркале нет.
 
-**Свежесть — по каждому PR.** Зеркало обновляется обычно раз в 2 часа, но бывают перерывы
-до 10 часов; комментариев новее последнего обновления в нём нет. Число обычных комментариев PR даёт
+**Свежесть — по каждому PR.** Зеркало отстаёт от GitHub на часы, у разных PR по-разному:
+комментариев новее выгрузки этого PR в нём нет, даже если зеркало только что обновилось. Число обычных комментариев PR даёт
 поиск (`comments`, «Описание и состояние PR — поиском» выше); замечания к строкам и ревью он
 не считает, поэтому сравнивают только `#issuecomment-`:
 
