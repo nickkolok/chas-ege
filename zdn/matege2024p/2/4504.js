@@ -12,7 +12,7 @@
 			answers: (lengthA*lengthB).sqrt()*cosdeg(angle),
 			analys: '',
 		});
-		NAtask.modifiers.multiplyAnswerBySqrt(13);
+		NAtask.modifiers.multiplyAnswerBySqrt(13, {useMultiples: true});
 	}, 1000);
 })();
 //https://ege314.ru/2-vektory/reshenie-4504/
