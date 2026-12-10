@@ -6,6 +6,7 @@
         let x=v/n;
 	genAssert(x>0,'Скорость не может быть отрицательной'); //Заготовочка!
 	genAssertZ1000(x,'Скорость не должна быть слишком дробной'); //Заготовочка!
+	genAssert(s / (x - a) + s / (x + a) <= 48, 'Рейс должен длиться не более двух суток');
         let the_activeFloatingVehicle = sklonlxkand(["лодка","байдарка","баржа","яхта","моторная лодка"].iz());
 	let the_humanSettlementDestination = sklonlxkand(["пункт","город"].iz()); 
 	let the_orderToFind = decor.orderToFind.iz(); // ["найдите","определите","вычислите"]
