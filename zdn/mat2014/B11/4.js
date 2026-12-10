@@ -14,6 +14,6 @@
 	chas2.task.setTask({
 		text: ('Найдите значение выражения $$\\frac{\\left ({'+a+
 	'\\sqrt{'+b+'}}\\right )^{2}}{'+c+'}$$').plusminus(),
-		answers: x,
+		answers: x.ts(),
 	});
 })();

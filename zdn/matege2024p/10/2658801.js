@@ -12,6 +12,7 @@
 		let t_2 = S / (speed - speedRiver); // время обратно в минутах
 		let t_sum = t_1 + t_2;
 		genAssertAlmostInteger(t_sum, 'Общее время не целое');
+		genAssert(t_sum + t_stop <= 48, 'Рейс со стоянкой должен длиться не более двух суток');
 
 		let the_activeFloatingVehicle = sklonlxkand(decor.activeFloatingVehicle.iz()); // ["пароход","теплоход","каяк","корабль","паром","катер","лодка","байдарка","баржа","яхта","моторная лодка"]
 

@@ -22,7 +22,7 @@
 
 			let paint1 = function(ctx) {
 				let drawRadius = 180;
-				let drawHeight = 300;
+				let drawHeight = rand2 ? drawRadius : 300;
 				ctx.translate(200, 200);
 				ctx.strokeStyle = om.secondaryBrandColors;
 
