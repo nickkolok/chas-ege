@@ -15,28 +15,24 @@
 		genAssertZ1000(4 * a / 3, 'Кривой ответ');
 
 		let paint1 = function(ctx) {
+			const baseY = 40 + 170 * Math.sqrt(3);
 			ctx.lineWidth = 2;
-			ctx.strokeStyle = "#809DF2";
-
-			ctx.drawLine(10, 350, 390, 350);
-			ctx.drawLine(10, 350, 180, 50);
-			ctx.drawLine(180, 50, 390, 350);
-			
-			ctx.strokeStyle = ["#D777F2","#F2A2D6"].iz();
-
-			ctx.drawLine(180, 50, 180, 350);
-
+			ctx.strokeStyle = om.secondaryBrandColors.iz();
+			ctx.drawLine(30, baseY, 370, baseY);
+			ctx.drawLine(30, baseY, 200, 40);
+			ctx.drawLine(200, 40, 370, baseY);
+			ctx.strokeStyle = om.primaryBrandColors.iz();
+			ctx.drawLine(200, 40, 200, baseY);
 			ctx.font = "23px liberation_sans";
-			ctx.fillText(vertices[0], 170, 40);
-			ctx.fillText(vertices[1], 10 - 5, 370 + 10);
-			ctx.fillText(vertices[2], 390 - 10, 370 + 10);
-			ctx.fillText(vertices[3], 400 / 2 - 20, 370 + 10);
-
+			ctx.fillText(vertices[0], 190, 30);
+			ctx.fillText(vertices[1], 15, baseY + 25);
+			ctx.fillText(vertices[2], 365, baseY + 25);
+			ctx.fillText(vertices[3], 190, baseY + 25);
 		};
 
 		NAtask.setTask({
 			text: 'В равностороннем треугольнике $' + vertices.slice(0, 3).shuffle().join('') +
-				'$ высота $' + [vertices[0], vertices[3]].shuffle().join('') + '$ равна $' + a.texsqrt(sl1()) + '$. Найдите $' +
+				'$ высота $' + [vertices[0], vertices[3]].shuffle().join('') + '$ равна $' + a.texsqrt(true) + '$. Найдите $' +
 				vertices.slice(0, 3).iz(2).join('') + '$.',
 			answers: (4 * a / 3).sqrt(),
 			analys: '',
