@@ -7,14 +7,14 @@
 		let key = '7206191';
 		let preference = ['surface_area', 'volume'];
 		let isVolume = getSelectedPreferenceFromList(key, preference) === 1;
-		let a = sl(1, 3);
-		let b = sl(1, 3);
-		let c = sl(1, 3);
+		let a = sl(2, 3);
+		let b = sl(2, 3);
+		let c = sl(2, 3);
 		let depth = sl(1, 6);
 		let width = a + b + c;
-		let low = sl(1, 3);
-		let middle = sl(1, 3);
-		let high = sl(1, 3);
+		let low = sl(2, 3);
+		let middle = sl(2, 3);
+		let high = sl(2, 3);
 		let height = low + middle + high;
 		// C-образное сечение; ступень; основание с верхним выступом;
 		// основание с прямоугольным вырезом в плане; боковой выступ.
@@ -56,7 +56,7 @@
 			width: 540,
 			height: 480,
 			paint: function (ct) {
-				let labelDistance = 22;
+				let labelDistance = 14;
 				let labels = profile.map(function (p, i) {
 					let q = profile[(i + 1) % profile.length];
 					return {
