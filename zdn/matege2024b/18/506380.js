@@ -16,21 +16,27 @@
 
 		let a = sl(1, 5);
 		let b = a + sl(1, 5);
+		let outsideAB = [`$x < ${a}$ или $x > ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${b},\\, +\\infty)$`];
+		let betweenAB = [`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`];
+		let rightOfB = [`$x > ${b}$`, `$(${b},\\, +\\infty)$`];
+		let leftOfBExceptA = [`$x < ${a}$ или $${a} < x < ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${a},\\, ${b})$`];
+		let rightOfAExceptB = [`$${a} < x < ${b}$ или $x > ${b}$`, `$(${a},\\, ${b}) \\cup (${b},\\, +\\infty)$`];
+		let leftOfA = [`$x < ${a}$`, `$(-\\infty,\\, ${a})$`];
 		//квадратичные нер-ва
 		let isQuadraticLess = sl1();
 		let holeQuad = sl(0, 2);
 		let quadraticSolutions = [
 			[
-				[`$x < ${a}$ $\\text{ или }$ $x > ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${b},\\, +\\infty)$`],
-				[`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`]
+				outsideAB,
+				betweenAB
 			],
 			[
-				[`$x > ${b}$`, `$(${b},\\, +\\infty)$`],
-				[`$x < ${a}$ $\\text{ или }$ $${a} < x < ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${a},\\, ${b})$`]
+				rightOfB,
+				leftOfBExceptA
 			],
 			[
-				[`$${a} < x < ${b}$ $\\text{ или }$ $x > ${b}$`, `$(${a},\\, ${b}) \\cup (${b},\\, +\\infty)$`],
-				[`$x < ${a}$`, `$(-\\infty,\\, ${a})$`]
+				rightOfAExceptB,
+				leftOfA
 			]
 		];
 		let quadraticExprBase = [
@@ -47,16 +53,16 @@
 		let holeFrac = sl(0, 2);
 		let fractionalSolutions = [
 			[
-				[`$x < ${a}$ $\\text{ или }$ $x > ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${b},\\, +\\infty)$`],
-				[`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`]
+				outsideAB,
+				betweenAB
 			],
 			[
-				[`$x > ${b}$`, `$(${b},\\, +\\infty)$`],
-				[`$x < ${a}$ $\\text{ или }$ $${a} < x < ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${a},\\, ${b})$`]
+				rightOfB,
+				leftOfBExceptA
 			],
 			[
-				[`$${a} < x < ${b}$ $\\text{ или }$ $x > ${b}$`, `$(${a},\\, ${b}) \\cup (${b},\\, +\\infty)$`],
-				[`$x < ${a}$`, `$(-\\infty,\\, ${a})$`]
+				rightOfAExceptB,
+				leftOfA
 			]
 		];
 		let fractionalExprBase = [
@@ -67,40 +73,25 @@
 		let fractionalExpr = fractionalExprBase + ` ${isFractionalLess ? '<' : '>'} 0`;
 		let fractionalSolution = fractionalSolutions[holeFrac][isFractionalLess][randAnswer];
 		let fractional = { expr: fractionalExpr, solution: fractionalSolution };
-		
-		//дробное с квадратом 
+
+		//дробное с квадратом
 		let isSqRatGreater = sl1();
 		let swapNumDen = sl(0, 3);
 		let numPart = [`(x - ${b})^2`, `(x - ${b})`, `x - ${a}`, `(x - ${a})^2`][swapNumDen];
 		let denPart = [`x - ${a}`, `(x - ${a})^2`, `(x - ${b})^2`, `(x - ${b})`][swapNumDen];
 		let sqRatExpr = `\\frac{${numPart}}{${denPart}} ${isSqRatGreater ? '>' : '<'} 0`;
-		let sqRatSolutions = [
-			[
-				[`$x < ${a}$`, `$(-\\infty,\\, ${a})$`],
-				[`$x < ${a}$ $\\text{ или }$ $${a} < x < ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${a},\\, ${b})$`]
-			],
-			[
-				[`$x > ${b}$`, `$(${b},\\, +\\infty)$`],
-				[`$x < ${a}$ $\\text{ или }$ $${a} < x < ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${a},\\, ${b})$`]
-			],
-			[
-				[`$x < ${a}$ $\\text{ или }$ $x > ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${b},\\, +\\infty)$`],
-				[`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`]
-			],
-			[
-				[`$x > ${b}$`, `$(${b},\\, +\\infty)$`],
-				[`$${a} < x < ${b}$ $\\text{ или }$ $x > ${b}$`, `$(${a},\\, ${b}) \\cup (${b},\\, +\\infty)$`]
-			]
-		];
-		let sqRatSolution = sqRatSolutions[swapNumDen][isSqRatGreater][randAnswer];
+		// Чётная степень не меняет знак, но её корень исключается.
+		let sqRatSolution = (swapNumDen % 2 ?
+			(isSqRatGreater ? rightOfB : leftOfBExceptA) :
+			(isSqRatGreater ? rightOfAExceptB : leftOfA))[randAnswer];
 		let squareRational = { expr: sqRatExpr, solution: sqRatSolution };
 		//дробное рациональное второго типа
 		let isRationalGreater = sl1();
 		let rational = {
 			expr: `\\frac{1}{(x - ${a})(x - ${b})} ${isRationalGreater ? '>' : '<'} 0`,
 			solution: isRationalGreater
-				? [`$x < ${a}$ $\\text{ или }$ $x > ${b}$`, `$(-\\infty,\\, ${a}) \\cup (${b},\\, +\\infty)$`][randAnswer]
-				: [`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`][randAnswer]
+				? outsideAB[randAnswer]
+				: betweenAB[randAnswer]
 		};
 
 		//показательные нер-ва
@@ -125,7 +116,7 @@
 			genAssert(value < 10000, 'value слишком большое число');
 			exponential = {
 				expr: `${base}^{-x + ${b}} > ${value}`,
-				solution: [`$x < ${a}$`, `$(-\\infty,\\, ${a})$`][randAnswer],
+				solution: leftOfA[randAnswer],
 			};
 		}
 		//показательные с дробью в правой части нер-ва
@@ -141,7 +132,7 @@
 			genAssert(valueFraction < 1000, 'valueFraction слишком большое число');
 			powerFraction = {
 				expr: `${base}^{-${k}x} > ${fracStr}`,
-				solution: [`$x < ${a}$`, `$(-\\infty,\\, ${a})$`][randAnswer]
+				solution: leftOfA[randAnswer]
 			};
 		} else {
 			// -x + c
@@ -151,7 +142,7 @@
 			genAssert(valueFraction < 1000, 'valueFraction слишком большое число');
 			powerFraction = {
 				expr: `${base}^{-x + ${a}} < ${fracStr}`,
-				solution: [`$x > ${b}$`, `$(${b},\\, +\\infty)$`][randAnswer]
+				solution: rightOfB[randAnswer]
 			};
 		}
 
@@ -164,7 +155,7 @@
 			let isLogZero = sl1();
 			logarithmic = {
 				expr: `\\log_{${baseZero}} x ${isLogZero ? '>' : '<'} 0`,
-				solution: isLogZero ? [`$x > 1$`, `$(1,\\, +\\infty)$`][randAnswer] : [`$x < 1$`, `$(-\\infty,\\, 1)$`][randAnswer]
+				solution: isLogZero ? [`$x > 1$`, `$(1,\\, +\\infty)$`][randAnswer] : [`$0 < x < 1$`, `$(0,\\, 1)$`][randAnswer]
 			};
 		} else {
 			// Обычный логарифм: log_base(x) > 1
@@ -177,7 +168,7 @@
 		let logBaseMinus = b - a;
 		genAssert(logBaseMinus != 1, 'основание логарифма не должно быть единицей');
 		let logExprMinus = `\\log_{${logBaseMinus}} (x - ${a}) < 1`;
-		let logSolutionMinus = [`$${a} < x < ${b}$`, `$(${a},\\, ${b})$`][randAnswer];
+		let logSolutionMinus = betweenAB[randAnswer];
 		let logarithmicMinus = { expr: logExprMinus, solution: logSolutionMinus };
 
 		let logTask = [logarithmic, logarithmicMinus][randLogType];
@@ -214,3 +205,12 @@
 })();
 //zer00player
 //https://mathb-ege.sdamgia.ru/test?likes=506380
+// ФИПИ, воспроизводится полностью: BA8B90
+// ФИПИ, тот же прототип, пока не воспроизводится:
+//   десятичная правая часть (2^(−x) < 0,25; 5^(−x+2) > 0,2; 2^(−x+1) < 0,5): 08507D, 823116, 81920B, AA977E, 58B5F8, AE03E0, 2EFD48
+//   a = 0 (x/(x−1) < 0, 1/(x(x−1)) > 0, log_2 x > 0, 2^(−x) > 2): 57F314, 9409FA
+//   (x−b)/(x−a) вместо (x−a)/(x−b): 1AD9E3, 7AE004
+//   4^(−x+7) > 16: 0324F5, 82CBEC
+//   показатель −x+c при c ≠ a (5^(−x+1) < 1/25 при a = 3, 2^(−x) < 1/2): 3BAD60, 236B9B, 43D2E5, 51E0B6
+//   3^(−x) > 1/3 (k = 1): 5A6F3F
+//   ответы рисунками на прямой: C3711B, DA7CD1, B7B04B, 73CEDD, E280CF, C1FD12, D058D0, 236D98, 69DB0B, B6BDCC, 0FA86B, 22D6CC
