@@ -6,6 +6,7 @@ window.nomer = [
 	5,
 	6,
 	7,
+	323079,
 	119979,
 
 	// График функции или её производной (setTaskWithGraphOfFunctionDerivative)
