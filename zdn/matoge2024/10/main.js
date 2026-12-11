@@ -1,4 +1,5 @@
-window.nomer=[
+window.nomer = [
+	3076999,
 	546631,
 	1582477,
 	5338171,
@@ -8,3 +9,4 @@ window.nomer=[
 	16727664,
 ].iz();
 window.comment = 'Статистика, вероятности';
+
