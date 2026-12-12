@@ -1448,6 +1448,11 @@ chas2.task = {
 
 	/** @function NApi.task.setDilationTask
 	 * Составить задание о растяжении геометрической фигуры
+	 * @param {Array} o.measurements величины {name, power, primary, all}: name — название
+	 * («ребро», «площадь поверхности»), power — степень; all: true — в условии «все его рёбра»,
+	 * а не «его ребро» (у данной величины, когда она во множественном числе осмысленна)
+	 * @param {boolean} [o.forbidDirectReplacements] притяжательное — перед всем названием данной
+	 * величины («его площадь грани»), а не перед последним существительным («площадь его грани»)
 	 */
 	setDilationTask: function (o) {
 		let dilationCoefficient = o.dilationCoefficient || sl(2, 10);
@@ -1491,20 +1496,43 @@ chas2.task = {
 			phrase2.toZagl() + '. ' + phrase1.toZagl() + '?',
 		];
 
+		// Притяжательное — перед тем, что принадлежит фигуре: перед последним существительным
+		// названия вместе с его прилагательными. «его ребро», «радиус его основания», «площадь
+		// его боковой поверхности», «длина окружности его основания», а не «его площадь грани».
+		// С forbidDirectReplacements — перед всем названием, как написано в шаблоне
+		const withPossessive = (phrase, possessive) => {
+			const words = phrase.split(' ');
+			let i = words.length - 1;
+			// Прилагательные в родительном перед последним существительным: «боковой», «большого», «полных»
+			while (i > 1 && /(?:ой|ого|его|ых|их)$/.test(words[i - 1])) {
+				i--;
+			}
+			if (o.forbidDirectReplacements || words.length === 1) {
+				i = 0;
+			}
+			return words.slice(0, i).concat(possessive, words.slice(i)).join(' ');
+		};
+		// С all: true у измерения — «все его рёбра» (правильный тетраэдр в 27085:
+		// «если все его рёбра увеличить в два раза»)
+		const givenWithPossessive = (singularCase, pluralCase) => {
+			const given = o.measurements[1];
+			const possessive = ['его', 'её', 'его', 'их'][figureName.rod];
+			return given.all ? 'все ' + withPossessive(given.name[pluralCase], possessive) :
+				withPossessive(given.name[singularCase], possessive);
+		};
+
 		if (o.measurements[1].primary) {
 			textOptions.push(
 				'Во сколько раз ' + action + 'ится ' + o.measurements[0].name.ie + ' ' +
-				figureName.re + ', если ' +
-				['его', 'её', 'его', 'их'][figureName.rod] + ' ' + o.measurements[1].name.ve + ' ' + action + 'ить в ' +
+				figureName.re + ', если ' + givenWithPossessive('ve', 'vm') + ' ' + action + 'ить в ' +
 				chislitlx(dilationCoefficient.pow(o.measurements[1].power), 'раз', 'v') + '?'
 			);
 		}
 		else {
 			textOptions.push(
 				'Во сколько раз ' + action + 'или ' + o.measurements[0].name.ve + ' ' +
-				figureName.re + ', если ' +
-				['его', 'её', 'его', 'их'][figureName.rod] + ' ' + o.measurements[1].name.ie + ' ' +
-				action + ['ился', 'илась', 'илось', 'ились'][o.measurements[1].name.rod] + ' в ' +
+				figureName.re + ', если ' + givenWithPossessive('ie', 'im') + ' ' +
+				action + ['ился', 'илась', 'илось', 'ились'][o.measurements[1].all ? 3 : o.measurements[1].name.rod] + ' в ' +
 				chislitlx(dilationCoefficient.pow(o.measurements[1].power), 'раз', 'v') + '?'
 			);
 		}
@@ -1524,12 +1552,6 @@ chas2.task = {
 			let mass = [figureInPS.name.ie + ' ' + PS.verb,''];
 			for (let i = 0; i < PS.proposal.length; i++)
 				task.text += PS.proposal[i] + mass[i];
-		}
-
-		if (!o.forbidDirectReplacements) {
-			task.text = task.text.
-				replace(' его площадь поверхности ', ' площадь его поверхности ').
-				replace(' её площадь поверхности ', ' площадь её поверхности ');
 		}
 
 		task.answers = [dilationCoefficient.pow(o.measurements[0].power)];
@@ -1830,8 +1852,8 @@ chas2.task = {
 		let tex = expr.toTex().allDecimalsToStandard(true);
 		o.text =
 			'Найдите '+ chooseMinMax + ' значение функции $y=' + tex + '$ на ' + intervalName + ' ' +
-			'$\\left' + intervalEndL + math.parse(o.leftEnd).toTex() + ' ; ' +
-			math.parse(o.rightEnd).toTex() + '\\right' + intervalEndR + '$.'
+			'$\\left' + intervalEndL + math.parse(o.leftEnd).toTex().allDecimalsToStandard(true) + ' ; ' +
+			math.parse(o.rightEnd).toTex().allDecimalsToStandard(true) + '\\right' + intervalEndR + '$.'
 
 		chas2.task.setTask(o);
 	},

@@ -1,5 +1,8 @@
 (function(){
 	'use strict';
+	// Дробные данные здесь нужны по смыслу задачи (md/random.md, «Режимы печати»)
+	if (sluchch.onlyIntegers)
+		throw new Error('Шаблон не работает в режиме печати «только целые»: показатели степени — дробные');
 
 	var a = sluchch(2, 9),
 		c = slKrome(a, 2, 9),
@@ -12,9 +15,9 @@
 
 	chas2.task.setTask({
 		text: ('Найдите значение выражения $$\\frac{'+a+'^{'+
-			   (b+f).toFixedLess(6).toStandart()+'}\\cdot{'+c+'^{'+
-			   (b+d).toFixedLess(6).toStandart()+'}}}{'+(a*c)+'^{'+
-			   (b+g).toFixedLess(6).toStandart()+'}}$$').plusminus(),
+			   (b+f).toFixedLess(6).toStandart(true)+'}\\cdot{'+c+'^{'+
+			   (b+d).toFixedLess(6).toStandart(true)+'}}}{'+(a*c)+'^{'+
+			   (b+g).toFixedLess(6).toStandart(true)+'}}$$').plusminus(),
 		answers: a.pow(f-g)*c.pow(d-g),
 		tags: {
 				'log': 0,
