@@ -129,7 +129,7 @@
 					[conditionParallelepiped[0][1].pow(2).texsqrt(1), conditionCylinder[0][1].texpi()][randfindValueMain] +
 					'$ и $' + 
 					[conditionParallelepiped[1][1].pow(2).texsqrt(1), conditionCylinder[1][1].texpi()][randfindValueMain] + 
-					'$ соотвественно',
+					'$ соответственно',
 					conditionCylinder[0][0].toZagl() + 
 					' которого ' + ' рав' + ['ен', 'на', 'но'][sklonlxkand(conditionCylinder[0][0]).rod] +
 					' $' + conditionCylinder[0][1].texpi() + '$. ' +
