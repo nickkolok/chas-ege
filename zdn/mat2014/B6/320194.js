@@ -8,7 +8,7 @@
 (function() {
 	'use strict';
 	NAinfo.requireApiVersion(0, 0);
-	var tourists = om.rusbukv.iz();
+	var tourists = om.rusbukv.filter(letter => !['Ъ', 'Ь', 'Ы'].includes(letter)).iz();
 
 	do {
 		var reis = sluchch(3, 7);
@@ -23,7 +23,7 @@
 
 	NAtask.setTask({
 		text: 'В группе туристов ' + vsego + ' человек. Их вертолётом в несколько приёмов забрасывают ' +
-			'в труднодоступный район по ' + chislitM(reis, 'человек', 'человека', 'человек') + ' за рейс. ' +
+			'в труднодоступный район по ' + chislitlx(reis, 'человек') + ' за рейс. ' +
 			'Порядок, в котором вертолёт перевозит туристов, случаен. ' +
 			'Найдите вероятность того, что турист ' + tourists + '. полетит ' + poryadok.iz() + ' рейсом вертолёта.',
 		answers,

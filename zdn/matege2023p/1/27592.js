@@ -46,6 +46,11 @@
 			break;
 		}
 
+		if (sl1())
+			question.data.reverse();
+		if (sl1())
+			question.find.reverse();
+
 		let paint1 = function(ctx) {
 			ctx.lineWidth = 2;
 			ctx.strokeStyle = om.secondaryBrandColors.iz();
