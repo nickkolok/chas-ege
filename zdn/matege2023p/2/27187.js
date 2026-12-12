@@ -82,7 +82,7 @@
 		};
 		NAtask.setTask({
 			text: 'Найдите ' + ['площадь поверхности', 'объём'][rand] +
-				' многогранника, изображённого на рисунке (все двугранные углы – прямые).',
+				' многогранника, изображённого на рисунке (все двугранные углы — прямые).',
 			answers: [par1.surfaceArea + par2.surfaceArea - 2 * par2.baseArea, par1.volume + par2.volume][rand],
 		});
 		NAtask.modifiers.addCanvasIllustration({
