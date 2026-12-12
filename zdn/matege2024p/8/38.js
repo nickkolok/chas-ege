@@ -47,9 +47,9 @@
 		root = root.iz();
 		
 		if (f(root) > f(root + 0.1) && f(root) < f(root - 0.1))
-			condition = 'минимума';
-		else
 			condition = 'максимума';
+		else
+			condition = 'минимума';
 
 		let paint1 = paintSpline({
 			func: f,
