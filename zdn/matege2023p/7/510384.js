@@ -21,7 +21,7 @@
 				letter + '$. Найдите значение производной функции $f(x)$ в точке $' + letter + '$.',
 			answers: slope,
 			analys: 'Значение производной в точке касания равно угловому коэффициенту касательной $y=' +
-				(slope.ts() + 'x' + ('+' + intercept.ts()).esli(intercept)).plusminus() + '$.',
+				(slope.ts(true).trim() + 'x' + ('+' + intercept.ts(true).trim()).esli(intercept)).plusminus() + '$.',
 		});
 		NAtask.modifiers.addCanvasIllustration({
 			width, height,
