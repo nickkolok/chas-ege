@@ -31,7 +31,7 @@
 		}
 		genAssert((extremum[extremum.length - 1][1] - f(maxX)).abs() > 2, 'Слишком близко к правому концу');
 		genAssert((extremum[0][1] - f(minX)).abs() > 2, 'Слишком близко к левому концу');
-		genAssert(extremum.length > 2, 'Максимумов недостаточно');
+		genAssert(extremum.length > 2, 'Экстремумов недостаточно');
 		let paint1 = function(ct) {
 			let h = 380;
 			let w = 500;
