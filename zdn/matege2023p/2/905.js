@@ -22,8 +22,8 @@
 			['высота', pyr.height],
 		].iz(2);
 
-		let question = (name).T()[0];
-		let numbers = (name).T()[1];
+		let question = name.T()[0];
+		let numbers = name.T()[1];
 
 		let strok = [5, 4];
 
