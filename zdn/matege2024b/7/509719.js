@@ -187,7 +187,7 @@
             let startTime = i * 2;
             let endTime = startTime + 2;
             return {
-                expr: startTime + '-' + endTime + ' мин.',
+                expr: startTime + '–' + endTime + ' мин.',
                 solution: [],
             };
         });
