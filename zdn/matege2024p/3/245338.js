@@ -58,7 +58,7 @@
 		let paint1 = function(ctx) {
 			ctx.translateToCenter();
 			ctx.lineWidth = 2;
-			ctx.strokeStyle = om.primaryBrandColors[0];
+			ctx.strokeStyle = om.primaryBrandColors.iz();
 			ctx.drawFigure(point2DPyr, matrixPyr);
 			ctx.strokeStyle = om.secondaryBrandColors.iz();
 			ctx.drawFigure(point2DPar, figureMatrix);
