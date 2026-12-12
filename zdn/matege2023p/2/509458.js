@@ -23,7 +23,7 @@
 			['высота', pyr1.height, pyr2.height, pyr2.height / pyr1.height]
 		].shuffle();
 
-		let name = (data.T()[0]);
+		let name = data.T()[0];
 		let value = data.T()[1][0];
 		let answer = data.T()[2][0];
 		let ratio = data.T()[3];
