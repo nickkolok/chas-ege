@@ -77,7 +77,7 @@
 			point = [point2D[10], point2D[11], point2D[9], point2D[14]].mt_coordinatesOfIntersectionOfTwoSegments();
 			ctx.drawLine(point2D[11].x, point2D[11].y, point.x, point.y);
 
-			ctx.font = "20px liberation_sans";
+			ctx.font = '20px liberation_sans';
 			ctx.signSegmentInMiddle(point2D[2].x, point2D[2].y, point2D[7].x, point2D[7].y, par1.height, 10, 20);
 			ctx.signSegmentInMiddle(point2D[8].x, point2D[8].y, point2D[13].x, point2D[13].y, par2.height, -22, 20);
 			ctx.signSegmentInMiddle(point2D[8].x, point2D[8].y, point2D[9].x, point2D[9].y, par2.width, -5, 20);
