@@ -34,7 +34,7 @@
 					'Горбики слишком близко');
 			if (extremum.length > 0) {
 				genAssert(extremum[extremum.length - 1][1].abs().round() != 0, 'Слишком непонятный экстремум');
-				genAssert(extremum[extremum.length - 1][0].round(0.1).isZ(), 'Не целый экстемум');
+				genAssert(extremum[extremum.length - 1][0].round(0.1).isZ(), 'Не целый экстремум');
 			}
 		}
 		genAssert((extremum[extremum.length - 1][1] - f(maxX)).abs() > 2, 'Слишком близко к правому концу');
