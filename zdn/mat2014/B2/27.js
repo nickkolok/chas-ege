@@ -15,7 +15,7 @@
 		text: 'Имеется рецепт пирога с ' + product.te + '. Для пирога на ' + chislitM(peopleInRecipe, 'человек', 'человека', 'человек') +
 			' следует взять $' + numerator.frac(denominator) + '$ фунта ' + product.re +
 			'. Сколько граммов ' + product.re + ' следует взять для пирога, рассчитанного на ' +
-			chislitM(requiredPeople, 'человек', 'человека', 'человек') + '? Считайте, что 1 фунт равен 0,4 кг.',
+			chislitM(requiredPeople, 'человек', 'человека', 'человек') + '? Считайте, что 1 фунт равен ' + gramsInPound / 1000 + ' кг.',
 		answers: answer.okrugldo(0.01),
 	});
 	NAtask.modifiers.allDecimalsToStandard();
