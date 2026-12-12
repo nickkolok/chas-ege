@@ -61,7 +61,7 @@
 		NAinfo.requireApiVersion(0, 2);
 		NAtask.setTask({
 			text: ['Найдите ', 'Дана треугольная призма $' + vert.join('') + '$, площадь основания которой равна $' +
-				(6 * prism3.baseArea).pow(2).texsqrt(1) + '$, а высота, проведённая к этому основанию, равна $' + prism3.height + '$. Найдите '
+				prism3.baseArea.pow(2).texsqrt(1) + '$, а высота, проведённая к этому основанию, равна $' + prism3.height + '$. Найдите '
 			][v],
 			questions: [{
 				text: 'объём',
