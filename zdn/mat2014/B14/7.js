@@ -6,7 +6,7 @@
 	const variant = getSelectedPreferenceFromList(key, preference);
 	
 	let b = 0.5, x, a, s;
-	for (; !(b.isZ() && b > 0);) {
+	for (; !b.isZ();) {
 		x = sluchch(5, 20);
 		a = sluchch(2, x - 1);
 		s = sluchch(10, 200);
