@@ -22,11 +22,13 @@
 			});
 
 			let par2 = new Parallelepiped({
-				depth: slKrome(par1.depth, 5, par1.depth - 3),
-				height: slKrome(par1.height, 5, par1.height - 3),
-				width: slKrome(par1.width, 5, par1.width - 5),
+				depth: sl(5, par1.depth - 3),
+				height: sl(5, par1.height - 3),
+				width: sl(5, par1.width - 5),
 			});
 
+			// shiftCoordinate3D вычитает смещение: отрицательные значения ниже
+			// совмещают вершины 6 и 14 в положительном углу большого параллелепипеда.
 			let vertex3D = par1.verticesOfFigure.concat(par2.verticesOfFigure.map((elem) => shiftCoordinate3D(elem, {
 				x: -0.5 * (par1.width - par2.width),
 				y: -0.5 * (par1.depth - par2.depth),
@@ -88,4 +90,3 @@
 
 })();
 //27193 25671 25673 25675 25677 25679
-
