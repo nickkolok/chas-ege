@@ -15,7 +15,7 @@
 		}
 		let thirdProbability = sl(0.05, [firstProbability, secondProbability].minE() - 0.01, 0.01);
 		NAtask.setTask({
-			text: 'В торговом центре два ' + machine.re + (product.ie === 'сладость' ? ' со ' : ' с ') + product.tm + '. ' +
+			text: 'В торговом центре два одинаковых' + machine.re + (product.ie === 'сладость' ? ' со ' : ' с ') + product.tm + '. ' +
 				'Вероятность того, что к концу дня в первом ' + machine.pe + ' закончатся ' + product.im + ', ' +
 				'равна $' + firstProbability.ts(true).trim() + '$. Вероятность того, что ' + product.im +
 				' закончатся во втором ' + machine.pe + ', ' +
