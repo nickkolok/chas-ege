@@ -22,6 +22,7 @@
 
         let secondFinalProcent = (firstProcent * firstMass + secondProcent * secondMass + mixinProcent * mixinMass) / (firstMass + secondMass + mixinMass);
         genAssertZ1000(secondFinalProcent);
+        genAssert(!firstFinalProcent.isAlmostEqual(secondFinalProcent, 1e-9), 'Итоговые концентрации должны различаться');
 
         let mixin = sklonlxkand(om.substance.iz());
 

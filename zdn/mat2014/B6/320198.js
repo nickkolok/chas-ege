@@ -14,7 +14,7 @@ do{
 	var answers = ver2-ver1;
 } while (answers < 0);
 
-var name = om.rusbukv.iz();
+var name = om.rusbukv.filter(letter => !['Ъ', 'Ь', 'Ы'].includes(letter)).iz();
 var men = ['школьник','ученик','учащийся','студент','абитуриент'].iz();
 var exam;
 if (men == 'школьник' || men == 'ученик' || men == 'учащийся'){
