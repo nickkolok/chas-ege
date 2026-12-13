@@ -38,6 +38,13 @@
  * вероятно, задумано (клетчатая бумага до края холста) — об этом одна строка.
  * На код возврата проверка не влияет.
  *
+ * Пустые чертежи: холст без единого непрозрачного и не белого пикселя. Скрипт
+ * перечисляет их номера и пишет «(пусто)» в подписи клетки. Если пусты все, шаблон,
+ * скорее всего, рисует в обработчике onload (new Image(), Blob): в браузере картинка
+ * появится позже, а раннер снимает холст сразу после paint, и на листе её нет.
+ * Задача при этом генерируется, и сравнение «до/после» сравнит пустое с пустым.
+ * На код возврата проверка тоже не влияет.
+ *
  * Нужен npm-пакет «canvas» (тот же, что нужен раннеру для чертежей).
  *
  * Код возврата: 0 — лист записан, 1 — ошибка в ключах, нет пакета canvas
@@ -149,36 +156,50 @@ const drawingOf = function (task) {
 	return m ? Buffer.from(m[1], 'base64') : null;
 };
 
-// Доходит ли чертёж до края: есть ли среди крайних пикселей непрозрачный и не белый
-const touchesEdge = function (image) {
+// Пустой пиксель — прозрачный или почти белый
+const isEmptyPixel = function (data, k) {
+	return data[k + 3] === 0 || (data[k] >= 240 && data[k + 1] >= 240 && data[k + 2] >= 240);
+};
+
+// Есть ли в прямоугольнике непустой пиксель
+const hasInk = function (context, x, y, w, h) {
+	const data = context.getImageData(x, y, w, h).data;
+	for (let k = 0; k < data.length; k += 4) {
+		if (!isEmptyPixel(data, k)) {
+			return true;
+		}
+	}
+	return false;
+};
+
+// Чертёж на холсте: доходит ли он до края (есть ли непустой пиксель среди крайних)
+// и пуст ли он целиком
+const inspect = function (image) {
 	const w = image.width;
 	const h = image.height;
 	const canvas = createCanvas(w, h);
 	const context = canvas.getContext('2d');
 	context.drawImage(image, 0, 0);
 	const strips = [[0, 0, w, 1], [0, h - 1, w, 1], [0, 0, 1, h], [w - 1, 0, 1, h]];
-	return strips.some(function (strip) {
-		const data = context.getImageData(strip[0], strip[1], strip[2], strip[3]).data;
-		for (let k = 0; k < data.length; k += 4) {
-			const empty = data[k + 3] === 0 || (data[k] >= 240 && data[k + 1] >= 240 && data[k + 2] >= 240);
-			if (!empty) {
-				return true;
-			}
-		}
-		return false;
-	});
+	const atEdge = strips.some((strip) => hasInk(context, strip[0], strip[1], strip[2], strip[3]));
+	return { atEdge: atEdge, blank: !atEdge && !hasInk(context, 0, 0, w, h) };
 };
 
 (async function () {
-	// Края проверяются у всех чертежей JSON, не только у попавших в лист
+	// Края и пустота проверяются у всех чертежей JSON, не только у попавших в лист
 	const atEdge = new Set();
+	const blank = new Set();
 	let drawings = 0;
 	for (let i = 0; i < tasks.length; i++) {
 		const png = drawingOf(tasks[i]);
 		if (png) {
 			drawings++;
-			if (touchesEdge(await loadImage(png))) {
+			const found = inspect(await loadImage(png));
+			if (found.atEdge) {
 				atEdge.add(i);
+			}
+			if (found.blank) {
+				blank.add(i);
 			}
 		}
 	}
@@ -187,7 +208,11 @@ const touchesEdge = function (image) {
 	for (const i of indices) {
 		const png = drawingOf(tasks[i]);
 		if (png) {
-			cells.push({ image: await loadImage(png), caption: caption(tasks[i], i), atEdge: atEdge.has(i) });
+			cells.push({
+				image: await loadImage(png),
+				caption: caption(tasks[i], i) + (blank.has(i) ? ' (пусто)' : ''),
+				atEdge: atEdge.has(i),
+			});
 		}
 	}
 	if (!cells.length) {
@@ -244,6 +269,17 @@ const touchesEdge = function (image) {
 			+ ' чертежей JSON — подпись или линия, вероятно, обрезана: #' + shown.join(', #')
 			+ (list.length > shown.length ? ' и ещё ' + (list.length - shown.length) : '') + '. На листе такие клетки — в оранжевой рамке.');
 		console.error('Посмотреть их: --pick ' + shown.join(','));
+	}
+	if (blank.size) {
+		const list = Array.from(blank);
+		const shown = list.slice(0, 20);
+		console.error('ВНИМАНИЕ: пустых чертежей ' + list.length + ' из ' + drawings
+			+ ' (ни одного непрозрачного и не белого пикселя): #' + shown.join(', #')
+			+ (list.length > shown.length ? ' и ещё ' + (list.length - shown.length) : '') + '. На листе — «(пусто)» в подписи.');
+		if (list.length === drawings) {
+			console.error('Пусты все: шаблон, вероятно, рисует в обработчике onload (new Image(), Blob), '
+				+ 'а раннер снимает холст сразу после paint: картинки из onload на нём нет.');
+		}
 	}
 })().catch(function (e) {
 	console.error('Не удалось собрать лист: ' + (e && e.stack ? e.stack : e));

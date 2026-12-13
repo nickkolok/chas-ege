@@ -80,8 +80,16 @@
  *                    против PR, и видно, что стало падать или зависать. Режим — в строке итога
  *
  * У «изменился» в подробностях — что именно изменилось: до трёх самых частых замен слов в тексте
- * задач («Пётра → Петра» ×7) и первый изменившийся ответ. Если слова отличаются одним символом,
+ * задач («Пётра → Петра» ×7) и первый изменившийся ответ. Переименованные метки preference
+ * (их видят наборы — nabor.preferences в main.js) — «метки preference ≠ N» и до трёх замен
+ * сочетаний: «["curd: число"] → ["curdNumber"]». Если слова отличаются одним символом,
  * рядом — его код: «деcятый → десятый» (U+0063 → U+0441) с виду одинаковы.
+ *
+ * Задачи те же, а переименованы только метки preference, — отдельный итог «только метки
+ * preference»: это не изменение заданий, и кода 1 он сам не даёт. Но наборы ссылаются на метки
+ * по имени (window.nabor.preferences['ID'] = ['метка'] в main.js), поэтому main.js «после»
+ * (из --after-src или базы; из --after-dir, если он там есть) проверяются: набор со старой,
+ * пропавшей меткой — итог «метки preference: наборы со старыми» и код 1.
  *
  * Ошибка в чертеже (поле drawError раннера) считается отдельно: «чертёж стал падать» —
  * неожиданное изменение, даже если картинки совпали.
@@ -321,21 +329,149 @@ function wordChanges(a, b) {
 	return [...seen].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, n]) => k + (n > 1 ? ' ×' + n : ''));
 }
 
+/**
+ * Как переименованы метки preference: до трёх разных замен сочетаний «до → после» по задачам
+ * с одним номером. Сочетание — из подписи раннера («Combination 2/5 [["curdNumber"]], Example 1/20»),
+ * без него — список меток из поля preference.
+ */
+function preferenceChanges(a, b) {
+	const combo = (t) => (/\[(\[.*\])\]/.exec(t.label || '') || [])[1] || JSON.stringify(t.preference || []);
+	const seen = new Map();
+	for (let i = 0; i < Math.min(a.length, b.length); i++) {
+		const ca = combo(a[i]);
+		const cb = combo(b[i]);
+		if (ca !== cb) seen.set(ca + ' → ' + cb, (seen.get(ca + ' → ' + cb) || 0) + 1);
+	}
+	return [...seen].slice(0, 3).map(([k, n]) => k.length > 160 ? k.slice(0, 160) + '…' : k);
+}
+
+/**
+ * Задачи те же, отличаются только метки preference: у каждой пары задач совпадает всё,
+ * кроме поля preference и сочетания в подписи раннера («Combination 2/5 [["curdNumber"]], …»).
+ */
+function onlyPreferenceLabels(a, b) {
+	if (!a.length || a.length !== b.length) return false;
+	const rest = (t) => JSON.stringify(Object.assign({}, t, { preference: null, label: String(t.label || '').replace(/\[\[.*\]\]/, '[[…]]') }));
+	const pref = (t) => JSON.stringify([t.label, t.preference]);
+	return a.every((t, i) => rest(t) === rest(b[i])) && a.some((t, i) => pref(t) !== pref(b[i]));
+}
+
+/** Метки preference, которые есть в задачах a и пропали в задачах b (переименованы или убраны) */
+function droppedLabels(a, b) {
+	const labels = (ts) => new Set(ts.flatMap((t) => [].concat(...(t.preference || []).map((p) => [].concat(p)))));
+	const after = labels(b);
+	return [...labels(a)].filter((l) => !after.has(l));
+}
+
+/**
+ * Строки в кавычках внутри литерала массива, который начинается в text с позиции from (`[`):
+ * до парной `]`, с вложенными массивами, через переводы строк; скобки внутри строк
+ * и комментариев не считаются, комментарии пропускаются.
+ * @returns {string[]|null} содержимое строк по порядку; null — парной `]` нет
+ */
+function arrayStrings(text, from) {
+	const strings = [];
+	let depth = 0;
+	for (let i = from; i < text.length; i++) {
+		const c = text[i];
+		if (c === '/' && text[i + 1] === '/') {
+			const eol = text.indexOf('\n', i);
+			if (eol < 0) return null;
+			i = eol;
+		} else if (c === '/' && text[i + 1] === '*') {
+			const end = text.indexOf('*/', i + 2);
+			if (end < 0) return null;
+			i = end + 1;
+		} else if (c === '\'' || c === '"' || c === '`') {
+			let s = '';
+			for (i++; i < text.length && text[i] !== c; i++) {
+				if (text[i] === '\\') i++;
+				s += text[i];
+			}
+			if (i >= text.length) return null;
+			strings.push(s);
+		} else if (c === '[') {
+			depth++;
+		} else if (c === ']' && --depth === 0) {
+			return strings;
+		}
+	}
+	return null;
+}
+
+/**
+ * Наборы со старыми метками: присваивания «window.nabor.preferences['ID'] = [...]» шаблона ID,
+ * где встречается метка из dropped. Массив может быть вложенным и занимать несколько строк.
+ * @param {{file: string, text: string}[]} mains - main.js «после»
+ * @param {string} id - номер шаблона (имя файла без .js)
+ * @param {string[]} dropped - пропавшие метки
+ * @returns {string[]} «путь: метка, метка»
+ */
+function staleSets(mains, id, dropped) {
+	const re = new RegExp('nabor\\.preferences\\[\\s*([\'"]?)' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\1\\s*\\]\\s*=\\s*\\[', 'g');
+	const found = [];
+	for (const { file, text } of mains) {
+		re.lastIndex = 0;
+		let m;
+		while ((m = re.exec(text))) {
+			const used = (arrayStrings(text, re.lastIndex - 1) || []).filter((l) => dropped.includes(l));
+			if (used.length) found.push(file + ': ' + used.join(', '));
+		}
+	}
+	return found;
+}
+
+/** Все main.js под zdn/ каталога dir (правленая копия --after-dir), пути — относительно dir */
+function mainFilesIn(dir) {
+	const out = [];
+	const walk = (rel) => {
+		for (const ent of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+			const r = path.join(rel, ent.name);
+			if (ent.isDirectory()) walk(r);
+			else if (ent.name === 'main.js') out.push(r.split(path.sep).join('/'));
+		}
+	};
+	if (fs.existsSync(path.join(dir, 'zdn'))) walk('zdn');
+	return out;
+}
+
+/**
+ * main.js «после», где упомянут шаблон id: из ref (дерево «после»), а из afterDir — если файл есть
+ * там (правленая копия важнее; main.js, которого в ref нет, тоже берётся)
+ */
+function setsAfter(root, ref, afterDir, id) {
+	const fromRef = L.gitOk(['grep', '-q', '-F', 'nabor.preferences', ref, '--', 'zdn/*main.js'], root)
+		? L.git(['grep', '-l', '-F', 'nabor.preferences', ref, '--', 'zdn/*main.js'], root).split('\n').filter(Boolean)
+			.map((h) => h.slice(ref.length + 1))
+		: [];
+	const fromDir = afterDir ? mainFilesIn(afterDir) : [];
+	return [...new Set(fromRef.concat(fromDir))].map((file) => {
+		const local = afterDir && path.join(afterDir, file);
+		return { file, text: local && fs.existsSync(local) ? fs.readFileSync(local, 'utf8') : L.git(['show', ref + ':' + file], root) };
+	}).filter((m) => m.text.includes('nabor.preferences') && m.text.includes(id));
+}
+
 function describe(a, b) {
 	const img = (t) => (t.txt.match(/<img[^>]*>/g) || []).join();
 	const txt = (t) => t.txt.replace(/<img[^>]*>/g, '');
-	const d = { ver: 0, img: 0, txt: 0, rsh: 0 };
+	const pref = (t) => JSON.stringify([t.label, t.preference]);
+	const d = { ver: 0, img: 0, txt: 0, rsh: 0, pref: 0 };
 	const n = Math.min(a.length, b.length);
 	for (let i = 0; i < n; i++) {
 		if (JSON.stringify(a[i].ver) !== JSON.stringify(b[i].ver)) d.ver++;
 		if (img(a[i]) !== img(b[i])) d.img++;
 		if (txt(a[i]) !== txt(b[i])) d.txt++;
 		if (a[i].rsh !== b[i].rsh) d.rsh++;
+		if (pref(a[i]) !== pref(b[i])) d.pref++;
 	}
 	const parts = [];
 	if (a.length !== b.length) parts.push('задач ' + a.length + ' → ' + b.length);
 	parts.push('ответ ≠ ' + d.ver, 'рисунок ≠ ' + d.img, 'текст ≠ ' + d.txt, 'решение ≠ ' + d.rsh + ' из ' + n);
+	// Метки preference видят генератор и наборы (nabor.preferences в main.js): переименование —
+	// тоже изменение, а без этой строки «изменился» стоял бы при нулях во всех столбцах
+	if (d.pref) parts.push('метки preference ≠ ' + d.pref);
 	let s = parts.join(', ');
+	if (d.pref) s += '; метки: ' + preferenceChanges(a, b).join(', ');
 	if (d.txt) s += '; текст: ' + wordChanges(a, b).join(', ');
 	const firstVer = [...Array(n).keys()].find((i) => JSON.stringify(a[i].ver) !== JSON.stringify(b[i].ver));
 	if (firstVer !== undefined) {
@@ -491,6 +627,15 @@ async function main() {
 			kind = 'эталон не повторяется';
 		} else if (b1.text === a.text) {
 			kind = 'байт в байт';
+		} else if (onlyPreferenceLabels(b1.tasks, a.tasks)) {
+			kind = 'только метки preference';
+			note = describe(b1.tasks, a.tasks);
+			const stale = staleSets(setsAfter(root, afterSrcRef, o.afterDir, path.basename(it.file, '.js')),
+				path.basename(it.file, '.js'), droppedLabels(b1.tasks, a.tasks));
+			if (stale.length) {
+				kind = 'метки preference: наборы со старыми';
+				note += '; наборы со старыми метками — ' + stale.join('; ');
+			}
 		} else {
 			kind = 'изменился';
 			note = describe(b1.tasks, a.tasks);
@@ -524,7 +669,7 @@ async function main() {
 		if (kind === 'байт в байт' && expected) kind = 'ожидали изменений, их нет';
 		// Без --expect-change и --allow-change изменений не ждём нигде: любое изменение — неожиданное
 		const unexpected = ['стал падать', 'изменился неожиданно', 'чертёж стал падать', 'эталон не повторяется',
-			'ожидали изменений, их нет'];
+			'ожидали изменений, их нет', 'метки preference: наборы со старыми'];
 		if (unexpected.includes(kind) || (kind === 'изменился' && !expect)) bad++;
 		count[kind] = (count[kind] || 0) + 1;
 		if (kind !== 'байт в байт' || note) rows.push('| ' + it.label + ' | ' + kind + ' | ' + note.replace(/\|/g, '\\|') + ' |');
@@ -569,7 +714,12 @@ async function main() {
 	process.exit(bad ? 1 : 0);
 }
 
-main().catch((e) => {
-	console.error(e.message || e);
-	process.exit(2);
-});
+// Запуск — только как скрипт: тесты (test/consumers-diff/) подключают его ради describe
+if (require.main === module) {
+	main().catch((e) => {
+		console.error(e.message || e);
+		process.exit(2);
+	});
+}
+
+module.exports = { describe, preferenceChanges, onlyPreferenceLabels, droppedLabels, arrayStrings, staleSets };

@@ -1,6 +1,6 @@
 (function() {
 	var b = 0.5, x, a, s;
-	for (; !(b.isZ() && b > 0);) {
+	for (; !(b.isZ() && b > 0 && s / (x - a) + s / (x + a) <= 48);) {
 		x = sluchch(5, 20);
 		a = sluchch(2, x - 1);
 		s = sluchch(10, 200);

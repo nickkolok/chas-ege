@@ -3,9 +3,18 @@
 		NAinfo.requireApiVersion(0, 2);
 
 		let a = sl(1,100);
-		let expr = '' + sl(1,10) + ['sqrt(' + a + ')', sl(1,100)].iz() + '/' + [a, sl(1,100)].iz();
-		let value = math.parse(expr);
-		value = math.simplify(value, mathjsRules.omit1sqrt);
+		let coefficient = sl(1,10);
+		let factor = ['sqrt(' + a + ')', sl(1,100)].iz();
+		let denominator = [a, sl(1,100)].iz();
+		let expr = '' + coefficient + factor + '/' + denominator;
+		let value;
+		if (typeof factor === 'string') {
+			let multiplier = a.polnKvadrMnozh();
+			let radicand = a / multiplier.sqr();
+			value = (coefficient * multiplier).texfrac(denominator, radicand == 1 ? '' : radicand.texsqrt(true));
+		} else {
+			value = Number('' + coefficient + factor).texfrac(denominator);
+		}
 
 		let givenFn = ['sin', 'cos', 'tg', 'ctg'].iz();
 		let askedFn = ['sin', 'cos', 'tg', 'ctg'].iz();
@@ -34,7 +43,7 @@
 		NAtask.setTask({
 			text:
 				'Найдите $' + ('' + coeff).esli(coeff != 1) + '\\'+ askedFn + ' ' + angle + '$, если ' +
-				'$\\' + givenFn + ' ' + angle + '=' + givenSgn + value.toTex() + '$ и $' + interval + '$.',
+				'$\\' + givenFn + ' ' + angle + '=' + givenSgn + value + '$ и $' + interval + '$.',
 			answers: answ,
 		});
 	}, 10000);

@@ -15,9 +15,9 @@
 
 	chas2.task.setTask({
 		text: ('Найдите значение выражения $$\\frac{'+a+'^{'+
-			   (b+f).toFixedLess(6).toStandart()+'}\\cdot{'+c+'^{'+
-			   (b+d).toFixedLess(6).toStandart()+'}}}{'+(a*c)+'^{'+
-			   (b+g).toFixedLess(6).toStandart()+'}}$$').plusminus(),
+			   (b+f).toFixedLess(6).toStandart(true)+'}\\cdot{'+c+'^{'+
+			   (b+d).toFixedLess(6).toStandart(true)+'}}}{'+(a*c)+'^{'+
+			   (b+g).toFixedLess(6).toStandart(true)+'}}$$').plusminus(),
 		answers: a.pow(f-g)*c.pow(d-g),
 		tags: {
 				'log': 0,

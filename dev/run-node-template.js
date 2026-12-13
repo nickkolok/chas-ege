@@ -46,6 +46,12 @@
  * Без пакета генерация работает, экспорт — без иллюстраций (фолбэка нет).
  *
  * Код возврата: 0 — все шаблоны отработали, 1 — хотя бы один упал.
+ *
+ * Если хоть одна задача шаблона не сгенерировалась, в конце его прогона в stderr — итог «Итог [путь]: …»:
+ * сколько задач выдало каждое сочетание preference («2/2 ["broken"]: 0 из 5 — ни одной задачи»),
+ * а после таймингов — общий список сочетаний, которые не выдали ни одной задачи. Иначе такое сочетание
+ * видно только по тому, что в JSON его задач нет: строки «Ошибка: Could get nothing but errors»
+ * тонут в статистике ошибок.
  */
 
 const fs = require('fs');
@@ -499,6 +505,8 @@ function toLatex(snapshot) {
 
 let hadFailures = false;
 const allResults = [];
+// Сочетания preference (или шаблоны без preference), которые не выдали ни одной задачи: «шаблон [сочетание]»
+const emptyCombinations = [];
 
 /**
  * HTML задания — в одну строку обычного текста (для --text): картинка и холст — «[рис.]»,
@@ -558,6 +566,7 @@ function processTemplate(filepath) {
 	} catch (e) {
 		console.error('[' + filepath + '] Ошибка выполнения шаблона: ' + (e && e.message ? e.message : e));
 		hadFailures = true;
+		emptyCombinations.push(filepath + ' (первый прогон, до перебора preference)');
 		return;
 	}
 	if (canvasBackend === 'none' && /<canvas/i.test(first.txt)) {
@@ -582,6 +591,8 @@ function processTemplate(filepath) {
 		? combinations.length * opts.iterations
 		: opts.iterations;
 	const results = [];
+	// Сколько задач выдало каждое сочетание (без preference — одно «сочетание» на весь шаблон)
+	const comboStats = (combinations.length > 0 ? combinations : [null]).map(() => ({ ok: 0, failed: 0 }));
 
 	// Ошибка в paint не роняет генерацию, но чертёж недорисован: сообщаем при любых ключах
 	function reportDrawError(item) {
@@ -597,8 +608,10 @@ function processTemplate(filepath) {
 		} catch (e) {
 			console.error('[' + filepath + ' / ' + label + '] Ошибка: ' + (e && e.message ? e.message : e));
 			hadFailures = true;
+			comboStats[comboIdx].failed++;
 			return;
 		}
+		comboStats[comboIdx].ok++;
 		const item = Object.assign({ template: filepath, label: label }, snapshot);
 		results.push(item);
 		allResults.push(item);
@@ -644,6 +657,7 @@ function processTemplate(filepath) {
 		}
 	} else {
 		// Первый прогон засчитываем как Example 1 (он уже в first)
+		comboStats[0].ok++;
 		const item = Object.assign({ template: filepath, label: 'Example 1/' + opts.iterations }, first);
 		results.push(item);
 		allResults.push(item);
@@ -666,6 +680,29 @@ function processTemplate(filepath) {
 			emitOne('Example ' + (i + 1) + '/' + opts.iterations, 0);
 		}
 	}
+	reportCombinationStats(filepath, combinations, comboStats);
+}
+
+/**
+ * Итог шаблона в stderr, если хоть одна задача не сгенерировалась: сколько задач выдало каждое
+ * сочетание preference. Сочетания без единой задачи запоминаются для общего списка в конце.
+ * @param {string} filepath - путь шаблона, как в --filepath
+ * @param {Array} combinations - сочетания preference (пусто — шаблон без preference)
+ * @param {Array<{ok: number, failed: number}>} comboStats - по сочетанию (без preference — один элемент)
+ */
+function reportCombinationStats(filepath, combinations, comboStats) {
+	if (!comboStats.some((st) => st.failed > 0)) return;
+	// Не «[путь] …»: так начинаются ошибки шаблона, и dev/consumers-diff.js берёт первую такую строку в отчёт
+	console.error('Итог [' + filepath + ']: выдано задач' + (combinations.length > 0 ? ' по сочетаниям preference:' : ':'));
+	comboStats.forEach((st, i) => {
+		const name = combinations.length > 0
+			? (i + 1) + '/' + combinations.length + ' ' + JSON.stringify(combinations[i])
+			: 'без preference';
+		console.error('  ' + name + ': ' + st.ok + ' из ' + (st.ok + st.failed) + (st.ok === 0 ? ' — ни одной задачи' : ''));
+		if (st.ok === 0) {
+			emptyCombinations.push(filepath + (combinations.length > 0 ? ' ' + JSON.stringify(combinations[i]) : ''));
+		}
+	});
 }
 
 for (const fp of opts.filepaths) {
@@ -681,6 +718,10 @@ console.error('\n--- Тайминги ---');
 console.error('Загрузка бандла chas-uijs.js: ' + (tBundle - t0) + ' мс');
 console.error('Генерация (' + allResults.length + ' примеров из ' + opts.filepaths.length + ' шаблонов): ' + (tEnd - tBundle) + ' мс');
 console.error('Итого: ' + (tEnd - t0) + ' мс');
+if (emptyCombinations.length > 0) {
+	console.error('\nНи одной задачи не выдали (' + emptyCombinations.length + '):');
+	emptyCombinations.forEach((name) => console.error('  ' + name));
+}
 exitAfterFlush(hadFailures ? 1 : 0);
 
 /**
