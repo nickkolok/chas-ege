@@ -11,8 +11,19 @@
  * 2. Install puppeteer: `npm install puppeteer@^23.0.0` (compatible with Node.js 22.7.0)
  * 
  * Usage:
- *   node headless-debug.mjs --filepath <path-to-template> [--iterations <count>] [--headless]
- * 
+ *   node headless-debug.mjs --filepath <path-to-template> [--iterations <count>] [--headless] [--fast]
+ *                           [--screenshots <dir>]
+ *
+ *   --fast  do not wait for MathJax and for the page to settle: many generations quickly;
+ *           the LaTeX is exported all the same (it is made from the source of the task)
+ *   --screenshots <dir>
+ *           save a PNG of #question (text and picture) after each generation to <dir>:
+ *           <template>-01.png, … or <template>-c<combination>-01.png with preference.
+ *           This is the way to see graphs of NAtask.modifiers.addJqplot: run-node-template
+ *           and the LaTeX export leave an empty <div id="jqplotTarget…"> instead of them.
+ *           Before each shot the script waits for MathJax, for the images and for the axes
+ *           of every jqplot graph, with --fast as well.
+ *
  * Example:
  *   node sh/headless-debug.mjs --filepath zdn/matege2024p/10/15.js --browser `which chromium` --temp-profile --iterations 5 --headless
 
@@ -45,6 +56,8 @@ let iterations = 1;
 let headless = false; // Default to visible mode
 let browserPath = '';
 let tempProfile = false;
+let fast = false;
+let screenshotsDir = '';
 
 for (let i = 0; i < args.length; i++) {
     if (args[i] === '--filepath' && args[i + 1]) {
@@ -60,14 +73,58 @@ for (let i = 0; i < args.length; i++) {
         i++;
     } else if (args[i] === '--temp-profile') {
         tempProfile = true;
+    } else if (args[i] === '--fast') {
+        fast = true;
+    } else if (args[i] === '--screenshots' && args[i + 1]) {
+        screenshotsDir = path.resolve(process.cwd(), args[i + 1]);
+        i++;
     }
 }
 
 
 
 if (!filepath) {
-    console.error('Usage: node headless-debug.mjs --filepath <path> [--iterations <count>] [--headless]');
+    console.error('Usage: node headless-debug.mjs --filepath <path> [--iterations <count>] [--headless] [--fast] [--screenshots <dir>]');
     process.exit(1);
+}
+
+if (screenshotsDir) {
+    fs.mkdirSync(screenshotsDir, { recursive: true });
+}
+const screenshotPrefix = path.basename(filepath).replace(/\.[^.]*$/, '');
+
+/**
+ * Wait until #question is drawn completely: MathJax has typeset it, its images are loaded,
+ * every jqplot graph has axes. A timeout is reported, and the shot is taken as it is.
+ */
+async function waitForRendering(page) {
+    await page.evaluate(() => Promise.race([
+        new Promise(resolve => {
+            if (window.MathJax && MathJax.Hub && MathJax.Hub.Queue) {
+                MathJax.Hub.Queue(resolve);
+            } else {
+                resolve();
+            }
+        }),
+        new Promise(resolve => setTimeout(resolve, 10000)),
+    ]));
+    try {
+        await page.waitForFunction(
+            () => {
+                const question = document.getElementById('question');
+                if (!question) {
+                    return false;
+                }
+                const imagesLoaded = [...question.querySelectorAll('img')].every(img => img.complete);
+                const graphsDrawn = [...question.querySelectorAll('[id^=jqplotTarget]')]
+                    .every(div => div.querySelector('.jqplot-xaxis, canvas'));
+                return imagesLoaded && graphsDrawn;
+            },
+            { timeout: 10000 }
+        );
+    } catch (error) {
+        console.log('Timeout waiting for the pictures, the screenshot is taken as it is.');
+    }
 }
 
 const absoluteFilepath = path.resolve(process.cwd(), filepath);
@@ -171,7 +228,9 @@ console.log(`Mode: ${headless ? 'headless' : 'visible'}`);
     }
     
     // Wait for page to be ready
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    if (!fast) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+    }
     
     // First generation (auto-started by otladka.js via parsedJSON.autostartFile)
     try {
@@ -288,9 +347,27 @@ console.log(`Mode: ${headless ? 'headless' : 'visible'}`);
         }
 
         // Wait for MathJax
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        if (!fast) {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+        }
         
         
+        if (screenshotsDir) {
+            await waitForRendering(page);
+            const number = String(iterIdx + 1).padStart(Math.max(2, String(iterations).length), '0');
+            const name = combinations.length > 0
+                ? `${screenshotPrefix}-c${comboIdx + 1}-${number}.png`
+                : `${screenshotPrefix}-${number}.png`;
+            const screenshotPath = path.join(screenshotsDir, name);
+            const question = await page.$('#question');
+            if (question) {
+                await question.screenshot({ path: screenshotPath });
+                console.log(`=== SCREENSHOT: ${screenshotPath} ===`);
+            } else {
+                console.log('No #question on the page, no screenshot.');
+            }
+        }
+
         // Output preference marker before LaTeX block
         if (combinations.length > 0) {
             console.log(`=== PREFERENCE: ${JSON.stringify(combinations[comboIdx])} ===`);

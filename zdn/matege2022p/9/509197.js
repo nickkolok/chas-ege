@@ -95,7 +95,7 @@
 			graph9AmarkCircles(ct, p2, 2, 0.15);
 		};
 		NAtask.setTask({
-			text: 'На рисунке изображёны графики двух линейных функций. Найдите ' + find + ' точки пересечения графиков.',
+			text: 'На рисунке изображены графики двух линейных функций. Найдите ' + find + ' точки пересечения графиков.',
 			answers: answ,
 			analys: '$f_1(x)=' + (k1.ch.texfrac(k1.zn) + 'x+' + b1).replace('+0', '').plusminus() + '$<br>' +
 				'$f_2(x)=' + (k2.ch.texfrac(k2.zn) + 'x+' + b2).replace('+0', '').plusminus() + '$',

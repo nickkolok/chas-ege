@@ -143,7 +143,7 @@
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
 			height: 350,
-			paint: paint1,
+			paint,
 		});
 
 		NAtask.modifiers.allDecimalsToStandard();

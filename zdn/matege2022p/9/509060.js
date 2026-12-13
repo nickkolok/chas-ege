@@ -53,11 +53,12 @@ retryWhileUndefined(function() {
 		graph9AmarkCircles(ct, points, 2, 0.15);
 	};
 	NAtask.setTask({
-		text: `На рисунке изображён график функции $f(x)=${` - `.esli(zn<0)}\\log{_a}{(x+b)}+${c}$. Найдите ${find}. `.replace(
+		text: `На рисунке изображён график функции $f(x)=${` - `.esli(zn<0)}\\log_{a}{(x+b)}+${c}$. Найдите ${find}. `.replace(
 			`-0`, ``).replace(`+0`, ``).plusminus(),
 		answers: answ,
 		analys: ('$f(x)=' + `-`.esli(zn < 0) + '\\log_{' + a + '}(' + 'x+' + b + ')+' + c + '$').plusminus(),
 	});
+	NAtask.modifiers.allDecimalsToStandard(true);
 	chas2.task.modifiers.addCanvasIllustration({
 		width: 300,
 		height: 300,
@@ -66,3 +67,4 @@ retryWhileUndefined(function() {
 	return true;
 }, 100000);
 //509060
+

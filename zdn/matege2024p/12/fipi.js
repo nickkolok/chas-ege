@@ -62,7 +62,7 @@ window.nomer=[
 	315127,
 	315835,
 ].iz()
-window.comment = 'Наибольшее и наименьшее значение';
+window.comment = 'Наибольшее и наименьшее значения функции';
 
 // Запрещаем интервалы - это не по ФИПИ
 chas2.task.setMinimaxFunctionTask.forbidOpenEnds = true;
