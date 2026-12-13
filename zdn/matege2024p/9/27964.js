@@ -15,44 +15,24 @@
 		let the_vehicleRacingOnRoad = sklonlxkand(getAdequateVehicles(v0).iz());
 		let the_humanSettlementDestination = sklonlxkand(getAdequateDestinations(v0).iz());
 		let the_orderToFind = decor.orderToFind.iz();
+		let distanceUnit = ["км", "м"][rand];
+		let timeUnit = ["ч", "с"][rand];
 		let decorPreFormula = [
-			`(в ${[`
-			км `,`
-			м `][rand]}) от ${the_vehicleRacingOnRoad.re} до ${the_humanSettlementDestination.re} вычисляется по формуле`,
-			`от ${the_vehicleRacingOnRoad.re} до ${the_humanSettlementDestination.re}, измеряемое в ${['километрах', 'метрах'][rand]}, определяется выражением`
+			`(в ${distanceUnit}) от ${the_vehicleRacingOnRoad.re} до ${the_humanSettlementDestination.re} вычисляется по формуле`,
+			`от ${the_vehicleRacingOnRoad.re} до ${the_humanSettlementDestination.re}, измеряемое в ${["километрах", "метрах"][rand]}, определяется выражением`
 		].iz();
 		let decorPostFormula = [`, прошедшее после выезда из ${the_humanSettlementDestination.re}`, ``].iz();
 		let decorQuestion = [
-			`время, прошедшее после выезда ${the_vehicleRacingOnRoad.re} из ${the_humanSettlementDestination.re}, если известно, что за это время он удалился от 
-        ${the_humanSettlementDestination.re} на ${S} ${[`
-			км `,`
-			м `][rand]}`,
-			`наибольшее время, в течение которого ${the_vehicleRacingOnRoad.ie} будет находиться в зоне функционирования сотовой связи, 
-        если оператор гарантирует покрытие на расстоянии не далее чем в ${S} ${[`
-			км `,`
-			м `][rand]} от ${the_humanSettlementDestination.re}`
+			`время, прошедшее после выезда ${the_vehicleRacingOnRoad.re} из ${the_humanSettlementDestination.re}, если известно, что за это время расстояние до ${the_humanSettlementDestination.re} стало равно ${S} ${distanceUnit}`,
+			`наибольшее время, в течение которого ${the_vehicleRacingOnRoad.ie} будет находиться в зоне функционирования сотовой связи, если оператор гарантирует покрытие на расстоянии не далее чем в ${S} ${distanceUnit} от ${the_humanSettlementDestination.re}`
 		].iz();
 
 		NAtask.setTask({
-			text: `${the_vehicleRacingOnRoad.ie.toZagl()}, движущийся по ${the_humanSettlementDestination.de} со скоростью $v_0 = ${v0} \\ \\mbox{${[`
-			км `,`
-			м `][rand]}}/\\mbox{${[`
-			ч `,`
-			с `][rand]}}$, выезжает из него и сразу 
-        после выезда начинает разгоняться с постоянным ускорением $a = ${a} \\ \\mbox{${[`
-			км `,`
-			м `][rand]}}/\\mbox{${[`
-			ч `,`
-			с `][rand]}}^2$. Расстояние ${decorPreFormula} 
-        $S = v_0 t + \\frac{a t^2}{2} $, где $t$ – время в ${[`
-			часах `,`
-			секундах `][rand]}${decorPostFormula}. ${the_orderToFind.toZagl()} ${decorQuestion}. Ответ дайте в ${[`
-			минутах `,`
-			секундах `][rand]}.`,
+			text: `${the_vehicleRacingOnRoad.ie.toZagl()} движется по ${the_humanSettlementDestination.de} со скоростью $v_0 = ${v0} \\ \\mbox{${distanceUnit}}/\\mbox{${timeUnit}}$. После выезда за пределы ${the_humanSettlementDestination.re} ${the_vehicleRacingOnRoad.ie} сразу начинает разгоняться с постоянным ускорением $a = ${a} \\ \\mbox{${distanceUnit}}/\\mbox{${timeUnit}}^2$. Расстояние ${decorPreFormula} $S = v_0 t + \\frac{a t^2}{2}$, где $t$ — время в ${["часах", "секундах"][rand]}${decorPostFormula}. ${the_orderToFind.toZagl()} ${decorQuestion}. Ответ дайте в ${["минутах", "секундах"][rand]}.`, 
 			answers: [t2 * 60, t2][rand],
 			authors: ['mcFrene', 'Александра Суматохина'],
 		});
-		NAtask.modifiers.allDecimalsToStandard( /*true*/ );
+		NAtask.modifiers.allDecimalsToStandard(true);
 	}, 2000);
 })();
 //mcFrene

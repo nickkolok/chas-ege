@@ -14,7 +14,7 @@
 	
     NAtask.setTask({
         text: `В группе ${namePersons.rm} ${chislitM(numberOfPerson, 'человек', 'человека', 'человек')}. С помощью жребия они выбирают ${chislitM(numberOfSelectedPeople, 'человек', 'человека', 'человек')}, 
-        которые должны идти в ${sklonlxkand(om.naspunkt.iz()).ve} в магазин за продуктами. Какова вероятность того, что ${namePersons.ie} ${window.rusbukv.iz()}., входящий в состав группы, пойдёт в магазин?`,
+        которые должны идти в ${sklonlxkand(om.naspunkt.iz()).ve} в магазин за продуктами. Какова вероятность того, что ${namePersons.ie} ${window.rusbukv.filter(letter => !['Ъ', 'Ь', 'Ы'].includes(letter)).iz()}., входящий в состав группы, пойдёт в магазин?`,
         answers:numberOfSelectedPeople/numberOfPerson,
         authors: ['Суматохина Александра'],
 	});

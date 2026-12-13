@@ -3,7 +3,7 @@
     retryWhileError(function () {
         NAinfo.requireApiVersion(0, 2);
         let vaseColor = ['красн', 'жёлт', 'зелён', 'фиолетов', 'черн', 'оранжев', 'голуб', 'изумруд', 'бежев', 'бирюзов', 'ал', 'лилов', 'голуб'].iz(3);
-        let typeOfFlowerInVases = sklonlxkand(['роза', 'гвоздника', 'ромашка', 'лилия', 'мак', 'ирис', 'лаванда', 'мимоза'].iz());
+        let typeOfFlowerInVases = sklonlxkand(['роза', 'гвоздика', 'ромашка', 'лилия', 'мак', 'ирис', 'лаванда', 'мимоза'].iz());
 
         let firstVaseCountFlower = sluchch(1, 30, 1);
         let secondVaseCountFlower = slKrome([firstVaseCountFlower], 1, 30, 1);
