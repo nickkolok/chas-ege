@@ -38,6 +38,37 @@ function gitOk(args, cwd) {
 }
 
 /**
+ * Полный хеш коммита по имени (хеш, в том числе короткий, ветка, тег, `HEAD~1`) — из репозитория root.
+ * С fetchFrom — каталогом другого клона, например рабочей копии `../sp-N` от dev/silentpr.js, —
+ * имя разбирается и там, и там:
+ *  - есть только в одном — оттуда;
+ *  - в обоих один и тот же коммит — он;
+ *  - `HEAD` и выражения от него (`HEAD~2`, `@`) — из клона: ради него fetchFrom и задан;
+ *  - ветка слежения (`upstream/pr/N`, `upstream/devel`) — из root: её скачивают из сети туда,
+ *    а в клоне — копия на момент его создания;
+ *  - остальное (своя ветка, тег) с разными коммитами — ошибка с обоими хешами: молча выбрать
+ *    нельзя (ветка sp-N может быть и в root — от старой рабочей копии).
+ * Коммит из клона забирается в root (`git fetch` по хешу, без новых веток: только объекты
+ * и FETCH_HEAD): коммиты, сделанные в клоне, в root не видны, пока их не забрать.
+ * Нет ни там, ни там — null.
+ */
+function resolveCommit(root, spec, fetchFrom) {
+	const verify = ['rev-parse', '--verify', '--quiet', spec + '^{commit}'];
+	const here = gitOk(verify, root) ? git(verify, root) : null;
+	const there = fetchFrom && gitOk(verify, fetchFrom) ? git(verify, fetchFrom) : null;
+	if (!there || there === here) return here;
+	if (here && !/^(HEAD|@)($|[~^@{])/.test(spec)) {
+		const name = spec.split(/[~^@]/)[0];
+		const full = gitOk(['rev-parse', '--symbolic-full-name', name], root) ? git(['rev-parse', '--symbolic-full-name', name], root) : '';
+		if (full.startsWith('refs/remotes/')) return here;
+		throw new Error('«' + spec + '» — разные коммиты: здесь ' + here.slice(0, 9) + ', в ' + fetchFrom + ' — ' + there.slice(0, 9) +
+			'. Укажите хеш нужного (или HEAD — для рабочей копии).');
+	}
+	if (!gitOk(['cat-file', '-e', there + '^{commit}'], root)) git(['fetch', '--no-tags', '--quiet', path.resolve(fetchFrom), there], root);
+	return there;
+}
+
+/**
  * Запуск процесса без блокировки: {code, out, stdout, timedOut}; out — stdout и stderr вместе
  * (и в файл log, если задан). timeout — миллисекунды: процесс, не закончившийся за это время
  * (например, шаблон с бесконечным циклом), убивается, а timedOut = true.
@@ -578,7 +609,7 @@ function enclosingMethod(lines, hunk) {
 
 module.exports = {
 	UPSTREAM_REPO, KNOWN_FORKS, DOC_BRANCH, outsideTopLevelFunction,
-	git, gitOk, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, searchPullBodies, forkBranches, prBase,
+	git, gitOk, resolveCommit, run, pool, repoRoot, upstreamRemote, fetchAll, prRef, githubInfo, searchPullBodies, forkBranches, prBase,
 	mergeCommit, tryMerge, cacheDir, nodeModules, buildCommit, readMeta, loadState, saveState, searchOpenPulls, cacheUsage, pruneCache,
 	recordConsumersRun, consumersRuns,
 };
