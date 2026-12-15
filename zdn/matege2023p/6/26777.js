@@ -37,7 +37,8 @@
 
 		let answExpr = math.parse(askedFn + '(arc' + givenFn + '(' + expr + '))');
 		answExpr = math.simplify(answExpr, mathjsRules.trigRevTrig);
-		let coeff = [sl(1, 20), 1].iz(); // Чтобы почаще выпадала единица
+		const factors = ['unitFactor', 'otherFactor'];
+		let coeff = getSelectedPreferenceFromList(key, factors) ? sl(2, 20) : 1;
 		let answ = askedSgn * answExpr.evaluate().abs() * coeff;
 		genAssertZ1000(answ, 'Ответ должен быть в меру нецелым!');
 
@@ -45,6 +46,7 @@
 			text: 'Найдите $' + ('' + coeff).esli(coeff != 1) + '\\' + askedFn + ' ' + angle + '$, если ' +
 				'$\\' + givenFn + ' ' + angle + '=' + givenSgn + value.toTex() + '$ и $' + interval + '$.',
 			answers: answ,
+			preference: [preference1, preference2, factors],
 		});
 	}, 10000);
 })();
