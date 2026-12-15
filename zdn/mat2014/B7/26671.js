@@ -20,15 +20,15 @@ switch(sl(1,3)){
 		b=[-10,10].iz();
 		d=-b;
 		x=sluchch(1,9,0.1).pm();
-		NOD1 = (c-b).nod((b*x).ts());
-		NOD2 = (c-d).nod((d*x).ts());
+		NOD1 = (c-b).nod(Math.round(b*x));
+		NOD2 = (c-d).nod(Math.round(d*x));
 		break;
 	case 3:
 		b=slKrome(c,-9,9);
 		d=slKrome(b,-9,9);
 		x=sluchch(-9,9);
 		NOD1 = (c-b).nod(b*x);
-		NOD2 = (c-d).nod(d*x);
+		NOD2 = (c-d).nod(d*x) || 1;
 		break;
 }
 
