@@ -9,7 +9,7 @@
 		let arr2 = ['sin', 'cos'][rand1];
 		let [forbidMinY, forbidMaxY] = [1 - rand2, rand2];
 
-		
+
 		let a = sl(1, 99);
 		let b = sl(a+1, 100);
 		let c = sl(1, 100);
@@ -27,7 +27,7 @@
 			forbidMaxY,
 			preference: [preference1, preference2],
 		});
+		NAtask.modifiers.beautifyAlgebraicNotation();
 	}, 10000);
 })();
 //26695
-
