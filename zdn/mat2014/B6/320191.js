@@ -10,8 +10,12 @@
 		let preference = ['inAuditorium', 'notInAuditorium'];
 		let inOrNotIn = getSelectedPreferenceFromList(key, preference);
 
-		let place = ['олимпиаде', 'экзамене', 'вступительном испытании', 'всероссийской проверочной работе',
-			'всероссийском диктанте'
+		const [place, object] = [
+			['олимпиаде', 'олимпиаду'],
+			['экзамене', 'экзаменационную работу'],
+			['вступительном испытании', 'работу'],
+			['всероссийской проверочной работе', 'проверочную работу'],
+			['всероссийском диктанте', 'диктант'],
 		].iz();
 		let subject;
 		if (place == 'всероссийском диктанте') {
@@ -24,27 +28,25 @@
 		let numbersOfPlace = sl(3, 10);
 		let num = ['двух', 'трёх', 'четырёх', 'пяти', 'шести', 'семи', 'восьми', 'девяти', 'десяти'];
 
-		let numbersOfPartic = sl(100, 1000);
-		let particInOne = sl(10, numbersOfPartic / numbersOfPlace - 1);
-
-		let answers;
-		if (inOrNotIn)
-			answers = (particInOne * (numbersOfPlace - 1)) / numbersOfPartic;
-		else
-			answers = (numbersOfPartic - particInOne * (numbersOfPlace - 1)) / numbersOfPartic;
-
-
+		// В B5214D и D150cA в запасной аудитории вдвое больше или вдвое меньше участников.
+		const numbersOfPartic = sl(10, 100) * 10;
+		const regularRooms = numbersOfPlace - 1;
+		const particInOne = sl(Math.ceil(numbersOfPartic / (regularRooms + 2)),
+			Math.floor(numbersOfPartic / (regularRooms + 0.5)));
+		const regular = particInOne * regularRooms;
+		const answers = (inOrNotIn ? regular : numbersOfPartic - regular) / numbersOfPartic;
 		genAssertZ1000(answers * 10, 'Кривой ответ');
+
 		NAtask.setTask({
 			text: 'На ' + place + ' по ' + subject + ' ' + numbersOfPartic + ' участников разместили в ' + num[
 					numbersOfPlace - 2] +
 				' аудиториях. ' +
-				'В первых ' + num[numbersOfPlace - 3] + ' удалось разместить по ' + particInOne +
-				' человек, оставшихся перевели в запасную аудиторию в другом корпусе. ' +
-				'Найдите вероятность того, что случайно выбранный участник писал ' + '<b>не</b>'.esli(inOrNotIn) +
+				'В первых ' + num[numbersOfPlace - 3] + ' удалось разместить по ' + chislitlx(particInOne, 'человек') +
+				', оставшихся перевели в запасную аудиторию в другом корпусе. ' +
+				'Найдите вероятность того, что случайно выбранный участник писал ' + object + ' <b>не</b>'.esli(inOrNotIn) +
 				' в запасной аудитории.',
 			answers,
-			preference: preference
+			preference: [preference]
 		});
 	});
 })();
