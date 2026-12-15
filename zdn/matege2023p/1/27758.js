@@ -9,7 +9,7 @@
 		let angleCBD = sl(91, 160) / 2;
 		let angleBDC = 180 - angleC - angleCBD;
 		let angleA = 180 - angleC - 2*angleCBD;
-		
+
 		genAssert(angleA > 0, 'Слишком большие углы');
 
 		let vertices = om.latbukv.slice(0,4);
@@ -54,6 +54,7 @@
 			analys: '',
 			preference,
 		});
+		NAtask.modifiers.allDecimalsToStandard(true);
 		NAtask.modifiers.variativeABC(vertices);
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
