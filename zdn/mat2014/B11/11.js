@@ -2,7 +2,7 @@
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
 		'use strict';
-		let key = '26755';
+		let key = nabor.preferences?.['11'] ? '11' : '26755';
 		let preference1 = ['integer', 'not_integer'];
 		let preference2 = ['double_angle', 'reduction_formula'];
 		let preference3 = ['with_tg_ctg', 'without_tg_ctg'];
