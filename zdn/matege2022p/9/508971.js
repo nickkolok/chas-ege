@@ -10,11 +10,13 @@
 		let preference = ['functionOfX', 'valueX'];
 		let randFind = getSelectedPreferenceFromList(key, preference);
 
-		let a = sluchch(1, 6).pm();
+		const shifts = ['withA', 'withoutA'];
+		const a = getSelectedPreferenceFromList(key, shifts) ? 0 : sluchch(1, 6).pm();
+		let find, answ;
 		let k = sluchch(1, 8).pm();
 		let chisl = sluchch(1, 30, 0.5).pm();
 		genAssertZ1000(f(chisl));
-		genAssert(Math.abs(f(chisl)) >= 8);
+		genAssert(a ? Math.abs(f(chisl)) >= 8 : Math.abs(chisl) >= 8);
 
 		if (randFind) {
 			answ = chisl;
@@ -62,10 +64,10 @@
 			ctx.drawLine(-a, -9, -a, 9);
 		};
 		NAtask.setTask({
-			text: `На рисунке изображён график функции $f(x)=\\frac{k}{x${`+a`}}$. Найдите ${find}.`,
+			text: `На рисунке изображён график функции $f(x)=\\frac{k}{x${a ? '+a' : ''}}$. Найдите ${find}.`,
 			answers: answ,
 			analys: `$f(x)=\\frac {${k}}{` + (`x+` + a).replace('+0', '').plusminus() + `}$`,
-			preference,
+			preference: [preference, shifts],
 		});
 		NAtask.modifiers.allDecimalsToStandard(true);
 		NAtask.modifiers.addCanvasIllustration({
