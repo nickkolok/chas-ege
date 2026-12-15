@@ -18,8 +18,11 @@
 
 		let x1 = sluchch(-6, 6);
 		let y1 = sluchch(-7, 6);
-		let x2 = sluchch(-10, 10);
-		let y2 = sluchch(9, 20).pm();
+		let x2 = slKrome(0, -10, 10);
+		genAssert(x1 !== 0 && x1 !== x2);
+		// Для гиперболы без сдвига обе точки удовлетворяют xy = k₂.
+		let y2 = randB ? x1 * y1 / x2 : sluchch(9, 20).pm();
+		genAssert(Number.isInteger(y2) && Math.abs(y2) >= 9 && Math.abs(y2) <= 20);
 
 		let k1 = (y1 - y2) / (x1 - x2);
 		genAssert(k1);
