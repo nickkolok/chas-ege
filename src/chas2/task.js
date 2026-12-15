@@ -1413,6 +1413,8 @@ chas2.task = {
 
 	setCorrespondenceTask: function({ left, right, text, leftHeader, rightHeader, postText, autoLaTeXLeft, autoLaTeXRight, preference, analys }) {
 
+		genAssert(new Set(right).size === right.length, 'setCorrespondenceTask: в правом столбце есть повторяющиеся элементы');
+		left.forEach(item => genAssert(right.includes(item.solution), 'setCorrespondenceTask: solution левого элемента отсутствует в правом столбце'));
 		left.shuffle();
 		let shuffledSolutions = [...right].shuffle();
 		let leftCol = '';
@@ -1866,8 +1868,8 @@ chas2.task = {
 	 * @param {String}  o.rightEnd mathjs-запись правого конца отрезка
 	 * @param {Number}  o.primaryStep шаг первичного перебора значений x, по умолчанию 0.001
 	 * @param {Number}  o.secondaryStep шаг вторичного перебора значений x, по умолчанию o.primaryStep.sqr()
-	 * @param {Boolean}  o.forbidMinY запретить спрашивать минимум
-	 * @param {Boolean}  o.forbidMaxY запретить спрашивать максимум
+	 * @param {Boolean|0|1}  o.forbidMinY запретить спрашивать минимум
+	 * @param {Boolean|0|1}  o.forbidMaxY запретить спрашивать максимум
 	 * @param {Boolean}  o.forbidAnalys запретить писать решение (если оно кривое)
 	 * @param {Boolean}  o.forbidOpenEnds запретить полуинтервалы и интервалы, спрашивать только про отрезок (в ФИПИ так)
 	 * @param {Boolean}  o.simplifyConstant упростить константы силами mathjs - численно
@@ -1941,10 +1943,10 @@ chas2.task = {
 		genAssertNonempty(whatToFind, 'Искать-то нечего!');
 
 		switch(true){
-			case o.forbidMinY:
+			case Boolean(o.forbidMinY):
 				whatToFind = 'max';
 				break;
-			case o.forbidMaxY:
+			case Boolean(o.forbidMaxY):
 				whatToFind = 'min';
 				break;
 			default:
