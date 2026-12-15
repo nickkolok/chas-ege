@@ -85,3 +85,35 @@ jobs:
         gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
           --title "devel bundle @ ${GITHUB_SHA:0:9}" \
           --notes "Автосборка build/lib (chas-uijs.js, chas-lib.js) из devel @ ${GITHUB_SHA}. Не минифицировано. Тег rolling: прямые ссылки всегда на свежую сборку; точный коммит — здесь и в заголовке."
+
+  lint-zdn:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch diff base (shallow, 1 commit)
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+          else
+            BEFORE="${{ github.event.before }}"
+            # Первый пуш в ветку — before состоит из нулей
+            if echo "$BEFORE" | grep -qE '^0+$'; then
+              echo "Initial push — will check all files."
+              echo "LINT_ALL=1" >> "$GITHUB_ENV"
+            else
+              git fetch --depth=1 origin "$BEFORE"
+            fi
+          fi
+
+      - name: Lint changed files in zdn/
+        run: |
+          if [ "${LINT_ALL:-0}" = "1" ]; then
+            ./dev/lint-zdn.sh --all
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            ./dev/lint-zdn.sh "${{ github.event.pull_request.base.sha }}"
+          else
+            ./dev/lint-zdn.sh "${{ github.event.before }}"
+          fi
