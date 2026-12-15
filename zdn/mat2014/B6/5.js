@@ -8,7 +8,7 @@
 		var d = sluchch(2, a / 3 - 2);
 		var g = a - b - c - d;
 		var f = [b, c, d, g];
-		
+
 		f.forEach((elem) => genAssert(elem > 0));
 		var t1 = sluchiz(om.strany.re, 4);
 		const countries = ['first', 'last'];
