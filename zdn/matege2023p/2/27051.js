@@ -1,7 +1,9 @@
 (function() {
 	retryWhileError(function() {
+			const answerForms = ['directAnswer', 'scaledAnswer'];
+			const direct = getSelectedPreferenceFromList('27051', answerForms) === 0;
 			NAinfo.requireApiVersion(0, 2);
-			
+
 			let key = '27051';
 			let preference1 = ['volume', 'sideSurfaceArea'];
 			let preference2 = ['findValueInCone', 'findValueInCylinder'];
@@ -22,10 +24,21 @@
 				['объём', cyl.volume / Math.PI, cone.volume / Math.PI],
 				['площадь боковой поверхности', cyl.sideSurfaceArea / Math.PI, cone.sideSurfaceArea / Math.PI]
 			][randCondition];
-			
+
+			if (direct) {
+				const unit = sl(1, 50);
+				// Отношение объёмов равно 3, боковых площадей — √2.
+				if (!randCondition) {
+					nameFigura = [nameFigura[0], 3 * unit, unit];
+				} else {
+					nameFigura = randCFind
+						? [nameFigura[0], 2 * unit, unit * Math.SQRT2]
+						: [nameFigura[0], unit * Math.SQRT2, unit];
+				}
+			}
 			let valueFigura = nameFigura[1 + randCFind];
 			if(!valueFigura.isZ()){
-				valueFigura = valueFigura.pow(2).texsqrt(1);
+				valueFigura = Math.round(valueFigura ** 2).texsqrt(1);
 			}
 
 			let paint1 = function(ctx) {
@@ -39,7 +52,7 @@
 				//цилиндр
 				ctx.drawEllipse(0, -height / 2, radius, 40, 0, 0, 2 * Math.PI);
 				ctx.drawEllipse(0, height / 2, radius, 40, 0, 0, Math.PI);
-				
+
 				ctx.setLineDash([4, 5]);
 				ctx.drawEllipse(0, height / 2, radius, 40, 0, Math.PI, 2 * Math.PI);
 
@@ -63,9 +76,10 @@
 					nameFigura[0].toZagl() + ' ' + ['цилиндра', 'конуса'][randCFind] + ' ' + ['равен', 'равна'][randCondition] +
 					' $' + valueFigura + '$. Найдите ' + nameFigura[0] + ' ' + ['конуса', 'цилиндра'][randCFind] + '.',
 				answers: nameFigura[2 - randCFind],
-				preference: [preference1, preference2],
+				preference: [preference1, preference2, answerForms],
 			});
-			NAtask.modifiers.multiplyAnswerBySqrt(13);
+			if (!direct)
+				NAtask.modifiers.multiplyAnswerBySqrt(13);
 			NAtask.modifiers.allDecimalsToStandard(true);
 			NAtask.modifiers.assertSaneDecimals();
 			NAtask.modifiers.addCanvasIllustration({
