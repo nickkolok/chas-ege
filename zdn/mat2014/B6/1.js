@@ -4,22 +4,17 @@
 		NAinfo.requireApiVersion(0, 0);
 		let key = window.nomer === 283467 ? '283467' : '1';
 
-		let preference1 = ['two_tosses', 'three_tosses', 'four_tosses'];
-		let preference2 = ['equal', 'more', 'less', 'moreOrEqual', 'lessOrEqual'];
-		// Количество бросков (2-4)
-		let totalTosses = getListedPreference(key, preference1.map((pref, index) => ({
-			preference: pref,
-			preferenceValue: index + 2
-		})), sl(preference1.length - 1) + 2);
-
-		// Количество успешных исходов (включая 0)
-		let successfulTosses = sl(0, totalTosses);
-
-		// Тип сравнения
-		let comparisonType = getListedPreference(key, [...preference2.map((pref, index) => ({
-			preference: pref,
-			preferenceValue: index,
-		})), {preference: 'lesseOrEqual', preferenceValue: preference2.indexOf('lessOrEqual')}], (totalTosses == successfulTosses || successfulTosses == 0) ? 0 : sl(preference2.length-1));
+		const tosses = ['two_tosses', 'three_tosses', 'four_tosses'];
+		const comparisons = ['equal', 'more', 'less', 'moreOrEqual', 'lessOrEqual'];
+		const sides = ['heads', 'tails'];
+		const totalTosses = getSelectedPreferenceFromList(key, tosses) + 2;
+		const counts = ['zero', 'one', 'two', 'three', 'four'].slice(0, totalTosses + 1);
+		const successfulTosses = getSelectedPreferenceFromList(key, counts);
+		const selected = (nabor.preferences && nabor.preferences[key]) || [];
+		const extreme = successfulTosses === 0 || successfulTosses === totalTosses;
+		const hasComparison = comparisons.some(pref => selected.includes(pref));
+		const comparisonType = extreme && !hasComparison ? 0 : getSelectedPreferenceFromList(key, comparisons);
+		const side = window.moneta[getSelectedPreferenceFromList(key, sides)];
 
 		// Варианты формулировки количества выпадений
 		const resultOptions = [
@@ -68,10 +63,10 @@
 
 		NAtask.setTask({
 			text: (`В случайном эксперименте симметричную монету бросают ${chislitlx(totalTosses, `раз`, `$`)}. ` +
-				`Какова вероятность того, что ${window.moneta.iz()} выпадет ${outcomeDescription}?`).replace(/выпадет ни разу/, 'ни разу не выпадет'),
+				`Какова вероятность того, что ${side} выпадет ${outcomeDescription}?`).replace(/выпадет ни разу/, 'ни разу не выпадет'),
 			answers: probability,
 			authors: ['Авдеев Николай', 'Суматохина Александра'],
-			preference: [preference1, preference2],
+			preference: [tosses, comparisons, sides, counts],
 		});
 	}, 1000);
 })();
@@ -84,4 +79,3 @@
 // 6EF6E1
 // F07186
 // 99ADE8
-
