@@ -1,14 +1,18 @@
 (function() {
 	retryWhileError(function() {
+		const answerForms = ['directAnswer', 'scaledAnswer'];
+		const direct = getSelectedPreferenceFromList('245341', answerForms) === 0;
 
 		let key = '245341';
 		let preference = ['volumeOfPyramid', 'volumeOfPrism'];
 		let randQuestion = getSelectedPreferenceFromList(key, preference);
 		let randReverse = sl1();
 
+		// Многогранник занимает две трети объёма призмы.
+		const area = sl(2, 30) * 3;
 		let prism = new RegularPrism({
 			height: sl(10, 100),
-			baseSide: sl(10, 100)*[(3).sqrt(), 1][randQuestion],
+			baseSide: direct && !randQuestion ? Math.sqrt(4 * area / Math.sqrt(3)) : sl(10, 100)*[(3).sqrt(), 1][randQuestion],
 			numberSide: 3
 		});
 
@@ -78,18 +82,19 @@
 			][randQuestion],
 			questions: [{
 				text: 'объём',
-				answers: [pyr.volume, prism.volume][randQuestion],
+				answers: direct && !randQuestion ? 2 * area * prism.height / 3 : [pyr.volume, prism.volume][randQuestion],
 			}, ],
 			postquestion: [' многогранника, ' +
 				'вершинами которого являются вершины $' + vert.shuffleJoin(', ') +
 				'$ правильной треугольной призмы ' +
-				'$ABCA_1B_1C_1$, площадь основания которой равна $' + (prism.baseArea.pow(2)).texsqrt(1) + '$, а боковое ребро равно $' + prism.height +
+				'$ABCA_1B_1C_1$, площадь основания которой равна $' + (direct ? area : (prism.baseArea.pow(2)).texsqrt(1)) + '$, а боковое ребро равно $' + prism.height +
 				'$', ' прямой призмы с вершинами $' + ['A', 'B', 'C', 'A_1', 'B_1', 'C_1'].shuffleJoin(', ') + '$'
 			][randQuestion] + '.',
 			author: ['Суматохина Александра'],
-			preference,
+			preference: [preference, answerForms],
 		});
-		NAtask.modifiers.multiplyAnswerBySqrt(12);
+		if (!direct || randQuestion)
+			NAtask.modifiers.multiplyAnswerBySqrt(12);
 		NAtask.modifiers.allDecimalsToStandard(true);
 		NAtask.modifiers.assertSaneDecimals();
 		NAtask.modifiers.variativeABC(letter);
