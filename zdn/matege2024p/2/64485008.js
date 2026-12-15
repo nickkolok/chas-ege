@@ -1,5 +1,7 @@
 (function() {
 	retryWhileError(function() {
+		const answerForms = ['directAnswer', 'scaledAnswer'];
+		const direct = getSelectedPreferenceFromList('64485008', answerForms) === 0;
 		NAinfo.requireApiVersion(0, 2);
 		let letter = om.latbukv.iz(2);
 		letter = letter.map((element) => element.toLowerCase());
@@ -51,6 +53,9 @@
 		genAssert(finalyVector.production(), 'Слишком простой вектор');
 		let answ = finalyVector.map((elem) => elem.pow(2)).sum().sqrt();
 
+		if (direct)
+			genAssert(Number.isInteger(answ));
+
 		let resultExpr = condition.slag().plusminus();
 
 		let paint1 = function(ctx) {
@@ -89,6 +94,7 @@
 		};
 
 		NAtask.setTask({
+			preference: answerForms,
 			text: 'На координатной плоскости изображены векторы ' + ['$\\overrightarrow{' + letter[0] + '}$',
 					'$\\overrightarrow{' + letter[1] + '}$',
 				].shuffle().joinWithConjunction() +
@@ -99,7 +105,8 @@
 			'$\\overrightarrow{' + letter[1] + '}(' + coordB[0].ts() + ' ;' + coordB[1].ts() + ')$',
 			author: 'Суматохина Александра',
 		});
-		NAtask.modifiers.multiplyAnswerBySqrt(13);
+		if (!direct)
+			NAtask.modifiers.multiplyAnswerBySqrt(13);
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
 			height: 400,
