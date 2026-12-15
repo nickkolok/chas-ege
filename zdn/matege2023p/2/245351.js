@@ -3,8 +3,10 @@
 	lx_declareClarifiedPhrase('диаметр', 'основания');
 	lx_declareClarifiedPhrase('радиус', 'основания');
 	lx_declareClarifiedPhrase('площадь', ' боковой поверхности');
-	
+
 		retryWhileError(function() {
+		const answerForms = ['directAnswer', 'scaledAnswer'];
+		const direct = getSelectedPreferenceFromList('245351', answerForms) === 0;
 		NAinfo.requireApiVersion(0, 2);
 		let key = '245351';
 		let preference1 = ['questionSphere', 'questionCone'];
@@ -13,7 +15,7 @@
 		let randFind = getSelectedPreferenceFromList(key, preference1);
 		let randGivenForCone = getSelectedPreferenceFromList(key, preference2);
 		let randGivenForSphere = getSelectedPreferenceFromList(key, preference3);
-		
+
 		let sphere = new Sphere(sl(1, 100) * [1, (2).sqrt()][Number(randFind && !(randGivenForCone == 2 && randGivenForSphere == 1))]);
 		let cone = new Cone({
 			radius: sphere.radius,
@@ -27,28 +29,34 @@
 			['образующая', cone.generatrix],
 			['площадь основания', cone.baseArea]
 		][randGivenForCone];
-		
+
 		if(randFind == 0 && randGivenForCone == 3){
 			nameCone[1] = nameCone[1].pow(2).texsqrt(1);
 		} else if(randFind == 0) {
 			nameCone[1] = nameCone[1].texpi();
 		}
-		
-		
-		
+
+
+
 		let nameSphere = [
 			['площадь поверхности', sphere.surfaceArea],
 			['объём', sphere.volume],
 			['радиус', sphere.radius],
 		][randGivenForSphere];
-		
+
 		if(randFind == 1 &&  randGivenForCone == 3) {
 			nameSphere[1] = nameSphere[1].pow(2).texsqrt(1);
 		} else if(randFind == 1) {
 			nameSphere[1] = nameSphere[1].texpi();
 		}
-		
-		
+
+
+
+		if (direct && randGivenForCone === 2 && randGivenForSphere === 1) {
+			// Радиус основания и высота конуса равны радиусу шара.
+			nameCone[1] = sl(1, 50);
+			nameSphere[1] = 4 * nameCone[1];
+		}
 
 		let paint1 = function(ctx) {
 
@@ -78,7 +86,7 @@
 			text: ['Около конуса описана сфера (сфера содержит окружность основания конуса и его вершину)',
 				'Конус вписан в шар (см. рисунок)'
 			].iz() + '. ' + ['Центр сферы совпадает с центром основания конуса',
-				' Радиус основания конуса равен радиусу шара'
+				'Радиус основания конуса равен радиусу шара'
 			].iz() + '. ' + [
 				nameCone[0].toZagl() + ' конуса ' + ['равен', 'равна'][sklonlxkand(nameCone[0]).rod] + ' $' +
 				nameCone[1] + '$. Найдите ' + sklonlxkand(nameSphere[0]).ve + ' шара',
@@ -87,9 +95,9 @@
 				' конуса'
 			][randFind] + '.',
 			answers: [nameSphere[1], nameCone[1]][randFind],
-			preference: [preference1, preference2, preference3],
+			preference: [preference1, preference2, preference3, answerForms],
 		});
-		
+
 		NAtask.modifiers.multiplyAnswerByPI();
 		NAtask.modifiers.allDecimalsToStandard(true);
 		NAtask.modifiers.assertSaneDecimals();
