@@ -8,7 +8,7 @@
 
 		let preference2 = ['sin', 'cos', 'tg', 'ctg'];
 		preference2.splice(rand1, 1); // убираем выбранный первой вариацией
-		if (rand1 > 1) { // если оказалася tg или ctg, то убираем дополнительно 
+		if (rand1 > 1) { // если оказалася tg или ctg, то убираем дополнительно
 			preference2.pop();
 		}
 		let rand2 = getSelectedPreferenceFromList(key, preference2);
