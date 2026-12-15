@@ -21,7 +21,7 @@
 				f.ts()
 			],
 		].shuffle();
-		
+
 	genAssertZ1000(f);
 
 	chas2.task.setTask({
