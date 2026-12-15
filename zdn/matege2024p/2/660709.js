@@ -1,5 +1,7 @@
 (function() {
 	retryWhileError(function() {
+		const answerForms = ['directAnswer', 'scaledAnswer'];
+		const direct = getSelectedPreferenceFromList('660709', answerForms) === 0;
 		NAinfo.requireApiVersion(0, 2);
 
 		let vectorsName = window.smallLatinLetters.iz(2);
@@ -21,9 +23,13 @@
 		genAssert(finalyVector.production(), 'Слишком простой вектор');
 		let answ = finalyVector.map((elem) => elem.pow(2)).sum().sqrt();
 
+		if (direct)
+			genAssert(Number.isInteger(answ));
+
 		let resultExpr = condition.shuffle().slag().plusminus();
 
 		NAtask.setTask({
+			preference: answerForms,
 			text: 'Даны векторы $\\vec{' + vectorsName[0] + '} = ( ' + vectA.join(';') + ' )$, $\\vec{' + vectorsName[1] +
 				'} = ( ' +
 				vectB.join(';') +
@@ -32,7 +38,8 @@
 			answers: answ,
 			analys: '$' +resultExpr + '=(' + finalyVector.join('; ') + ')$',
 		});
-		NAtask.modifiers.multiplyAnswerBySqrt(13, {useMultiples: true});
+		if (!direct)
+			NAtask.modifiers.multiplyAnswerBySqrt(13, {useMultiples: true});
 	}, 1000);
 })();
 
