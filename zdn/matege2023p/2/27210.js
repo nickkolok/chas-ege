@@ -11,17 +11,23 @@
 		// в сантиметрах» (ФИПИ 40EDBF, все 10 заданий группы). Про площадь поверхности — три:
 		// так же (ФИПИ 6E952C), «…длины рёбер (в сантиметрах)» (ФИПИ 6DF52F) и «Цифры на рисунке…»
 		// (ФИПИ 4FA3F3). Оттуда взята только формулировка: фигуры у этих заданий про площадь
-		// другие (П- и С-образные), ступеньки среди них нет
-		let preferenceVariant = [
-			['объём', 'многогранник'],
-			['объём', 'деталь'],
-			['площадь поверхности', 'многогранник'],
-			['площадь поверхности', 'деталь'],
-			['площадь поверхности', 'деталь, в скобках'],
-			['площадь поверхности', 'деталь, цифры'],
-		].map((pair) => pair.join(': '));
-		let [question, wording] = preferenceVariant[getSelectedPreferenceFromList(key, preferenceVariant)].split(': ');
-		let isDetail = wording !== 'многогранник';
+		// другие (П- и С-образные), ступеньки среди них нет.
+		// Метки preference — идентификаторы (как в 27193). Признаки варианта — по метке:
+		// isVolume — вопрос про объём (иначе про площадь поверхности), isDetail — «Деталь имеет форму…»
+		// (иначе «Найдите … многогранника»), digits — «Цифры на рисунке…», cmInBrackets — «(в сантиметрах)»
+		let variants = {
+			volumePolyhedron: {isVolume: true, isDetail: false},
+			volumeDetail: {isVolume: true, isDetail: true},
+			surfaceAreaPolyhedron: {isVolume: false, isDetail: false},
+			surfaceAreaDetail: {isVolume: false, isDetail: true},
+			surfaceAreaDetailCmInBrackets: {isVolume: false, isDetail: true, cmInBrackets: true},
+			surfaceAreaDetailDigits: {isVolume: false, isDetail: true, digits: true},
+		};
+		let preferenceVariant = Object.keys(variants);
+		let variant = variants[preferenceVariant[getSelectedPreferenceFromList(key, preferenceVariant)]];
+		let isVolume = variant.isVolume;
+		let isDetail = variant.isDetail;
+		let question = isVolume ? 'объём' : 'площадь поверхности';
 
 		// Нижний параллелепипед a × d × (H − c), на нём в заднем левом углу
 		// верхний параллелепипед w × e × c; H — общая высота.
@@ -70,7 +76,7 @@
 			});
 		};
 
-		let answer = question === 'объём' ? polyhedron.volume() : polyhedron.surfaceArea();
+		let answer = isVolume ? polyhedron.volume() : polyhedron.surfaceArea();
 
 		// Решение: многогранник — нижний параллелепипед a × d × (H − c) и верхний w × e × c
 		let analys = 'Многогранник составлен из двух прямоугольных параллелепипедов: ' +
@@ -83,7 +89,7 @@
 		let lowerArea = lower.surfaceArea;
 		let upperArea = upper.surfaceArea;
 		let contactArea = 2 * w * e;
-		if (question === 'объём') {
+		if (isVolume) {
 			genAssert(lowerVolume + upperVolume === answer, 'решение расходится с ответом');
 			analys += 'Объём многогранника равен сумме их объёмов: ' +
 				'$' + a + '\\cdot' + d + '\\cdot' + zStep + '+' + w + '\\cdot' + e + '\\cdot' + c + '=' +
@@ -98,13 +104,13 @@
 				lowerArea + '+' + upperArea + '-' + contactArea + '=' + answer + '$' + (isDetail ? ' см$^2$' : '') + '.';
 		}
 
-		let text = wording === 'многогранник' ?
-			'Найдите ' + question + ' многогранника, изображённого на рисунке (все двугранные углы прямые).' :
+		let text = isDetail ?
 			'Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). ' +
-			(wording === 'деталь, цифры' ? 'Цифры' : 'Числа') + ' на рисунке обозначают длины рёбер ' +
-			(wording === 'деталь, в скобках' ? '(в сантиметрах)' : 'в сантиметрах') + '. ' +
+			(variant.digits ? 'Цифры' : 'Числа') + ' на рисунке обозначают длины рёбер ' +
+			(variant.cmInBrackets ? '(в сантиметрах)' : 'в сантиметрах') + '. ' +
 			'Найдите ' + question + ' этой детали. ' +
-			'Ответ дайте в ' + (question === 'объём' ? 'кубических' : 'квадратных') + ' сантиметрах.';
+			'Ответ дайте в ' + (isVolume ? 'кубических' : 'квадратных') + ' сантиметрах.' :
+			'Найдите ' + question + ' многогранника, изображённого на рисунке (все двугранные углы прямые).';
 
 		NAtask.setTask({
 			text: text,
