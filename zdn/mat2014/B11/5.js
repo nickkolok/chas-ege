@@ -1,7 +1,7 @@
 (function() {
 	retryWhileError(function() {
 		'use strict';
-	let key = '26738';
+	let key = nabor.preferences?.['5'] ? '5' : '26738';
 	let preference = ['same_base', 'diff_base'];
 	let rand = getSelectedPreferenceFromList(key, preference);
 
@@ -27,6 +27,7 @@
 	chas2.task.setTask({
 		text: ('Найдите значение выражения $$' + m[0][0] + '^{' + m[0][1] + '}\\cdot' + m[1][0] + '^{' + m[1][1] + '}$$').plusminus(),
 		answers: a.pow(z),
+		preference,
 		tags: {
 			'log': 0,
 			'prz': 0,
