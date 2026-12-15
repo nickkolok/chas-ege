@@ -1,7 +1,7 @@
 (function () {
 	retryWhileError(function () {
 		NAinfo.requireApiVersion(0, 2);
-		
+
 		let key = nabor.preferences?.['311680'] ? '311680' : '340586';
 		let preference = ['findAngleC', 'findExternalAngleB'];
 		let rand = getSelectedPreferenceFromList(key, preference);
@@ -44,7 +44,7 @@
 			ctx.scale(1, -1);
 			ctx.font = "20px liberation_sans";
 			points.forEach((elem, i) => ctx.fillText(letters[i], elem.x, -elem.y + ((i < points.length / 2) ? 25 : -5)));
-			
+
 			if(rand == 1){
 				ctx.fillText(letters[3], 160, -points[1].y + 25);
 			}
@@ -54,7 +54,7 @@
 			text: `В `,
             questions: [[{
                 text: `равнобедренном треугольнике $ABC$ с основанием $AB$
-            внешний угол при вершине $B$ равен $${externalAngleB}^{\\circ}$. 
+            внешний угол при вершине $B$ равен $${externalAngleB}^{\\circ}$.
             Найдите величину угла $${letters.slice(0, 3).permuteCyclic(-1).randomReverse().join('')}$.`,
                 answers: angleC,
             }, {
@@ -64,7 +64,7 @@
             ][rand]],
 			postquestion: ` Ответ дайте в градусах.`,
 			authors: ['Александра Суматохина'],
-			preference, 
+			preference,
 		});
 		NAtask.modifiers.variativeABC(letters);
 
