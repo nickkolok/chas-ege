@@ -8,11 +8,11 @@ retryWhileUndefined(function() {
 	function fp(x) {
 		return k * x + d;
 	}
-	
+
 	let key = '27505';
 	let preference = ['kMoreZero', 'kLessZero'];
 	let rand = getSelectedPreferenceFromList(key, preference);
-	
+
 	let a = sl(1, 20).pm()/10;
 	let b = sluchch(0, 10).pm();
 	let c = sluchch(0, 10).pm();
@@ -21,27 +21,28 @@ retryWhileUndefined(function() {
 	let y0 = f(x0);
 	if (D.isPolnKvadr() || Math.abs(y0) > 3)
 		return;
-	let xk = sl(x0 - sl(0,4,0.1), x0 +sl(0,4,0.1) , 0.05);
+	// Целая абсцисса чаще даёт две узловые точки касательной.
+	let xk = sl1() ? sl(-5, 5) : sl(x0 - 4, x0 + 4, 0.05);
 	if (xk.abs() > 5)
 		return;
-		
+
 	if (xk.abs() > 0 && xk.abs() < 1)
 		return;
 	let yk = f(xk);
 	if (yk.abs() > 6 || (xk.isZ() && yk.isZ()) || yk.abs() < 1)
 		return;
-	let k = (2 * a * xk + b);
+	let k = +(2 * a * xk + b).toFixed(10);
 	if (!k || !(k * 100).isZ())
 		return;
-	
+
 	if (rand == 0 && k < 0) {
 		return;
 	}
-	
+
 	if (rand == 1 && k > 0) {
 		return;
 	}
-		
+
 	let d = -xk * (2 * a * xk + b) + yk;
 	let pointsP = intPoints(fp, {
 		minX: -5,
