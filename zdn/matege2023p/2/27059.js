@@ -5,13 +5,15 @@
 	lx_declareClarifiedPhrase('площадь', 'сечения шара плоскостью, проходящей через центр');
 
 	retryWhileError(function() {
-		
+		const answerForms = ['directAnswer', 'scaledAnswer'];
+		const direct = getSelectedPreferenceFromList('27059', answerForms) === 0;
+
 		let key = '27059';
 		let preference1 = ['givenRadius', 'givenDiameter', 'givenCircumference', 'givenGreatCircleArea', 'givenCrossSectionalArea', 'givenSurfaceArea', 'givenVolume'];
 		let preference2 = ['findRadius', 'findDiameter', 'findCircumference', 'findGreatCircleArea', 'findCrossSectionalArea', 'findSurfaceArea', 'findVolume'];
 		let randGiven = getSelectedPreferenceFromList(key, preference1);
 		let randFind = getSelectedPreferenceFromList(key, preference2);
-		
+
 		genAssert(randGiven!=randFind, 'Дано и вопрос совпадают');
 
 		let radius = sl(1, 50);
@@ -26,18 +28,23 @@
 		];
 
 		if (!(radius % 3)){
-			variable.push(['объём', 4 * radius.pow(3) / 3 + '\\pi']);} 
+			variable.push(['объём', 4 * radius.pow(3) / 3 + '\\pi']);}
 		else {
 			genAssert(!(randGiven== 6 || randFind== 6), 'Объем не определен');
 		}
 
+		if (direct && [3, 4, 5].includes(randGiven) && [3, 4, 5].includes(randFind)) {
+			const area = sl(1, 100);
+			variable[3][1] = variable[4][1] = area;
+			variable[5][1] = 4 * area;
+		}
 		let condition = [variable[randGiven], variable[randFind]];
 		let name = sklonlxkand(condition.T()[0]);
 		let value = condition.T()[1];
 		let answer = value[1];
 
 		let ps = '';
-		if (answer.includes('pi')) {
+		if (typeof answer === 'string' && answer.includes('pi')) {
 			answer = answer.replace('\\pi', '');
 			ps = 'Ответ разделите на $\\pi$.';
 		}
@@ -72,11 +79,11 @@
 		NAinfo.requireApiVersion(0, 2);
 		NAtask.setTask({
 			text: name[0].ie.toZagl() + ' шара'+','.esli(randGiven == 4)+' ' + ['равен', 'равна'][name[0].rod] + ' $' + value[0] + '$. ' +
-				'Найдите ' + name[1].ve + ' шара. ' + ps,
+				'Найдите ' + name[1].ve + ' шара.' + (' ' + ps).esli(ps),
 			answers: answer,
 			authors: ['Суматохина Александра'],
 			analys: name[1].ie.toZagl() + ': $' + value[1] + '$',
-			preference: [preference1, preference2],
+			preference: [preference1, preference2, answerForms],
 		});
 		NAtask.modifiers.addCanvasIllustration({
 			width: 400,
