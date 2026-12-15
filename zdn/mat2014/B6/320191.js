@@ -5,7 +5,7 @@
 
 (function() {
 	retryWhileError(function() {
-		
+
 		let key = '320191';
 		let preference = ['inAuditorium', 'notInAuditorium'];
 		let inOrNotIn = getSelectedPreferenceFromList(key, preference);
