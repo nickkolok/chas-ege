@@ -1,6 +1,6 @@
 (function() {
 	'use strict';
-	let key = '26652';
+	let key = nabor.preferences?.['5'] ? '5' : '26652';
 	let preference = ['frac', 'no_frac'];
 	let rand = getSelectedPreferenceFromList(key, preference);
 
@@ -20,6 +20,7 @@
 	}
 	chas2.task.setEquationTask({
 		parts: p,
+		preference,
 		roots: x,
 		enablePartsSubtraction: 1,
 		enablePartsExchange: 0,
@@ -27,7 +28,6 @@
 		tags: {
 			drs: 1
 		},
-		preference: preference, 
 	});
 })();
 
