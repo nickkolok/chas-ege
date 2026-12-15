@@ -2,7 +2,7 @@
 	'use strict';
 	NAinfo.requireApiVersion(0, 2);
 	
-	let key = '501205';
+	let key = nabor.preferences?.['6'] ? '6' : '501205';
 	let preference1 = ['power_2', 'power_3', 'power_4', 'power_5'];
 	let rand1 = getSelectedPreferenceFromList(key, preference1);
 	let preference2 = ['no_frac', 'inverse_frac', 'frac', 'reciprocalSquareRoot'];
