@@ -11,15 +11,11 @@
 		
 		f.forEach((elem) => genAssert(elem > 0));
 		var t1 = sluchiz(om.strany.re, 4);
-		let key = "5";
-		var v1 = getListedPreference(key, [{
-			preference: 'first',
-			preferenceValue: sl(2),
-		}, {
-			preference: 'last',
-			preferenceValue: 3,
-		}], 3);
-		var t2 = sluchiz(om.sport.pe)[0];
+		const countries = ['first', 'last'];
+		const selected = (nabor.preferences && nabor.preferences['5']) || [];
+		const known = selected.includes('first') && getSelectedPreferenceFromList('5', countries) === 0;
+		const v1 = known ? sl(2) : 3;
+		const t2 = ['гимнастике', 'лёгкой атлетике', 'тяжёлой атлетике'].iz();
 		genAssertZ1000(f[v1] / a);
 
 		NAtask.setTask({
@@ -27,10 +23,10 @@
 				b + ' из ' + t1[0] + ', ' + c + ' из ' + t1[1] + ', ' + d + ' из ' + t1[2] + ', остальные — из ' + t1[3] +
 				'. Порядок, в котором выступают спортсменки, определяется жребием. ' +
 				'Найдите вероятность того, что спортсменка, выступающая ' +
-				sluchiz(['первой', 'последней', 'предпоследней', 'второй', 'третьей', sluchch(4, a) + '-ой'])[0] +
+				sluchiz(['первой', 'последней', 'предпоследней', 'второй', 'третьей', sluchch(4, a) + '-й'])[0] +
 				', окажется из ' + t1[v1] + '.',
 			answers: f[v1] / a,
-			analys: '',
+			preference: [countries],
 		});
 	}, 100);
 })();
