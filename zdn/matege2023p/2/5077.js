@@ -6,8 +6,10 @@
 	lx_declareClarifiedPhrase('площадь', 'поверхности');
 
 	retryWhileError(function() {
+		const answerForms = ['directAnswer', 'scaledAnswer'];
+		const direct = getSelectedPreferenceFromList('5077', answerForms) === 0;
 		NAinfo.requireApiVersion(0, 2);
-		
+
 		let key = '5077';
 		let preference1 = ['questionCylinder', 'questionSphere'];
 		let preference2 = ['radiusCylinder', 'sideSurfaceAreaCylinder', 'volumeCylinder', 'diameterOrHeightCylinder', 'surfaceAreaCylinder'];
@@ -37,6 +39,13 @@
 			['объём', sphere.volume],
 			['диаметр', sphere.diameter]
 		][randSphere];
+
+		// Площади полных поверхностей и объёмы относятся как 3 : 2.
+		if (direct && ((randCylinder === 4 && randSphere === 1) || (randCylinder === 2 && randSphere === 2))) {
+			const unit = sl(1, 50);
+			nameCylinder[1] = 3 * unit;
+			nameSphere[1] = 2 * unit;
+		}
 
 		let paint1 = function(ctx) {
 
@@ -74,11 +83,11 @@
 				'Шар вписан в цилиндр. ' + nameSphere[0].toZagl() + ' шара ' + ['равен', 'равна'][sklonlxkand(
 					nameSphere[0]).rod] + ' $' + nameSphere[1].texpi() +
 				'$. Найдите ' + sklonlxkand(nameCylinder[0]).ve.replace('полнаю', 'полную') + ' цилиндра.',
-				' Цилиндр, ' + nameCylinder[0] + ' которого ' + ['равен', 'равна'][sklonlxkand(nameCylinder[0]).rod] +
+				'Цилиндр, ' + nameCylinder[0] + ' которого ' + ['равен', 'равна'][sklonlxkand(nameCylinder[0]).rod] +
 				' $' + nameCylinder[1].texpi() + '$, описан около шара. Найдите ' + sklonlxkand(nameSphere[0]).ve + ' шара.'
 			][randQuestion],
 			answers: [nameCylinder[1], nameSphere[1]][randQuestion],
-			preference:[preference1, preference2, preference3],
+			preference: [preference1, preference2, preference3, answerForms],
 		});
 		NAtask.modifiers.multiplyAnswerByPI();
 		NAtask.modifiers.allDecimalsToStandard(true);
