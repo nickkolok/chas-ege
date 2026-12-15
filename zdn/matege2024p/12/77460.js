@@ -9,7 +9,7 @@
 
 		let xsqrtx = ['x^(3/2)', 'x sqrt(x)'][rand1];
 		let [forbidMinY, forbidMaxY] = [1 - rand2, rand2];
-		
+
 		let a = sl(1, 30, 0.5).pm();
 		let b = sl(1, 30, 0.5);
 		let c = sl(1, 15);
@@ -29,7 +29,7 @@
 			forbidMaxY,
 			preference: [preference1, preference2],
 		});
+		NAtask.modifiers.beautifyAlgebraicNotation();
 	}, 10000);
 })();
 //77460
-
