@@ -24,7 +24,7 @@
 			['\\tg', '\\cos^2'],
 			['\\sin^2', '\\ctg']
 		];
-		
+
 		f = (rand3? f[0] : f = f[sl1()+1]).shuffle();
 
 		var vyr1 = [f[0] + at, f[1] + at].shuffle().join('\\cdot');
