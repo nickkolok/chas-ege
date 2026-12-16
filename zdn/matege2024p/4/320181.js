@@ -8,9 +8,14 @@
 	retryWhileError(function() {
 		'use strict';
 		NAinfo.requireApiVersion(0, 0);
-		const total = sl(5, 30);
-		const count = sl(2, Math.min(total - 1, 10));
-		genAssertZ1000(count / total);
+		const pairs = [];
+		for (let total = 5; total <= 30; total++) {
+			for (let count = 2; count < total && count <= 10; count++) {
+				if ((count * 1000) % total === 0)
+					pairs.push([total, count]);
+			}
+		}
+		const [total, count] = pairs.iz();
 
 		const person = sklonlxkand(['турист', 'пионер'].iz());
 		const initial = 'АБВДИКЛМНПРСТЮЯ'.split('').iz();
