@@ -8,7 +8,7 @@
 		let rand2 = getSelectedPreferenceFromList(key, preference2);
 		let [forbidMinY, forbidMaxY] = [1 - rand2, rand2];
 		let a = sl(2, 20);
-		let b = sl(1, 15);
+		let b = sl(2, 15);
 		let c = a;
 		
 		let pow = [a + 'log(x+' + b + ')', 'log((x+' + b + ')^' + c + ')'][rand1];
@@ -18,7 +18,8 @@
 			k = 0;
 			a = 1;
 		}
-		let l = -b + 1 + sl(0, 1.5, 0.5);
+		// Критическая точка 1 − b лежит внутри отрезка, а x + b > 0.
+		const l = 0.5 - b;
 		let arr1 = ['+', '-'].shuffle();	
 
 		NAtask.setMinimaxFunctionTask({
