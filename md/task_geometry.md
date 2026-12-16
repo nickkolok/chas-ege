@@ -68,6 +68,21 @@ ctx.signVertices(points, letters, {awayFrom: {x: 0, y: 0}, distance: 18});
 середина её габаритов переносится в середину поля
 (без этой опции на месте остаётся начало координат).
 
+В `autoScale()` можно передавать не только точки, но и окружность — `Circle`
+или объект `{center: {x, y}, radius}` (только в 2D: в 3D проекция может превратить
+её в эллипс). Окружность масштабируется и сдвигается целиком, вместе с фигурой:
+центр и радиус, а в поле проверяются края её описанного квадрата. Результат —
+`{center: {x, y}, radius}`; умножать радиус на `camera.scale` в шаблоне не нужно.
+У `Circle` из бандла `radius` — метод `radius(angle)`, числовой радиус лежит в `r`,
+и `autoScale` берёт именно число.
+
+```js
+let camera = {scale: 1};
+let points = autoScale(triangle.vertices.concat(circle), camera);
+// points[3] — уже отмасштабированная окружность: {center, radius}
+new Circle(new Point(points[3].center.x, points[3].center.y), points[3].radius).drawOnto(ctx);
+```
+
 Чтобы перенести начало координат в центр холста, используйте `ctx.translateToCenter()`:
 размеры берутся из самого холста, поэтому дублировать `width`/`height`
 из `addCanvasIllustration` в `paint` не нужно.
