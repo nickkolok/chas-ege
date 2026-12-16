@@ -1,15 +1,19 @@
 (function() {
+	const numberTypes = ['default', 'integer'];
+	const integer = getSelectedPreferenceFromList('99607', numberTypes);
+	const step = integer ? 1 : 0.01;
+
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
 
 		let transp = sklonlxkand(['автомобиль','мотоцикл','велосипед','электросамокат','гироскутер','мотоциклист','велосипедист','машина','поезд','транспортное средство'].iz());
 		const maxSpeed = ['велосипед', 'велосипедист', 'электросамокат', 'гироскутер'].includes(transp.ie) ? 25 : 100;
-		let v0 = sl(10,maxSpeed,0.01);//скорость1
-		let v1 = sl(10,maxSpeed,0.01);//скорость2
-		let v2 = sl(10,maxSpeed,0.01);//скорость3
-		let s0 = sl(0.1,3,0.01)*v0;//путь1
-		let s1 = sl(0.1,3,0.01)*v1;//путь2
-		let s2 = sl(0.1,3,0.01)*v2;//путь3
+		let v0 = sl(10, maxSpeed, step);//скорость1
+		let v1 = sl(10, maxSpeed, step);//скорость2
+		let v2 = sl(10, maxSpeed, step);//скорость3
+		let s0 = sl(integer ? 1 : 0.1, 3, step)*v0;//путь1
+		let s1 = sl(integer ? 1 : 0.1, 3, step)*v1;//путь2
+		let s2 = sl(integer ? 1 : 0.1, 3, step)*v2;//путь3
 		let v_avg=(s0+s1+s2)/(s0/v0+s1/v1+s2/v2);//средняя скорость
 		//TODO:заменить на встроенный массив транспорта
 		let kmph = '~\\dfrac{\\text{км}}{\\text{ч}}';
@@ -19,7 +23,10 @@
 		genAssertZ1000(s1,'расстояние s1 слишком дробное');
 		genAssertZ1000(s2,'расстояние s2 слишком дробное');
 		genAssertZ1000(v_avg,'Ответ слишком дробный');
+		if (integer)
+			genAssertAlmostInteger(v_avg);
 		NAtask.setTask({
+			preference: numberTypes,
 			text: (s0==1 ? 'Первый километр ' : 'Первые $'+s0.ts()+km+'$ ')+transp.ie+
 				[' ехал',' проехал'].iz()+['','а','о','и'][transp.rod]+' со скоростью $v_0='+v0.ts()+kmph+'$, '+
 				(s1==1 ? 'следующий километр ' : 'следующие $' +s1.ts()+km+'$ ')+
