@@ -69,7 +69,7 @@
 		NAtask.setTask({
 			text: 'На координатной плоскости изображены векторы $\\vec{' + letter[0] + '}$ и $\\vec{' +
 				letter[1] + '}$. Найдите скалярное произведение $\\vec{' + letter[0] + '}\\cdot\\vec{' +
-				letter[1] + '}$',
+				letter[1] + '}$.',
 			answers: coordA[0] * coordB[0] + coordA[1] * coordB[1],
 			analys: '',
 		});
