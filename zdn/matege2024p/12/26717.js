@@ -10,17 +10,17 @@
 		let a = sl(2, 20);
 		let b = sl(2, 15);
 		let c = a;
-		
+
 		let pow = [a + 'log(x+' + b + ')', 'log((x+' + b + ')^' + c + ')'][rand1];
 		let k = sl(-10, 10);
-		
+
 		if (sl1()) {
 			k = 0;
 			a = 1;
 		}
 		// Критическая точка 1 − b лежит внутри отрезка, а x + b > 0.
 		const l = 0.5 - b;
-		let arr1 = ['+', '-'].shuffle();	
+		let arr1 = ['+', '-'].shuffle();
 
 		NAtask.setMinimaxFunctionTask({
 			expr: arr1[0] + pow + '+' + arr1[1] + c + 'x+' + k,
