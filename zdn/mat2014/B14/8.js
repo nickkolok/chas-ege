@@ -3,7 +3,7 @@
 	let preference = ['river_speed','boat_speed','parking_duration','total_time','distance_between_points','sum_distance_between_points'];
 	let variant = getSelectedPreferenceFromList(key, preference);
 
-	
+
 	let b = 0.5, x, a, s, t;
 	for (; !(b.isZ() && b > 0);) {
 		x = sluchch(5, 20);
@@ -68,4 +68,3 @@
 
 //Обзад 26588 26589
 //Николай Авдеев
-
