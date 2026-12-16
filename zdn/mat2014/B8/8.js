@@ -68,6 +68,7 @@
 				rod: 0,
 				vel: '$' + trigFunc + '$',
 			}].concat(sides).sluchiz(3), {
+			questionLast: true,
 			preambula: 'В треугольнике $' + 'ABC'.shuffle() + '$ угол $C$ равен $90^\\circ$. ',
 		}, {
 			tags: {
