@@ -21,20 +21,19 @@
         let arcBCD = 2 * angleA;
         let arcLeg = sl(minArc, Math.min(arcBCD - minArc, 360 - arcBCD - minArc));
         let arcBC = arcBCD - arcLeg;
+        let arcDA = 360 - arcBCD - arcLeg;
 
-        let phiA = sl(0, 359);
-
+        let points = circle.inscribedPolygonByArcs(
+            [arcLeg, arcBC, arcLeg, arcDA],
+            sl(0, 359),
+            {angleInDegrees: true}
+        );
 
         let connectionMatrix = [
             [1],
             [0, 1],
             [1, 0, 1],
         ];
-
-        let points = circle.inscribedPolygonByArcs(
-            [arcLeg, arcBC, arcLeg, 360 - arcBCD - arcLeg],
-            phiA, {angleInDegrees: true}
-        );
 
         let paint = function (ctx) {
 
