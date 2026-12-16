@@ -48,8 +48,8 @@
     let randInd = sl1();
 
 	NAtask.setTask({
-		text: `При адиабатическом процессе для идеального газа выполняется закон $pV^k = ${mantConst} \\cdot 10^{${expConst}} \\ \\mbox{Па} \\cdot \\mbox{м}^3$, где $p$ — давление в газе (в $\\mbox{Па}$),
-        $V$ — объём газа (в $\\mbox{м}^3$), k = $${c.texrndfrac(g)}$. ${decorV[randInd]} $V$ (в $\\mbox{м}^3$) будет занимать газ при ${decorP[randInd]} $${mantP} \\cdot 10^{${expP}} \\ \\mbox{Па}$.`,
+		text: `Давление и объём газа связаны соотношением $pV^k = ${mantConst} \\cdot 10^{${expConst}}$, где $p$ — давление в газе (в $\\mbox{Па}$),
+        $V$ — объём газа (в $\\mbox{м}^3$), $k = ${c.texrndfrac(g)}$. ${decorV[randInd]} $V$ (в $\\mbox{м}^3$) будет занимать газ при ${decorP[randInd]} $${mantP} \\cdot 10^{${expP}} \\ \\mbox{Па}$${randInd ? '?' : '.'}`,
 		answers: ans,
 		authors: ['mcFrene'],
         preference,
