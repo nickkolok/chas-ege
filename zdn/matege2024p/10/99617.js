@@ -1,7 +1,7 @@
 (function () {
 	'use strict';
 	retryWhileError(function () {
-		/* Юля и Уля, работая вместе, пропалывают грядку за 24 минуты, аодна Уля - за 120 минут. За сколько минут пропалывает грядку одна Юля? */
+		/* Юля и Уля, работая вместе, пропалывают грядку за 24 минуты, аодна Уля — за 120 минут. За сколько минут пропалывает грядку одна Юля? */
 		let rand = sl1();
 		let one = ['одна', 'один'][rand];
 		let names = [om.childFemaleNames, om.childMaleNames][rand].iz(2);
@@ -27,7 +27,7 @@
 			text: names.shuffleJoin(' и ') + ', ' +
 				'работая вместе, ' +
 				work[0] + ' ' + work[2] + ' за ' + timeAll.randToChMin('v') + ', ' +
-				'а ' + one + ' ' + names[0] + ' - за ' + timeFirst.randToChMin('v') + '. ' +
+				'а ' + one + ' ' + names[0] + ' — за ' + timeFirst.randToChMin('v') + '. ' +
 				'За сколько минут ' + work[1] + ' ' + work[2] + ' ' + one + ' ' + names[1] + '?',
 			answers: timeSecond,
 			authors: ['Александра Суматохина'],
