@@ -1,10 +1,3 @@
-//РАБОТАЕТ
-//32. Задание 4 № 320183
-//Перед началом футбольного матча судья бросает монетку, чтобы определить,
-//какая из команд начнёт игру с ${equipment}. Команда «Физик» играет три матча
-//с разными командами. Найдите вероятность того, что в этих играх
-//«Физик» выиграет жребий ровно два раза.
-
 (function() {
 	'use strict';
 	NAinfo.requireApiVersion(0, 0);
@@ -12,8 +5,8 @@
 
 	const sport = ['футбольного', 'волейбольного', 'баскетбольного', 'хоккейного', 'теннисного', 'бейсбольного'].iz();
 	const team_name = ['Физик', 'Химик', 'Сапфир', 'Труд', 'Геолог', 'Биолог', 'Квант', 'Изумруд', 'Рубин', 'Факел'].iz();
-	const equipment = sport === 'хоккейного' ? 'шайбой' : 'мячом';
-	let vopr = ['не '.esli(sl1()) + 'начнёт игру с ' + equipment, ['выиграет', 'проиграет'].iz() + ' жребий'].iz();
+	const start = sport === 'футбольного' ? 'начнёт игру с мячом' : 'выиграет жребий';
+	let vopr = [start, 'проиграет жребий'].iz();
 
 	const gameCounts = ['two_games', 'three_games', 'four_games', 'five_games'];
 	const n = getSelectedPreferenceFromList(key, gameCounts) + 2;
@@ -39,7 +32,7 @@
 	let equalMoreLess = comparison < 0 ? defaultComparison : comparison;
 
 	if (event) {
-		vopr = 'начнёт игру с ' + equipment;
+		vopr = start;
 		k = event === 'allStarts' ? n : 1;
 		equalMoreLess = event === 'atMostOneStart' ? 3 : 0;
 	}
@@ -90,7 +83,7 @@
 	}
 
 	NAtask.setTask({
-		text: `Перед началом ${sport} матча судья бросает монетку, чтобы определить, какая из команд начнёт игру с ${equipment}. Команда «${team_name}» играет ${games} с разными командами. Найдите вероятность того, что в этих играх «${team_name}» ${vopr} ${kolvo}.`,
+		text: `Перед началом ${sport} матча судья проводит жеребьёвку, подбрасывая монету. ${sport === 'футбольного' ? 'Победитель жеребьёвки начинает игру с мячом. ' : ''}Команда «${team_name}» играет ${games} с разными командами. Найдите вероятность того, что в этих играх «${team_name}» ${vopr} ${kolvo}.`,
 		answers,
 		preference: [gameCounts, questionTypes],
 	});
