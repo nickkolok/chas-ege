@@ -6,7 +6,7 @@
 
 		let vectorA = generateMatrix(1, 4, 1, 13).iz();
 		let vectorB = generateMatrix(1, 4, 1, 13).iz();
-		
+
 		let check1 = [{
 			x: vectorA[0],
 			y: vectorA[1]
@@ -22,9 +22,9 @@
 		}].mt_coordinatesOfIntersectionOfTwoSegments();
 
 		genAssert(!check1.status, 'Вектора A и B пересекаются');
-		
+
 		let coordVect = (V) => [V[2] - V[0], V[3] - V[1]];
-		
+
 		let coordA = coordVect(vectorA);
 		let coordB = coordVect(vectorB);
 
@@ -63,7 +63,7 @@
 			ctx.scale(1, -1);
 			ctx.signSegmentInMiddle(vectorA[0], -vectorA[1], vectorA[2], -vectorA[3], letter[0]+"⃗", 15, 15);
 			ctx.signSegmentInMiddle(vectorB[0], -vectorB[1], vectorB[2], -vectorB[3], letter[1]+"⃗", 15, 15);
-		
+
 		};
 
 		NAtask.setTask({
