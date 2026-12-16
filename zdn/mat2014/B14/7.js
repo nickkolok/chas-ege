@@ -50,6 +50,7 @@
 		nah: (variant1 == 4),
 		nmn: 'км'
 	}][variant2]], {
+		questionLast: true,
 		preambula: 'Моторная лодка прошла против течения реки и вернулась в пункт отправления. ',
 		preference: [preference1, preference2],
 	});
