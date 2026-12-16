@@ -105,7 +105,7 @@
 					' и ' + [nameParal[1][0], nameCylinder[1][0]][rand1] + ' ' + ['параллелепипеда', 'цилиндра'][rand1] +
 					' равны $' + [nameParal[0][1].pow(2).texsqrt(1), nameCylinder[0][1].texpi()][rand1] +
 					'$ и $' + [nameParal[1][1].pow(2).texsqrt(1), nameCylinder[1][1].texpi()][rand1] +
-					'$ соотвественно', nameCylinder[0][0].toZagl() + ' которого ' + ' рав' + ['ен', 'на', 'но'][sklonlxkand(
+					'$ соответственно', nameCylinder[0][0].toZagl() + ' которого ' + ' рав' + ['ен', 'на', 'но'][sklonlxkand(
 						nameCylinder[0][0]).rod] + ' $' + nameCylinder[0][1].texpi() + '$. ' +
 					nameParal[0][0].toZagl() + ' параллелепипеда ' + ' рав' + ['ен', 'на', 'но'][sklonlxkand(nameParal[0][0]).rod] +
 					' $' + nameParal[0][1].pow(2).texsqrt(1) + '$'
