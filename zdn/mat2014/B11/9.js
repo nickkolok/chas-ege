@@ -1,5 +1,8 @@
 (function() {
 	'use strict';
+	// Дробные данные здесь нужны по смыслу задачи (md/random.md, «Режимы печати»)
+	if (sluchch.onlyIntegers)
+		throw new Error('Шаблон не работает в режиме печати «только целые»: показатели степени — дробные');
 
 	var a = sluchch(2, 9),
 		c = slKrome(a, 2, 9),
@@ -18,11 +21,11 @@
 	n = [1, -1];
 	p = [];
 	v = sl1();
-	p[0] = m[v] + (a * c) + '^{' + ((-b - g) * n[v]).ts() + '}';
+	p[0] = m[v] + (a * c) + '^{' + ((-b - g) * n[v]).ts(true) + '}';
 	v = sl1();
-	p[1] = m[v] + a + '^{' + ((b + f) * n[v]).ts() + '}';
+	p[1] = m[v] + a + '^{' + ((b + f) * n[v]).ts(true) + '}';
 	v = sl1();
-	p[2] = m[v] + c + '^{' + ((b + d) * n[v]).ts() + '}';
+	p[2] = m[v] + c + '^{' + ((b + d) * n[v]).ts(true) + '}';
 	p.shuffle();
 	p.toStandart();
 	y = '1' + p.soed();

@@ -9,12 +9,12 @@
 		f = (z - b * c) / d,
 		m = [
 				[
-					a.pow(b).toFixedLess(5).toStandart(),
-					c.toFixedLess(5).toStandart()
+					a.pow(b).toFixedLess(5).toStandart(true),
+					c.toFixedLess(5).toStandart(true)
 				],
 				[
-					a.pow(d).toFixedLess(5).toStandart(),
-					f.toFixedLess(5).toStandart()
+					a.pow(d).toFixedLess(5).toStandart(true),
+					f.toFixedLess(5).toStandart(true)
 				],
 		].shuffle();
 

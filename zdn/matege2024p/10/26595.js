@@ -6,7 +6,8 @@
 		let preference = ['first_worker', 'second_worker'];
 		let v = getSelectedPreferenceFromList(key, preference);
 		let A = sl(10,600);//кол-во деталей1
-		let B = sl([A/2,10].maxE(),[1.5*A,600].minE());//кол-во деталей2
+		// Границы — целые: sl(A/2, …) при нечётном A шагал бы от дробного A/2, и деталей было бы 535,5
+		let B = sl([Math.ceil(A/2),10].maxE(),[Math.floor(1.5*A),600].minE());//кол-во деталей2
 		genAssert(A!==B,'Заказ одинаковый: А: '+A+' B: '+B);
 		let k = sl(1,[A/4-1,30].minE(),0.01);//кол-во деталей (разница)
 		let x = sl(k+1,100,0.01);//кол-во деталей (ответ)
@@ -22,7 +23,8 @@
 		NAtask.setTask({
 			text: 'На '+izgot+' '+chislitlx(A, detail.ie,'r')+' первый '+rab.ie+' тратит на '+
 				chislitlx(n, 'час')+' меньше, чем второй '+rab.ie+' на '+izgot+' '+
-				chislitlx(B, detail, 'r', [' ', ' таких же '].iz())+
+				// «таких же» — только при множественном числе: «21 таких же детали» неверно, там — «21 детали»
+				chislitlx(B, detail, 'r', [' ', chislit(B, ' ', ' таких же ', ' таких же ')].iz())+
 				'. Известно, что первый '+rab.ie+' '+['в','за'].iz()+' час делает на '+chislitlx(k, detail.ie,'v')+' больше, чем второй.'+
 				' Сколько '+detail.rm+' '+['в','за'].iz()+' час делает '+rab_num[v]+' '+rab.ie+'?',
 			answers: v==1 ? x : x+k,

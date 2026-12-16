@@ -11,17 +11,17 @@
 			secondProbability = firstProbability;
 		} else {
 			secondProbability = slKrome(firstProbability, 0.05, 0.5, 0.01);
-			probability = '$' + secondProbability.ts() + '$';
+			probability = '$' + secondProbability.ts(true).trim() + '$';
 		}
 		let thirdProbability = sl(0.05, [firstProbability, secondProbability].minE() - 0.01, 0.01);
 		NAtask.setTask({
-			text: 'В торговом центре два ' + machine.re + ' с ' + product.tm + '. ' +
+			text: 'В торговом центре два ' + machine.re + (product.ie === 'сладость' ? ' со ' : ' с ') + product.tm + '. ' +
 				'Вероятность того, что к концу дня в первом ' + machine.pe + ' закончатся ' + product.im + ', ' +
-				'равна $' + firstProbability.ts() + '$. Вероятность того, что ' + product.im +
+				'равна $' + firstProbability.ts(true).trim() + '$. Вероятность того, что ' + product.im +
 				' закончатся во втором ' + machine.pe + ', ' +
-				'' + probability + '. Вероятность того, что ' + product.im + ' закончатся в двух ' + machine.pm + ', равна $' +
-				thirdProbability.ts() + '$. ' +
-				'Найдите вероятность того, что к концу дня ' + product.im + ' останутся в двух ' + machine.pm + '.',
+				'' + probability + '. Вероятность того, что ' + product.im + ' закончатся в обоих ' + machine.pm + ', равна $' +
+				thirdProbability.ts(true).trim() + '$. ' +
+				'Найдите вероятность того, что к концу дня ' + product.im + ' останутся в обоих ' + machine.pm + '.',
 			answers: 1 - (firstProbability + secondProbability - thirdProbability),
 			analys: '',
 		});

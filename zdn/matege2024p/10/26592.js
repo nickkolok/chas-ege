@@ -1,30 +1,37 @@
 (function() {
-	retryWhileError(function() {
-		NAinfo.requireApiVersion(0, 2);
-		
-		let key = "26592";
-		let preference = ['first_worker', 'second_worker'];
-		let v = getSelectedPreferenceFromList(key, preference);
+	NAinfo.requireApiVersion(0, 2);
+	const key = '26592';
+	const workers = ['first_worker', 'second_worker'];
+	const numberTypes = ['default', 'integer'];
+	const v = getSelectedPreferenceFromList(key, workers);
+	const integer = getSelectedPreferenceFromList(key, numberTypes);
+	const step = integer ? 1 : 0.01;
 
-		let A = sl(10,600);//кол-во деталей (базовое)
-		let b = sl(1,[A/4-1,30].minE(),0.01);//кол-во деталей (разница)
-		let x = sl(b+1,100,0.01);//кол-во деталей (ответ)
-		let n = (A*b)/(x*(x+b));//время изготовления (разница)
-		genAssertZ1000(n,'Время слишком дробное: '+n);
+	retryWhileError(function() {
+		const A = sl(10, 600);
+		const maxDifference = Math.min(A / 4 - 1, 30);
+		const b = sl(1, integer ? Math.floor(maxDifference) : maxDifference, step);
+		const x = sl(b + 1, 100, step);
+		const n = (A * b) / (x * (x + b));
+		if (integer)
+			genAssert(Number.isInteger(n), 'Разница во времени должна быть целой');
+		else
+			genAssertZ1000(n, 'Время слишком дробное: ' + n);
 
 		let detail = sklonlxkand(['деталь','заготовка','продукт','предмет','горшок','беляш','пирожок','бутерброд','кувшин','молоток','инструмент','игрушка'].iz());
 		let rab = sklonlxkand(['рабочий','сотрудник','работник','мастер'].iz());
 		let rab_num=['первый','второй'];
 		let v1=sl1();
+		let order = [['Заказ на', 'v'], ['Задание на изготовление', 'r']].iz();
 		let kolvo=[[['медленнее','дольше'].iz(),'меньше'],['быстрее','больше']];
 
 		NAtask.setTask({
-			text: ['Заказ на','Задание на изготовление'].iz()+' '+chislitlx(A, detail.ie,'r')+' '+rab_num[v1]+' '+rab.ie+' выполняет на '+chislitlx(n, 'час')+' '+kolvo[1-v1][0]+', чем '+rab_num[1-v1]+'. '+
+			text: order[0]+' '+chislitlx(A, detail.ie, order[1])+' '+rab_num[v1]+' '+rab.ie+' выполняет на '+chislitlx(n, 'час')+' '+kolvo[1-v1][0]+', чем '+rab_num[1-v1]+'. '+
 				['Сколько '+detail.rm+' '+['в','за'].iz()+' час делает '+rab_num[v]+' '+rab.ie+', если известно, что '+rab_num[1-v]+' '+['в','за'].iz()+' час делает на '+chislitlx(b, detail.ie,'v')+' '+kolvo[v][1]+'?',
 				'Сколько '+detail.rm+' '+['в','за'].iz()+' час делает '+rab_num[v]+' '+rab.ie+', если известно, что он '+['в','за'].iz()+' час делает на '+chislitlx(b, detail.ie,'v')+' '+kolvo[1-v][1]+', чем '+rab_num[1-v]+'?'].iz(),
 			answers: v==1 ? x : x+b,
 			authors: ['Aisse-258'],
-			preference: preference,
+			preference: [workers, numberTypes],
 		});
 		NAtask.modifiers.allDecimalsToStandard();
 		NAtask.modifiers.assertSaneDecimals();
