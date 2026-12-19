@@ -13,22 +13,20 @@ var t4=om.transportm.re[t1];
 
 var t5=['первым','вторым'];
 var p5=[x+a,x];
-var v5=sl1();
+const preference = ['first_speed', 'second_speed'];
+const v5 = getSelectedPreferenceFromList('26584', preference);
 
-window.vopr.txt='Два '+t3+' одновременно отправились в '+(x*t)+'-километровый пробег. Первый ехал со скоростью, на '+
+const text = 'Два '+t3+' одновременно отправились в '+(x*t)+'-километровый пробег. Первый ехал со скоростью, на '+
 				a+' км/ч большей, чем скорость второго, и прибыл к финишу на '+chislitlx(b,'час')+
 				' раньше второго. Найдите скорость '+
 				t4+', пришедшего к финишу '+t5[v5]+'. Ответ дайте в км/ч.';
 
 
-window.vopr.txt = window.vopr.txt.replace(/"([^"]+)"/g, '«$1»');
-
-window.vopr.ver=[p5[v5]];
-
-window.vopr.kat['log']=0;
-window.vopr.kat['prz']=0;
-window.vopr.kat['drs']=0;
-window.vopr.kat['tri']=0;
+NAtask.setTask({
+	text: text.replace(/"([^"]+)"/g, '«$1»'),
+	answers: p5[v5],
+	preference,
+});
 })();
 
 //Обзад 26583б 26584
