@@ -1,8 +1,8 @@
 (function() {
 	'use strict';
 	NAinfo.requireApiVersion(0, 2);
-	
-	let key = '501205';
+
+	let key = nabor.preferences?.['6'] ? '6' : '501205';
 	let preference1 = ['power_2', 'power_3', 'power_4', 'power_5'];
 	let rand1 = getSelectedPreferenceFromList(key, preference1);
 	let preference2 = ['no_frac', 'inverse_frac', 'frac', 'reciprocalSquareRoot'];
@@ -46,4 +46,3 @@
 })();
 // В том числе РешуЕГЭ 501205
 // 67E07E, B24E2D, B1E129, C24306, C859C1, 57B229, F54472, F8C0A8, 1B6980, BEDBF2, 0594AE, BD2AE1, C3E34A, D8000C, 9FEE01, 02F6B5, 1C6FC9, 859866, 64F731, 934D07, 8EDC07, 94EBB4, 744D55, EB63E4, 61C59D, 75896E, F3734B, 90C341, 9857FF, FCD672, 3F1FAC
-
