@@ -1,20 +1,28 @@
 (function() {
+	const numberTypes = ['default', 'integer'];
+	const integer = getSelectedPreferenceFromList('99606', numberTypes);
+	const step = integer ? 1 : 0.01;
+
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
 
-		let v0 = sl(10,100,0.01);//скорость1
-		let v1 = sl(10,100,0.01);//скорость2
-		let v2 = sl(10,100,0.01);//скорость3
-		let t0 = sl(1,10,0.01);//время1
-		let t1 = sl(1,10,0.01);//время2
-		let t2 = sl(1,10,0.01);//время3
+		let transp = sklonlxkand(['автомобиль','мотоцикл','велосипед','электросамокат','гироскутер','мотоциклист','велосипедист','машина','поезд','транспортное средство'].iz());
+		const maxSpeed = ['велосипед', 'велосипедист', 'электросамокат', 'гироскутер'].includes(transp.ie) ? 25 : 100;
+		let v0 = sl(10, maxSpeed, step);//скорость1
+		let v1 = sl(10, maxSpeed, step);//скорость2
+		let v2 = sl(10, maxSpeed, step);//скорость3
+		let t0 = sl(1, 10, step);//время1
+		let t1 = sl(1, 10, step);//время2
+		let t2 = sl(1, 10, step);//время3
 		let v_avg=(v0*t0+v1*t1+v2*t2)/(t0+t1+t2);//средняя скорость
 		//TODO:заменить на встроенный массив транспорта
-		let transp = sklonlxkand(['автомобиль','мотоцикл','велосипед','электросамокат','гироскутер','мотоциклист','велосипедист','машина','поезд','транспортное средство'].iz());
 		let kmph = '\\dfrac{\\text{км}}{\\text{ч}}';
 
 		genAssertZ1000(v_avg,'Ответ слишком дробный');
+		if (integer)
+			genAssertAlmostInteger(v_avg);
 		NAtask.setTask({
+			preference: numberTypes,
 			text: (t0==1 ? 'Первый час' : 'Первые $'+t0+'$ '+ chislitlx(t0, 'час').split(" ")[1])+' '+transp.ie+
 				' '+['ехал'+['','а','о','и'][transp.rod],'двигал'+['ся','ась','ось','ись'][transp.rod]].iz()+' со скоростью $v_0='+v0+'~'+kmph+'$, '+
 				(t1==1 ? 'следующий час' : 'следующие $' +t1+'$ '+ chislitlx(t1, 'час').split(" ")[1])+
