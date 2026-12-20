@@ -8,25 +8,36 @@
 (function() {
 	'use strict';
 	NAinfo.requireApiVersion(0, 0);
-	var tourists = om.rusbukv.filter(letter => !['Ъ', 'Ь', 'Ы'].includes(letter)).iz();
+	const initial = 'АБВДИКЛМНПРСТЮЯ'.split('').iz();
 
+	const key = '320194';
+	const preference = ['lastFlight', 'penultimateFlight', 'firstFlight'];
+	for (let i = 2; i <= 20; i++)
+		preference.push('flight' + i);
+
+	const selected = (nabor.preferences && nabor.preferences[key]) || [];
+	const index = preference.some(name => selected.includes(name))
+		? getSelectedPreferenceFromList(key, preference) : -1;
+	// Первые два пункта списка обозначают последний и предпоследний рейсы.
+	const minFlights = Math.max(3, index - 1);
+	let reis, flights, answers;
 	do {
-		var reis = sluchch(3, 7);
-		var vsego = reis * sluchch(3, 20);
-		var answers = reis / vsego;
-	} while (((answers * 10000) % 100 !== 0));
+		reis = sluchch(3, 7);
+		flights = sluchch(minFlights, 20);
+		answers = 1 / flights;
+	} while ((answers * 10000) % 100 !== 0);
 
-	var poryadok = ['последним', 'предпоследним'];
-	for (let i = 0; i < Math.ceil(vsego / reis); i++) {
-		poryadok.push(om.porchisl[i + 1].t[0]);
-	}
+	const vsego = reis * flights;
+	const order = index < 0 ? sl(0, flights + 1) : index;
+	const flight = order < 2 ? ['последним', 'предпоследним'][order] : om.porchisl[order - 1].t[0];
 
 	NAtask.setTask({
-		text: 'В группе туристов ' + vsego + ' человек. Их вертолётом в несколько приёмов забрасывают ' +
-			'в труднодоступный район по ' + chislitlx(reis, 'человек') + ' за рейс. ' +
+		text: 'В группе туристов ' + chislitlx(vsego, 'человек') + '. Их вертолётом доставляют ' +
+			'в труднодоступный район, перевозя по ' + chislitlx(reis, 'человек') + ' за рейс. ' +
 			'Порядок, в котором вертолёт перевозит туристов, случаен. ' +
-			'Найдите вероятность того, что турист ' + tourists + '. полетит ' + poryadok.iz() + ' рейсом вертолёта.',
+			'Найдите вероятность того, что турист ' + initial + '., входящий в состав группы, полетит ' + flight + ' рейсом вертолёта.',
 		answers,
+		preference: [preference],
 	});
 })();
 
