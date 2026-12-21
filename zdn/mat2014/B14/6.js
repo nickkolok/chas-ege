@@ -7,7 +7,7 @@ for(var x=0.5;!(x.isZ()&&x>0);){
 	var x=a*t/b-a;
 }
 
-var t1=sluchch(om.transportm.ie.length-1);
+var t1=slKrome(om.transportm.ie.indexOf('доисторический омнибус'), 0, om.transportm.ie.length-1);
 var t3=om.transportm.r2[t1];
 var t4=om.transportm.re[t1];
 
