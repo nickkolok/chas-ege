@@ -190,8 +190,9 @@ module.exports = function(grunt) {
 		},
 		cssmin: {
 			options: {
-				shorthandCompacting: false,
-				roundingPrecision: -1,
+				level: 1,
+				// В dist сохраняется взаимное расположение каталогов css и ext.
+				rebaseTo: "css",
 			},
 			target: {
 				files: [
