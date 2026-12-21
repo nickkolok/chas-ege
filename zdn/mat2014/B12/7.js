@@ -2,9 +2,13 @@
 	'use strict';
 	retryWhileError(function() {
 
-		let key = '7';
-		let preference = ['default', 'integer'];
-		let roundNumbers = getSelectedPreferenceFromList(key, preference);
+		const key = '7';
+		const numberTypes = ['default', 'integer'];
+		const comparisons = ['equal', 'lessOrEqual', 'moreOrEqual'];
+		const temperatureUnits = ['kelvin', 'degreesKelvin'];
+		const roundNumbers = getSelectedPreferenceFromList(key, numberTypes);
+		const comparison = getSelectedPreferenceFromList(key, comparisons);
+		const unit = ['в кельвинах', 'в градусах Кельвина'][getSelectedPreferenceFromList(key, temperatureUnits)];
 
 		let T = sl(2, 9);
 		let S = (T.pow(4)).sluchDel();
@@ -36,20 +40,23 @@
 
 		let ans = T * (10).pow(Tpow);
 
-		let rand = sl1();
-		let bound = sl1();
+		const [powerCondition, temperature] = [
+			['равна', 'температуру'],
+			['не более', 'наибольшую возможную температуру'],
+			['не менее', 'наименьшую возможную температуру'],
+		][comparison];
 
 		NAtask.setTask({
 			text: 'Для определения эффективной температуры звёзд используют закон Стефана–Больцмана, согласно которому мощность' +
 				' излучения нагретого тела P, измеряемая в ваттах, прямо пропорциональна площади его поверхности и четвёртой степени' +
 				' температуры:  $P = \\sigma ST^4$, где $\\sigma  = 5{,}7 \\cdot 10^{-8}$ — постоянная, площадь $S$ измеряется в ' +
-				'квадратных метрах, а температура $T$ — в градусах Кельвина. Известно, что некоторая звезда имеет площадь' +
-				' $S = ' + (1).frac(S) + '\\cdot 10^{' + Spow + '} \\mbox{м}{}^2$, а излучаемая ею мощность $P$ ' + ['равна', 'не '+['более', 'менее'][bound]][rand] + ' $' +
-				P.ts() + '\\cdot 10^{' + Ppow + '}$ Вт. ' + 'Определите ' + ['', ['наибольшую','наименьшую'][bound]+' возможную'][rand] + ' температуру этой звезды.' +
-				' Приведите ответ в градусах Кельвина.',
+				'квадратных метрах, а температура $T$ — ' + unit + '. Известно, что некоторая звезда имеет площадь' +
+				' $S = ' + (1).frac(S) + '\\cdot 10^{' + Spow + '} \\mbox{м}{}^2$, а излучаемая ею мощность $P$ ' + powerCondition + ' $' +
+				P.ts() + '\\cdot 10^{' + Ppow + '}$ Вт. Определите ' + temperature + ' этой звезды.' +
+				' Приведите ответ ' + unit + '.',
 			answers: ans,
 			authors: ['SugarHedgehog'],
-			preference,
+			preference: [numberTypes, comparisons, temperatureUnits],
 		});
 		NAtask.modifiers.allDecimalsToStandard(true);
 	}, 2000);
