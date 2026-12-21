@@ -64,3 +64,15 @@
   формы, смену основы у слов не из `lx` и резервный путь.
 - [Шаблон](../test/zdn/320194.js) запускает исходный файл с заданными
   числами и проверяет обе части условия и числовой ответ.
+
+## Лицензии
+
+- Az.js — © Denis Olshin, MIT ([deNULL/Az.js](https://github.com/deNULL/Az.js)).
+- Словари в `node_modules/az/dicts` — OpenCorpora ([opencorpora.org](http://opencorpora.org)),
+  версия 0.92, ревизия 394551, собраны pymorphy2 0.8 (`dicts/meta.json`); лицензия
+  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
+Атрибуция — в шапке `az-offline.js` (её пишет `dev/pack-az.js`) и в `ext/readme.txt`, который
+копируется в `dist/ext`. Словари лежат отдельным файлом и не смешиваются с кодом проекта
+(GPL-3.0). Если словари правят (например, оставляют только существительные), правка словарей
+распространяется тоже под CC BY-SA, а шапка `az-offline.js` должна об этом говорить.

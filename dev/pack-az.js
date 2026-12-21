@@ -30,7 +30,17 @@ module.exports = function(grunt) {
 		const data = fs.readFileSync('node_modules/az/dicts/' + name);
 		files[name] = name.endsWith('.json') ? JSON.parse(data) : data.toString('base64');
 	}
-	const script = fs.readFileSync('node_modules/az/dist/az.min.js', 'utf8') +
+	// Атрибуция — в самом файле: он раздаётся отдельно от остального кода
+	const meta = Object.fromEntries(JSON.parse(fs.readFileSync('node_modules/az/dicts/meta.json', 'utf8')));
+	const az = JSON.parse(fs.readFileSync('node_modules/az/package.json', 'utf8'));
+	const banner = '/*!\n' +
+		' * Az.js ' + az.version + ' — (c) ' + az.author + ', лицензия ' + az.license + ': https://github.com/deNULL/Az.js\n' +
+		' * Морфологические словари — OpenCorpora (http://opencorpora.org), версия ' + meta.source_version +
+		', ревизия ' + meta.source_revision + ',\n' +
+		' * собраны pymorphy2 ' + meta.pymorphy2_version + '; лицензия CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/\n' +
+		' * Файл собран dev/pack-az.js (Час ЕГЭ): код и словари без изменений, словари — в base64.\n' +
+		' */\n';
+	const script = banner + fs.readFileSync('node_modules/az/dist/az.min.js', 'utf8') +
 		'\n;(' + initOffline.toString() + ')(typeof module === "object" ? module.exports : Az,' + JSON.stringify(files) + ');';
 	grunt.file.write('dist/ext/az-offline.js', script);
 	grunt.file.write('ext/az-offline.js', script);
