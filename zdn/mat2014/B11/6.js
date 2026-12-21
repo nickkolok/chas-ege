@@ -9,7 +9,7 @@
 
 	chas2.task.setTask({
 		text: ('Найдите значение выражения $$\\frac{'+a.pow(b)+'^{'+(z+c).toFixedLess(5).toStandart(true)+'}}{'+a.pow(f)+'^{'+(z+c*b/f).toFixedLess(5).toStandart(true)+'}}$$').plusminus(),
-		answers: a.pow(z),
+		answers: a.pow((b - f) * z),
 		tags: {
 			'log': 0,
 			'prz': 0,
