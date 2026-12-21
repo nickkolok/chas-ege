@@ -17,19 +17,17 @@
 			baseArea: prism.baseArea.ceil(),
 		});
 
-		let letter = ['A', 'B', 'C', 'C₁', 'A₁', 'B₁', ];
-		let strok = [5, 4];
-
-		let matrixPrism = [
-			[1],
-			[strok, strok],
-			[
-				[strok, 0][randReverse],
-				[strok, 0][randReverse], strok
-			],
-			[1, 0, [strok, 0][1 - randReverse], 1],
-			[0, 1, [strok, 0][1 - randReverse], 1, 1]
-		];
+		let letter = ['A', 'B', 'C', 'A₁', 'B₁', 'C₁'];
+		const strok = [5, 4];
+		const matrixPrism = prism.connectionMatrix;
+		// Невидимые рёбра AC, BC и CC₁.
+		matrixPrism[1][0] = matrixPrism[1][1] = matrixPrism[4][2] = strok;
+		// Диагонали боковых граней, ограничивающие пирамиду.
+		if (randReverse) {
+			matrixPrism[3][2] = matrixPrism[2][2] = strok;
+		} else {
+			matrixPrism[4][0] = matrixPrism[4][1] = strok;
+		}
 
 		let vert = [
 			['A', 'B', 'C'],
@@ -38,42 +36,30 @@
 		vert = (randReverse) ? vert.reverse() : vert;
 		vert = vert[0].concat(['C_1', 'C'][randReverse]);
 
-		let camera = {
-			x: 0,
-			y: 0,
-			z: 0,
-			scale: 5,
-
-			rotationX: -Math.PI / 2 + Math.PI / 14,
+		// Условный масштаб рисунка, чтобы у узких призм не сливались подписи.
+		const camera = {
+			x: 0, y: 0, z: 0, scale: 1,
+			rotationX: -Math.PI / 2 + 0.38,
 			rotationY: 0,
 			rotationZ: Math.PI / 4,
 		};
-
-		let point2DPar = prism.verticesOfFigure.map((coord3D) => project3DTo2D(coord3D, camera));
-
-		autoScale(prism.verticesOfFigure, camera, point2DPar, {
-			startX: -180,
-			finishX: 160,
-			startY: -160,
-			finishY: 160,
-			maxScale: 50,
-		});
-
-		point2DPar = prism.verticesOfFigure.map((coord3D) => project3DTo2D(coord3D, camera));
-		if (randReverse)
-			genAssert((point2DPar[3].y - point2DPar[2].y).abs() > 20, 'Сечение не видно');
+		const scale = 142 / prism.radiusOfCircumscribedCircle;
+		const point2DPar = prism.verticesOfFigure.map(({x, y, z}) =>
+			project3DTo2D({x: x * scale, y: y * scale, z: z * 222 / prism.height}, camera)
+		);
 
 		let paint1 = function(ctx) {
 			let h = 400;
 			let w = 400;
 			ctx.translate(h / 2, w / 2);
 			ctx.lineWidth = 2;
-			ctx.strokeStyle = om.primaryBrandColors[0];
-			ctx.strokeStyle = om.secondaryBrandColors;
+			ctx.strokeStyle = om.secondaryBrandColors[0];
 			ctx.drawFigure(point2DPar, matrixPrism);
-			ctx.font = "25px liberation_sans";
-
-			point2DPar.forEach((elem, i) => ctx.fillText(letter[i], elem.x, elem.y + ((i < point2DPar.length / 2) ? 15 : -10)));
+			ctx.font = '26px liberation_sans';
+			ctx.textAlign = 'center';
+			const offsets = [[14, 29], [-16, 28], [25, -4], [23, 3], [-22, 1], [0, -9]];
+			point2DPar.forEach(({x, y}, i) =>
+				ctx.fillText(letter[i], x + offsets[i][0], y + offsets[i][1]));
 		};
 
 		NAinfo.requireApiVersion(0, 2);
