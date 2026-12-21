@@ -325,9 +325,9 @@ if (!bundlePath) {
 	process.exit(1);
 }
 try {
-	const azPath = path.join(projectRoot, 'build', 'ext', 'az-offline.js');
-	const offline = fs.existsSync(azPath) ? azPath : path.join(projectRoot, 'ext', 'az-offline.js');
-	if (fs.existsSync(offline)) evalInWindow(fs.readFileSync(offline, 'utf8'), 'az-offline.js');
+	const nounsPath = path.join(projectRoot, 'build', 'ext', 'az-nouns.js');
+	const nouns = fs.existsSync(nounsPath) ? nounsPath : path.join(projectRoot, 'ext', 'az-nouns.js');
+	if (fs.existsSync(nouns)) evalInWindow(fs.readFileSync(nouns, 'utf8'), 'az-nouns.js');
 	evalInWindow(fs.readFileSync(bundlePath, 'utf8'), 'chas-uijs.js');
 } catch (e) {
 	console.error('Ошибка при загрузке бандла:', e && e.stack ? e.stack : e);
