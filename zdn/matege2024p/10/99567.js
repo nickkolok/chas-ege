@@ -16,7 +16,7 @@
 		]).iz().iz(2));
 		NAtask.setTask({
 			text: `${chislitlx(r1,things[0].ie)} дешевле ${things[1].re} на ${pr1}%.` +
-				` На сколько процентов ${chislitlx(r2, things[0], 'i', ' таких же ')} дороже ${things[1].re}?`,
+				` На сколько процентов ${chislitlx(r2, things[0].ie, 'i', ' таких же ')} дороже ${things[1].re}?`,
 			answers: an,
 		});
 	}, 100000);
