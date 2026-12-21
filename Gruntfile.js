@@ -190,7 +190,9 @@ module.exports = function(grunt) {
 		},
 		cssmin: {
 			options: {
-				level: 1,
+				// Уровень 2 — слияние правил, как у прежнего cssmin 0.12 (clean-css 3);
+				// без сворачивания в сокращённые свойства (прежнее shorthandCompacting: false)
+				level: {2: {mergeIntoShorthands: false}},
 				// В dist сохраняется взаимное расположение каталогов css и ext.
 				rebaseTo: "css",
 			},
