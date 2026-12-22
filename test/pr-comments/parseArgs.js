@@ -12,6 +12,8 @@ module.exports = function (QUnit) {
 		assert.deepEqual(o.reviewers, ['a', 'b', 'c']);
 		assert.equal(o.full, true);
 		assert.equal(o.since, '2026-12-08');
+		assert.equal(o.offline, false, 'сверка с GitHub — по умолчанию');
+		assert.equal(parseArgs(['1', '--offline']).offline, true, '--offline — без сверки');
 	});
 
 	QUnit.test('ошибки: нет номеров, ключ без значения, непонятный аргумент', function (assert) {

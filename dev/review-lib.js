@@ -182,7 +182,9 @@ function searchOpenPulls() {
 }
 
 /**
- * PR поиском GitHub: Map номер → {title, body, state, merged, author}. Номера — в самом запросе,
+ * PR поиском GitHub: Map номер → {title, body, state, merged, author, comments, updatedAt}
+ * (comments — число обычных комментариев, без замечаний к строкам и ревью; updatedAt — время
+ * последнего изменения PR). Номера — в самом запросе,
  * по 30 (запрос не длиннее 256 знаков; md/review_batch.md, «Отсев»), — так находятся и закрытые,
  * и старые PR. Поиск полнотекстовый: лишние (где число лишь упомянуто) отсекаются по номеру,
  * а если выдача длиннее страницы (total_count больше, чем пришло), берутся и следующие страницы.
@@ -206,7 +208,8 @@ function searchPullBodies(numbers) {
 			for (const it of items) {
 				if (!chunk.includes(it.number)) continue;
 				out.set(it.number, { title: it.title, body: it.body || '', state: it.state,
-					merged: !!(it.pull_request && it.pull_request.merged_at), author: it.user ? it.user.login : null });
+					merged: !!(it.pull_request && it.pull_request.merged_at), author: it.user ? it.user.login : null,
+					comments: it.comments, updatedAt: it.updated_at });
 			}
 			seen += items.length;
 			if (!items.length || seen >= (result.total_count || 0) || chunk.every((n) => out.has(n))) break;

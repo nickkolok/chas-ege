@@ -18,27 +18,34 @@
  *   --with-bot        и примеры задач chas-ege-taskbot (по умолчанию пропускаются;
  *                     с --reviewer chas-ege-taskbot — тоже показываются)
  *   --mirror DIR      каталог fullJSON (по умолчанию ../chas-ege-comments/fullJSON рядом с репозиторием)
+ *   --offline         не сверять зеркало с GitHub (см. ниже)
  *
  * Записи: обычные комментарии и замечания к строкам (`comments`, у замечания — @путь:строка,
  * строка — line, а если код с тех пор менялся, original_line) и ревью (`reviews`, время — submitted_at):
  * ревью с текстом — «[COMMENTED] текст», одобрение и «Request changes» без текста — одной пометкой,
  * пустое COMMENTED (обёртка замечаний к строкам) пропускается; ссылки на PR из других PR и задач
  * (`cross_references`, время — когда сослались, автор — кто) — «упомянут в PR #N «заголовок» (состояние,
- * автор)», со ссылкой на тот PR; --reviewer и --since отбирают и их. Зеркало отстаёт от GitHub на часы:
- * в stderr — по PR число записей и время последней записи.
+ * автор)», со ссылкой на тот PR; --reviewer и --since отбирают и их.
+ * Зеркало отстаёт от GitHub на часы, у разных PR по-разному: в stderr — по PR число записей, время
+ * последней записи и сверка с поиском GitHub (gh api search/issues, один запрос на 30 PR): сколько
+ * обычных комментариев в зеркале из скольких в PR и когда PR менялся на GitHub. Замечания к строкам
+ * и ревью поиск не считает: если PR менялся позже последней записи зеркала, а комментарии все, —
+ * свежие ревью могут быть только на странице PR. Без gh или при сбое поиска — строка об этом в stderr.
  * Нет файла — PR в зеркале нет: строка в stderr, код 1. Файл с incomplete: true (раздел не скачался,
  * в нём null) — что показано, печатается, но в stderr — какие разделы не скачались, и тоже код 1.
+ * Комментариев в зеркале меньше, чем в PR, — тоже код 1.
  */
 
 const fs = require('fs');
 const path = require('path');
+const L = require('./review-lib.js');
 
 const BOT = 'chas-ege-taskbot';
 const SHORT = 300;
-const USAGE = 'node dev/pr-comments.js N [N …] [--reviewer L1,L2] [--since ВРЕМЯ] [--full] [--with-bot] [--mirror DIR]';
+const USAGE = 'node dev/pr-comments.js N [N …] [--reviewer L1,L2] [--since ВРЕМЯ] [--full] [--with-bot] [--mirror DIR] [--offline]';
 
 function parseArgs(argv) {
-	const o = { prs: [], reviewers: [], since: null, full: false, withBot: false, mirror: null };
+	const o = { prs: [], reviewers: [], since: null, full: false, withBot: false, mirror: null, offline: false };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		const value = () => {
@@ -50,6 +57,7 @@ function parseArgs(argv) {
 		else if (a === '--full') o.full = true;
 		else if (a === '--with-bot') o.withBot = true;
 		else if (a === '--mirror') o.mirror = value();
+		else if (a === '--offline') o.offline = true;
 		else if (a === '-h' || a === '--help') o.help = true;
 		else if (/^#?\d+$/.test(a)) o.prs.push(Number(a.replace('#', '')));
 		else throw new Error('Не понимаю «' + a + '»: номер PR или ключ.\n' + USAGE);
@@ -123,6 +131,27 @@ function formatEntry(n, e, o = {}) {
 	return head + ': ' + (flat.length > SHORT ? flat.slice(0, SHORT) + ' …' : flat);
 }
 
+/**
+ * Сверка файла зеркала с поиском GitHub. Поиск считает только обычные комментарии (без замечаний
+ * к строкам и ревью), поэтому сравниваются они: в зеркале у них ссылка …#issuecomment-….
+ * @param {object|null} json - fullJSON/<N>.json; null — PR в зеркале нет
+ * @param {{comments: number, updatedAt: string}|undefined} found - PR из поиска (L.searchPullBodies);
+ *   undefined — поиск его не нашёл
+ * @returns {{stale: boolean, note: string}} stale — в зеркале не все комментарии PR
+ */
+function freshness(json, found) {
+	if (!found || typeof found.comments !== 'number') return { stale: false, note: 'поиск GitHub этот PR не нашёл — свежесть не проверена' };
+	const changed = 'PR менялся на GitHub ' + String(found.updatedAt || '?').slice(0, 16);
+	if (!json) return { stale: found.comments > 0, note: 'в PR обычных комментариев ' + found.comments + '; ' + changed };
+	const have = (json.comments || []).filter((c) => (c.html_url || '').includes('#issuecomment-')).length;
+	if (have < found.comments) {
+		return { stale: true, note: 'в зеркале обычных комментариев ' + have + ' из ' + found.comments + ' — не хватает '
+			+ (found.comments - have) + ', свежие — на странице PR; ' + changed };
+	}
+	return { stale: false, note: 'обычные комментарии в зеркале все (' + found.comments + '); ' + changed
+		+ ' — если позже последней записи, свежие ревью и замечания к строкам — на странице PR' };
+}
+
 function main() {
 	let o;
 	try {
@@ -141,12 +170,23 @@ function main() {
 			+ 'Один PR без клона: curl -sSf https://raw.githubusercontent.com/chas-ege-ellariya/chas-ege-comments/main/fullJSON/<N>.json');
 		process.exit(2);
 	}
+	// Сверка с GitHub — одним поиском на все PR (по 30 в запросе)
+	const github = o.offline ? null : L.searchPullBodies(o.prs);
+	if (!o.offline && !github) console.error('Сверка с GitHub пропущена: нет gh или поиск недоступен (--offline — не пробовать)');
+	const check = (n, json) => {
+		if (!github) return false;
+		const r = freshness(json, github.get(n));
+		console.error('#' + n + ': ' + r.note);
+		return r.stale;
+	};
 	let missing = 0;
 	let incomplete = 0;
+	let stale = 0;
 	for (const n of o.prs) {
 		const f = path.join(dir, n + '.json');
 		if (!fs.existsSync(f)) {
 			console.error('#' + n + ': нет в зеркале');
+			check(n, null);
 			missing++;
 			continue;
 		}
@@ -162,10 +202,11 @@ function main() {
 		shown.forEach((line) => console.log(line));
 		console.error('#' + n + ': показано ' + shown.length + ' из ' + all.length + ', последняя запись в зеркале — '
 			+ (all.length ? all[all.length - 1].at : 'нет'));
+		if (check(n, json)) stale++;
 	}
-	process.exit(missing || incomplete ? 1 : 0);
+	process.exit(missing || incomplete || stale ? 1 : 0);
 }
 
-module.exports = { parseArgs, entriesOf, missingParts, formatEntry };
+module.exports = { parseArgs, entriesOf, missingParts, formatEntry, freshness };
 
 if (require.main === module) main();
