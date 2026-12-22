@@ -170,6 +170,33 @@ module.exports = function registerAutoScaleTests(QUnit) {
 		assert.ok(isCircleObj(fake), 'duck-typed объект распознаётся');
 	});
 
+	QUnit.test('isCircleObj: Circle с методом radius(angle) — как в бандле flatten-shape-geometry', function (assert) {
+		const c = new Circle(new Point(1, 2), 3);
+		// В бандле на прототип навешан метод radius(angle), числовой радиус остаётся в r
+		c.radius = function () { return null; };
+		assert.ok(isCircleObj(c), 'окружность распознаётся по числовому r, а не по методу radius');
+		assert.notOk(isCircleObj({center: {x: 0, y: 0}, radius: function () { return null; }}),
+			'без числового радиуса — не окружность');
+	});
+
+	QUnit.test('2D Circle с методом radius(angle): центр и радиус масштабируются числом', function (assert) {
+		const c = new Circle(new Point(1, 1), 0.5);
+		c.radius = function () { return null; };
+		const result = autoScale([c], {
+			x: 0, y: 0, z: 0,
+			scale: 1,
+			rotationX: 0, rotationY: 0, rotationZ: 0,
+		}, [], {
+			startX: -5, finishX: 5,
+			startY: -5, finishY: 5,
+			step: 1,
+			maxScale: 100,
+		});
+		assert.strictEqual(result[0].center.x, 3, 'center.x = 1 * 3');
+		assert.strictEqual(result[0].center.y, 3, 'center.y = 1 * 3');
+		assert.strictEqual(result[0].radius, 1.5, 'radius = 0.5 * 3 — число, а не метод');
+	});
+
 	QUnit.test('2D Circle: масштабирование до выхода за диапазон', function (assert) {
 		const vertex = [new Circle(new Point(1, 1), 0.5)];
 		const result = autoScale(vertex, {
