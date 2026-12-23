@@ -22,13 +22,16 @@
 			`от ${the_vehicleRacingOnRoad.re} до ${the_humanSettlementDestination.re}, измеряемое в ${["километрах", "метрах"][rand]}, определяется выражением`
 		].iz();
 		let decorPostFormula = [`, прошедшее после выезда из ${the_humanSettlementDestination.re}`, ``].iz();
-		let decorQuestion = [
-			`время, прошедшее после выезда ${the_vehicleRacingOnRoad.re} из ${the_humanSettlementDestination.re}, если известно, что за это время расстояние до ${the_humanSettlementDestination.re} стало равно ${S} ${distanceUnit}`,
-			`наибольшее время, в течение которого ${the_vehicleRacingOnRoad.ie} будет находиться в зоне функционирования сотовой связи, если оператор гарантирует покрытие на расстоянии не далее чем в ${S} ${distanceUnit} от ${the_humanSettlementDestination.re}`
-		].iz();
+		const preference = ['timeToDistance', 'coverageBoundary'];
+		const questionIndex = getSelectedPreferenceFromList('27964', preference);
+		const decorQuestion = [
+			`${the_orderToFind.toZagl()} время, прошедшее после выезда ${the_vehicleRacingOnRoad.re} из ${the_humanSettlementDestination.re}, если известно, что за это время расстояние до ${the_humanSettlementDestination.re} стало равно ${S} ${distanceUnit}.`,
+			`Граница зоны гарантированного покрытия сотовой связи находится в ${S} ${distanceUnit} от ${the_humanSettlementDestination.re}. Через какое время после выезда из ${the_humanSettlementDestination.re} ${the_vehicleRacingOnRoad.ie} достигнет этой границы?`
+		][questionIndex];
 
 		NAtask.setTask({
-			text: `${the_vehicleRacingOnRoad.ie.toZagl()} движется по ${the_humanSettlementDestination.de} со скоростью $v_0 = ${v0} \\ \\mbox{${distanceUnit}}/\\mbox{${timeUnit}}$. После выезда за пределы ${the_humanSettlementDestination.re} ${the_vehicleRacingOnRoad.ie} сразу начинает разгоняться с постоянным ускорением $a = ${a} \\ \\mbox{${distanceUnit}}/\\mbox{${timeUnit}}^2$. Расстояние ${decorPreFormula} $S = v_0 t + \\frac{a t^2}{2}$, где $t$ — время в ${["часах", "секундах"][rand]}${decorPostFormula}. ${the_orderToFind.toZagl()} ${decorQuestion}. Ответ дайте в ${["минутах", "секундах"][rand]}.`, 
+			text: `${the_vehicleRacingOnRoad.ie.toZagl()} движется по ${the_humanSettlementDestination.de} со скоростью $v_0 = ${v0} \\ \\mbox{${distanceUnit}}/\\mbox{${timeUnit}}$. После выезда за пределы ${the_humanSettlementDestination.re} ${the_vehicleRacingOnRoad.ie} сразу начинает разгоняться с постоянным ускорением $a = ${a} \\ \\mbox{${distanceUnit}}/\\mbox{${timeUnit}}^2$. Расстояние ${decorPreFormula} $S = v_0 t + \\frac{a t^2}{2}$, где $t$ — время в ${["часах", "секундах"][rand]}${decorPostFormula}. ${decorQuestion} Ответ дайте в ${["минутах", "секундах"][rand]}.`,
+			preference: [preference],
 			answers: [t2 * 60, t2][rand],
 			authors: ['mcFrene', 'Александра Суматохина'],
 		});
