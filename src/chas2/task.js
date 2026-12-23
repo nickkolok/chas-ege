@@ -251,6 +251,7 @@ chas2.task = {
 	 * @param {String} mainList[].vpr: альтернативный вопрос
 	 * @param {String|Number} mainList[].vin: величина в винительном падеже. Если равна 1, то именительный и винительный падежи совпадают. Если не определена, то конструкции, где нужен в. п., избегаются.
 	 * @param {Object} options: дополнительные опции
+	 * @param {Boolean} [options.questionLast] ставить вопрос после всех условий
 	 * @param {String} options.preambula то, что пишется в вопросе перед задачей
 	 * @param {String} options.conclusion то, что пишется в вопросе после задачи
 	 * @param {Object} taskOptions: дополнительные опции, передаваемые setTask
@@ -258,6 +259,9 @@ chas2.task = {
 	setCountableTask : function(mainList, options, taskOptions) {
 		var tmpObject = svVel(mainList);
 		if (options) {
+			if (options.questionLast) {
+				tmpObject.text = tmpObject.slice(2).shuffle().soed() + tmpObject[1];
+			}
 			if (options.preambula) {
 				tmpObject.text = options.preambula + tmpObject.text;
 			}
