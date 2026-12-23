@@ -325,6 +325,9 @@ if (!bundlePath) {
 	process.exit(1);
 }
 try {
+	const nounsPath = path.join(projectRoot, 'build', 'ext', 'az-nouns.js');
+	const nouns = fs.existsSync(nounsPath) ? nounsPath : path.join(projectRoot, 'ext', 'az-nouns.js');
+	if (fs.existsSync(nouns)) evalInWindow(fs.readFileSync(nouns, 'utf8'), 'az-nouns.js');
 	evalInWindow(fs.readFileSync(bundlePath, 'utf8'), 'chas-uijs.js');
 } catch (e) {
 	console.error('Ошибка при загрузке бандла:', e && e.stack ? e.stack : e);

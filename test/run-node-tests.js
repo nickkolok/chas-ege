@@ -95,6 +95,7 @@ console.log(`  ↳ Проброшено классов из @flatten-js/core в 
 
 // 2.3. Теперь загружаем основную библиотеку, которая зависит от Triangle
 try {
+    require("../build/ext/az-nouns.js");
     require('../build/lib/chas-lib.js');
     console.log('  ↳ chas-lib.js загружен');
 } catch (err) {
