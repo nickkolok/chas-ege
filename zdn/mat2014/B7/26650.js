@@ -22,7 +22,7 @@ switch(sl(1,4)){
 	case 1:
 		x=sluchch(1,9,0.1);
 		b=slKrome(0,-9,9,0.5);
-		NOD = n-b*x%1==0? b.nod(n-b*x) : 1;
+		NOD = Number.isInteger(b) && Number.isInteger(n-b*x) ? b.nod(n-b*x) : 1;
 		break;
 	case 2:
 		x=sluchch(1,9,0.25);
@@ -56,7 +56,7 @@ p1=p1.iz();
 
 var p2;
 if([2,4,5].includes(a) && n<0 && n>=-3)
-	p2=[a.pow(n), (1).texrndfrac(a.pow(-n))].iz();
+	p2=[a.pow(n).ts(), (1).texrndfrac(a.pow(-n))].iz();
 else if(n<0)
     p2=(1).texrndfrac(a.pow(-n));
 else
