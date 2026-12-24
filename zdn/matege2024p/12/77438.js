@@ -7,14 +7,18 @@
 		let arr1 = [' ', '-'];
 		let arr2 = ['+', '-'];
 		let key = "77438";
-		let func = [arr1.iz() + 'x^3', arr1.iz() + a + 'x^2', arr1.iz() + b + 'x']
-		func = getListedPreference(key, [{
-			preference: 'cubic',
-			preferenceValue: [arr1.iz() + 'x^3', arr1.iz() + b + 'x'].shuffle(),
-		}, {
-			preference: 'cubic_and_quadratic',
-			preferenceValue: [arr1.iz() + 'x^3', arr1.iz() + a + 'x^2', arr1.iz() + b + 'x'].shuffle(),
-		}], func.iz(sl(2, 3)));
+		const forms = ['cubic', 'cubic_and_quadratic', 'without_linear', 'quadratic_linear'];
+		const extrema = ['maximum', 'minimum'];
+		const form = getSelectedPreferenceFromList(key, forms);
+		const extremum = getSelectedPreferenceFromList(key, extrema);
+		const func = [];
+		if (form !== 3)
+			func.push(arr1.iz() + 'x^3');
+		if (form !== 0)
+			func.push(arr1.iz() + a + 'x^2');
+		if (form !== 2)
+			func.push(arr1.iz() + b + 'x');
+		func.shuffle();
 
 		NAtask.setMinimaxFunctionTask({
 			expr: func.join('+') + arr2.iz() + c,
@@ -23,15 +27,10 @@
 			primaryStep: 1,
 			secondaryStep: 0.001,
 			authors: ['Алендарь Сергей'],
-			forbidMinY: getListedPreference(key, {
-				preference: 'maximum',
-				preferenceValue: true,
-			},false),
-			forbidMaxY: getListedPreference(key, {
-				preference: 'minimum',
-				preferenceValue: true,
-			}, false),
+			forbidMinY: extremum === 0,
+			forbidMaxY: extremum === 1,
+			preference: [forms, extrema],
 		});
-	}, 10);
+	}, 200);
 })();
 //77438
