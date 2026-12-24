@@ -2,6 +2,9 @@
 	retryWhileError(function() {
 		NAinfo.requireApiVersion(0, 2);
 
+		const comparisons = ['equal', 'moreOrEqual'];
+		const comparison = getSelectedPreferenceFromList('28009', comparisons);
+
 		let alpha_2=[30,45,60,90].iz();//угол
 		let m = sl(1,20,0.01);//масса
 		let v= sl(1,20,0.01);//скорость
@@ -21,10 +24,11 @@
 				' Энергия (в $\\text{Дж}$), выделяющаяся '+udar[u]+', '+['вычисляется','рассчитывается'].iz()+
 				' по формуле $Q=mv^2\\sin^2'+angle_tex[l]+'$, где $m$~--- масса'+[' '+gruz.re,''].iz()+' (в $\\text{кг}$), $v$~--- скорость '+[' '+gruz.re,''].iz()+' (в $\\dfrac{\\text{м}}{\\text{с}}$). '+
 				['Найдите, под каким углом $'+angle_tex[l+1]+'$ должны '+dvizh[1]+' '+gruz.im+', чтобы '+udar[1-u]+' выделилась энергия, равная $'+Q+'$ $\\text{Дж}$.',
-				'Под каким наименьшим углом $'+angle_tex[l+1]+'$ (в градусах) должны '+dvizh[1]+' '+gruz.im+', чтобы '+udar[1-u]+' выделилось не менее $'+Q+'$ джоулей?'].iz()+
-				 [' Ответ дайте в градусах.',''].iz(),
+				'Под каким наименьшим углом $'+angle_tex[l+1]+'$ должны '+dvizh[1]+' '+gruz.im+', чтобы '+udar[1-u]+' выделилось не менее $'+Q+'$ джоулей?'][comparison]+
+				' Ответ дайте в градусах.',
 			answers: alpha_2*2,
-			authors: ['Aisse-258']
+			authors: ['Aisse-258'],
+			preference: comparisons,
 		});
 		NAtask.modifiers.allDecimalsToStandard(true);
 	}, 2000000);
