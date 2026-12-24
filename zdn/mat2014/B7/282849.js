@@ -1,10 +1,12 @@
 (function(){'use strict';
 
+const powers = ['cube', 'higherOddPower'];
+const higher = getSelectedPreferenceFromList('282849', powers);
 var a=sluchch(1,9).pm();
 var b=slKrome(a.abs(),1,9).pm();
 var q=sluchch(2,7);
 
-var n = q==2? sluchch(3,13,2) : [3,5].iz();
+var n = higher ? (q == 2 ? sluchch(5, 13, 2) : 5) : 3;
 
 var sgn=[-1,1].iz();
 var part;
@@ -19,6 +21,7 @@ else
 chas2.task.setEquationTask({
     parts: [part, sgn*Math.pow(q,n)],
     roots: a,
+    preference: powers,
     enablePartsSubtraction: 1,
 });
 })();
